@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ title }}</h1></div>
+<div class="card narrow">
+  <p>{{ text }}</p>
+  {% if error %}<div class="msg msg-error">{{ error }}</div>{% endif %}
+  {% if not blocked %}
+  <form method="post">{% csrf_token %}
+    {% if confirm_word %}
+      <div class="form-row">
+        <label for="confirm">Для подтверждения введите <code>{{ confirm_word }}</code></label>
+        <input id="confirm" name="confirm" autocomplete="off" required autofocus>
+      </div>
+    {% endif %}
+    <div class="actions">
+      <button class="btn btn-danger">Удалить</button>
+      <a class="btn" href="{% url cancel_url cancel_pk %}">Отмена</a>
+    </div>
+  </form>
+  {% else %}
+    <div class="actions"><a class="btn" href="{% url cancel_url cancel_pk %}">Назад</a></div>
+  {% endif %}
+</div>
+{% endblock %}

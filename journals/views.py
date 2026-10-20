@@ -1,0 +1,423 @@
+"""Работа с данными журналов: таблица, фильтры, записи, импорт и выгрузка."""
+import csv
+import io
+from datetime import date, datetime
+from decimal import Decimal
+from urllib.parse import urlencode
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db.models import Q
+from django.http import Http404, JsonResponse, StreamingHttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from . import ch
+from .forms import ImportForm, RecordForm, default_initial
+from .models import FieldType, SavedView
+from .permissions import can_edit, get_journal, is_admin, visible_journals
+from .query import PAGE_SIZES, ViewState, column_kind, distinct_values, fetch_page, iter_rows, operators_meta
+from .schema import empty_value, journal_columns, normalize_ch_value, parse_value
+
+IMPORT_MAX_ERRORS = 50
+IMPORT_CHUNK = 50000
+
+
+def _next_url(request, default):
+    url = request.POST.get('next') or request.GET.get('next')
+    if url and url_has_allowed_host_and_scheme(url, {request.get_host()}):
+        return url
+    return default
+
+
+@login_required
+def home(request):
+    journals = list(visible_journals(request.user).prefetch_related('fields'))
+    stats = ch.table_stats()
+    for j in journals:
+        j.rows, j.bytes = stats.get(j.table_name, (None, None))
+    return render(request, 'journals/home.html', {'journals': journals})
+
+
+# ---------------------------------------------------------------- таблица журнала
+
+@login_required
+def journal_data(request, pk):
+    journal = get_journal(request, pk)
+    columns = journal_columns(journal)
+    colmap = {c.name: c for c in columns}
+    state = ViewState.from_params(request.GET, journal, columns)
+
+    page, error = None, None
+    try:
+        page = fetch_page(journal, columns, state)
+    except ch.ClickHouseError as e:
+        error = str(e)
+
+    visible = [colmap[n] for n in state.cols]
+    sort_pos = {name: (i + 1, desc) for i, (name, desc) in enumerate(state.sort)}
+    headers = [{'col': c, 'sort': sort_pos.get(c.name)} for c in visible]
+    rows = []
+    if page:
+        for r in page.rows:
+            rows.append({'id': r[0], 'cells': [(c, normalize_ch_value(v)) for c, v in zip(visible, r[1:])]})
+
+    saved_views = SavedView.objects.filter(journal=journal).filter(Q(user=request.user) | Q(shared=True))
+    client = {
+        'columns': [{'name': c.name, 'label': c.label, 'kind': column_kind(c), 'type': c.type,
+                     'choices': c.choices, 'system': c.system} for c in columns],
+        'operators': operators_meta(),
+        'filter': state.filter or {'logic': 'and', 'items': []},
+        'sort': [[n, d] for n, d in state.sort],
+        'cols': state.cols,
+        'defaultCols': [c.name for c in columns if c.show_in_list],
+        'valuesUrl': reverse('journal_values', args=[journal.pk]),
+    }
+    return render(request, 'journals/data.html', {
+        'journal': journal,
+        'state': state,
+        'page': page,
+        'error': error,
+        'headers': headers,
+        'rows': rows,
+        'can_edit': can_edit(request.user, journal),
+        'saved_views': saved_views,
+        'page_sizes': PAGE_SIZES,
+        'client': client,
+        'current_query': state.querystring(),
+        'export_query': state.querystring(page=1),
+        'base_query': state.querystring(page=1),
+    })
+
+
+@login_required
+def journal_values(request, pk):
+    """Частые значения столбца — подсказки в конструкторе фильтров."""
+    journal = get_journal(request, pk)
+    colmap = {c.name: c for c in journal_columns(journal)}
+    col = colmap.get(request.GET.get('col'))
+    if not col or col.type in (FieldType.TEXT, FieldType.UUID):
+        return JsonResponse({'values': []})
+    try:
+        rows = distinct_values(journal, col, (request.GET.get('q') or '').strip()[:200])
+    except ch.ClickHouseError as e:
+        return JsonResponse({'values': [], 'error': str(e)})
+    values = []
+    for v, n in rows:
+        v = normalize_ch_value(v)
+        values.append({'value': filter_value(v), 'label': display_text(col, v), 'count': n})
+    return JsonResponse({'values': values})
+
+
+def filter_value(v):
+    """Значение в формате, который понимает фильтр."""
+    if isinstance(v, datetime):
+        return v.strftime('%Y-%m-%d %H:%M:%S')
+    if isinstance(v, date):
+        return v.isoformat()
+    if isinstance(v, bool):
+        return '1' if v else '0'
+    return str(v)
+
+
+def display_text(col, v):
+    if v is None:
+        return ''
+    if isinstance(v, bool):
+        return 'Да' if v else 'Нет'
+    if isinstance(v, datetime):
+        return v.strftime('%d.%m.%Y %H:%M:%S')
+    if isinstance(v, date):
+        return v.strftime('%d.%m.%Y')
+    if isinstance(v, (float, Decimal)) and not isinstance(v, bool):
+        return str(v).replace('.', ',')
+    return str(v)
+
+
+# ---------------------------------------------------------------- выгрузка
+
+@login_required
+def journal_export(request, pk):
+    journal = get_journal(request, pk)
+    columns = journal_columns(journal)
+    colmap = {c.name: c for c in columns}
+    state = ViewState.from_params(request.GET, journal, columns)
+    if request.GET.get('all_cols'):
+        state.cols = [c.name for c in columns]
+    cols = [colmap[n] for n in state.cols]
+
+    def generate():
+        buf = io.StringIO()
+        w = csv.writer(buf, delimiter=';')
+        buf.write('﻿')
+        w.writerow([c.label for c in cols])
+        for row in iter_rows(journal, columns, state, state.cols, settings.EXPORT_MAX_ROWS):
+            w.writerow([display_text(c, normalize_ch_value(v)) for c, v in zip(cols, row)])
+            if buf.tell() > 65536:
+                yield buf.getvalue()
+                buf.seek(0)
+                buf.truncate()
+        yield buf.getvalue()
+
+    stream = generate()
+    try:
+        first = next(stream)
+    except ch.ClickHouseError as e:
+        messages.error(request, f'Не удалось выгрузить данные: {e}')
+        return redirect(reverse('journal_data', args=[pk]) + '?' + state.querystring())
+
+    def chained():
+        yield first
+        yield from stream
+
+    filename = f'{journal.table_name}_{datetime.now():%Y%m%d_%H%M}.csv'
+    response = StreamingHttpResponse(chained(), content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return response
+
+
+# ---------------------------------------------------------------- записи
+
+def _to_ch(f, value):
+    if value in (None, ''):
+        return empty_value(f.type, f.nullable)
+    if f.type == FieldType.DECIMAL:
+        return Decimal(value).quantize(Decimal('0.01'))
+    return value
+
+
+@login_required
+def record_create(request, pk):
+    journal = get_journal(request, pk, edit=True)
+    fields = list(journal.fields.all())
+    back = _next_url(request, reverse('journal_data', args=[pk]))
+    if request.method == 'POST':
+        form = RecordForm(request.POST, journal_fields=fields)
+        if form.is_valid():
+            values = [_to_ch(f, form.cleaned_data[f.name]) for f in fields]
+            try:
+                ch.insert(journal, [values + [request.user.username]], [f.name for f in fields] + ['_created_by'])
+            except ch.ClickHouseError as e:
+                form.add_error(None, f'Ошибка ClickHouse: {e}')
+            else:
+                messages.success(request, 'Запись добавлена.')
+                if 'add_another' in request.POST:
+                    return redirect(reverse('record_create', args=[pk]) + '?' + urlencode({'next': back}))
+                return redirect(back)
+    else:
+        form = RecordForm(journal_fields=fields, initial={f.name: default_initial(f) for f in fields})
+    return render(request, 'journals/record_form.html', {
+        'journal': journal, 'form': form, 'back': back, 'creating': True, 'can_edit': True,
+    })
+
+
+@login_required
+def record_edit(request, pk, rid):
+    journal = get_journal(request, pk)
+    editable = can_edit(request.user, journal)
+    fields = list(journal.fields.all())
+    columns = journal_columns(journal, fields)
+    back = _next_url(request, reverse('journal_data', args=[pk]))
+    try:
+        res = ch.query(f'SELECT {", ".join(ch.qi(c.name) for c in columns)} FROM {ch.table(journal)} '
+                       'WHERE `_id` = {id:UUID} LIMIT 1', {'id': rid})
+    except ch.ClickHouseError as e:
+        messages.error(request, str(e))
+        return redirect(back)
+    if not res.result_rows:
+        raise Http404('Запись не найдена')
+    record = {c.name: normalize_ch_value(v) for c, v in zip(columns, res.result_rows[0])}
+    initial = {}
+    for f in fields:
+        v = record[f.name]
+        initial[f.name] = ('1' if v else '0') if f.type == FieldType.BOOL and v is not None else v
+
+    if request.method == 'POST':
+        if not editable:
+            raise PermissionDenied
+        form = RecordForm(request.POST, journal_fields=fields, initial=initial)
+        if form.is_valid():
+            colmap = {c.name: c for c in columns}
+            changes = [(colmap[f.name], _to_ch(f, form.cleaned_data[f.name])) for f in fields
+                       if f.name in form.changed_data]
+            if not changes:
+                messages.info(request, 'Изменений нет.')
+                return redirect(back)
+            try:
+                ch.update_row(journal, rid, changes)
+            except ch.ClickHouseError as e:
+                form.add_error(None, f'Ошибка ClickHouse: {e}')
+            else:
+                messages.success(request, 'Запись сохранена.')
+                return redirect(back)
+    else:
+        form = RecordForm(journal_fields=fields, initial=initial)
+    if not editable:
+        for fld in form.fields.values():
+            fld.disabled = True
+
+    system = [(c, record[c.name]) for c in columns if c.system]
+    return render(request, 'journals/record_form.html', {
+        'journal': journal, 'form': form, 'back': back, 'creating': False, 'can_edit': editable,
+        'system': system, 'rid': rid,
+    })
+
+
+@login_required
+@require_POST
+def records_delete(request, pk):
+    journal = get_journal(request, pk, edit=True)
+    back = _next_url(request, reverse('journal_data', args=[pk]))
+    ids = []
+    for raw in request.POST.getlist('ids'):
+        try:
+            ids.append(parse_value(FieldType.UUID, raw))
+        except ValueError:
+            pass
+    if not ids:
+        messages.warning(request, 'Не выбрано ни одной записи.')
+        return redirect(back)
+    try:
+        ch.delete_rows(journal, ids)
+    except ch.ClickHouseError as e:
+        messages.error(request, f'Не удалось удалить: {e}')
+    else:
+        messages.success(request, f'Удалено записей: {len(ids)}.')
+    return redirect(back)
+
+
+# ---------------------------------------------------------------- импорт CSV
+
+def _decode(raw, encoding):
+    if encoding != 'auto':
+        return raw.decode(encoding)
+    try:
+        return raw.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        return raw.decode('cp1251')
+
+
+@login_required
+def journal_import(request, pk):
+    journal = get_journal(request, pk, edit=True)
+    fields = list(journal.fields.all())
+    columns = journal_columns(journal, fields)
+    required = {f.name for f in fields if f.required}
+    importable = [c for c in columns if c.name not in ('_id', '_updated_at')]
+    errors, mapping, ignored = [], [], []
+
+    if request.method == 'POST':
+        form = ImportForm(request.POST, request.FILES)
+        if form.is_valid():
+            try:
+                text = _decode(form.cleaned_data['file'].read(), form.cleaned_data['encoding'])
+            except (UnicodeDecodeError, LookupError):
+                text = None
+                errors.append('Не удалось прочитать файл в выбранной кодировке.')
+            if text is not None:
+                delimiter = form.cleaned_data['delimiter']
+                if delimiter == 'auto':
+                    try:
+                        delimiter = csv.Sniffer().sniff(text[:20000], delimiters=';,\t|').delimiter
+                    except csv.Error:
+                        delimiter = ';'
+                reader = csv.reader(io.StringIO(text), delimiter=delimiter)
+                header = next(reader, [])
+                lookup = {}
+                for c in importable:
+                    lookup.setdefault(c.name.lower(), c)
+                    lookup.setdefault(c.label.strip().lower(), c)
+                used = set()
+                for i, h in enumerate(header):
+                    c = lookup.get(h.strip().lower())
+                    if c and c.name not in used:
+                        mapping.append((i, c))
+                        used.add(c.name)
+                    elif h.strip():
+                        ignored.append(h.strip())
+                missing = [f.label for f in fields if f.name in required and f.name not in used]
+                if not mapping:
+                    errors.append('В первой строке файла не найдено ни одного столбца журнала '
+                                  '(сопоставление идёт по имени столбца или его заголовку).')
+                elif missing:
+                    errors.append('В файле нет обязательных столбцов: ' + ', '.join(missing))
+                else:
+                    rows = []
+                    for lineno, rec in enumerate(reader, start=2):
+                        if not any(cell.strip() for cell in rec):
+                            continue
+                        values, row_ok = [], True
+                        for i, c in mapping:
+                            raw = rec[i].strip() if i < len(rec) else ''
+                            if not raw:
+                                if c.name in required:
+                                    errors.append(f'Строка {lineno}, «{c.label}»: обязательное поле не заполнено')
+                                    row_ok = False
+                                values.append(empty_value(c.type, c.nullable))
+                                continue
+                            try:
+                                values.append(parse_value(c.type, raw, c.choices, strict=True))
+                            except ValueError as e:
+                                errors.append(f'Строка {lineno}, «{c.label}»: {e}')
+                                row_ok = False
+                        if len(errors) >= IMPORT_MAX_ERRORS:
+                            errors.append('… проверка остановлена, слишком много ошибок.')
+                            break
+                        if row_ok:
+                            rows.append(values)
+                    names = [c.name for _, c in mapping]
+                    if '_created_by' not in names:
+                        names.append('_created_by')
+                        rows = [r + [request.user.username] for r in rows]
+                    if not errors and not rows:
+                        errors.append('В файле нет строк с данными.')
+                    if not errors:
+                        try:
+                            for start in range(0, len(rows), IMPORT_CHUNK):
+                                ch.insert(journal, rows[start:start + IMPORT_CHUNK], names)
+                        except ch.ClickHouseError as e:
+                            errors.append(f'Ошибка ClickHouse: {e}')
+                        else:
+                            messages.success(request, f'Загружено записей: {len(rows)}.' + (
+                                f' Пропущены столбцы: {", ".join(ignored)}.' if ignored else ''))
+                            return redirect('journal_data', pk=pk)
+    else:
+        form = ImportForm()
+    return render(request, 'journals/import.html', {
+        'journal': journal, 'form': form, 'errors': errors, 'importable': importable,
+        'required': required, 'ignored': ignored,
+    })
+
+
+# ---------------------------------------------------------------- сохранённые представления
+
+@login_required
+@require_POST
+def view_save(request, pk):
+    journal = get_journal(request, pk)
+    name = (request.POST.get('name') or '').strip()[:200]
+    query = (request.POST.get('query') or '').lstrip('?')
+    if not name:
+        messages.error(request, 'Укажите название представления.')
+        return redirect(reverse('journal_data', args=[pk]) + '?' + query)
+    shared = bool(request.POST.get('shared')) and can_edit(request.user, journal)
+    SavedView.objects.update_or_create(journal=journal, user=request.user, name=name,
+                                       defaults={'query': query, 'shared': shared})
+    messages.success(request, f'Представление «{name}» сохранено.')
+    return redirect(reverse('journal_data', args=[pk]) + '?' + query)
+
+
+@login_required
+@require_POST
+def view_delete(request, pk, vid):
+    journal = get_journal(request, pk)
+    view = get_object_or_404(SavedView, pk=vid, journal=journal)
+    if view.user_id != request.user.id and not is_admin(request.user):
+        raise PermissionDenied
+    view.delete()
+    messages.success(request, f'Представление «{view.name}» удалено.')
+    return redirect(_next_url(request, reverse('journal_data', args=[pk])))

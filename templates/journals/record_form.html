@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% load journal_tags %}
+{% block title %}{% if creating %}Новая запись{% else %}Запись{% endif %} · {{ journal.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><a class="back" href="{{ back }}">← {{ journal.name }}</a>
+  <h1>{% if creating %}Новая запись{% elif can_edit %}Редактирование записи{% else %}Запись{% endif %}</h1></div>
+  {% if not creating and can_edit %}
+  <form method="post" action="{% url 'records_delete' journal.pk %}" data-confirm="Удалить запись? Действие необратимо.">{% csrf_token %}
+    <input type="hidden" name="ids" value="{{ rid }}"><input type="hidden" name="next" value="{{ back }}">
+    <button class="btn btn-danger-ghost">Удалить</button>
+  </form>
+  {% endif %}
+</div>
+<div class="cols-2 wide-left">
+  <form method="post" class="card">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ back }}">
+    {% include 'includes/form_errors.html' %}
+    {% for field in form %}{% include 'includes/field.html' %}{% empty %}
+      <p class="muted">В журнале нет столбцов.{% if user_is_admin %} <a href="{% url 'manage_fields' journal.pk %}">Настроить столбцы</a>{% endif %}</p>
+    {% endfor %}
+    {% if can_edit %}
+    <div class="actions">
+      <button class="btn btn-primary">Сохранить</button>
+      {% if creating %}<button class="btn" name="add_another" value="1">Сохранить и добавить ещё</button>{% endif %}
+      <a class="btn btn-ghost" href="{{ back }}">Отмена</a>
+    </div>
+    {% endif %}
+  </form>
+  {% if system %}
+  <div class="card">
+    <h2>Служебные поля</h2>
+    <dl class="props">
+      {% for col, v in system %}<dt>{{ col.label }}</dt><dd>{{ v|cell:col }}</dd>{% endfor %}
+    </dl>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% load static %}<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ClickLog{% endblock %} · ClickLog</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% if user.is_authenticated %}
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'home' %}"><span class="brand-mark">▦</span> ClickLog</a>
+    <nav>
+      <div class="nav-title">Журналы</div>
+      {% for j in nav_journals %}
+        <a class="nav-link{% if journal.pk == j.pk %} active{% endif %}" href="{% url 'journal_data' j.pk %}" title="{{ j.name }}">{{ j.name }}</a>
+      {% empty %}
+        <div class="nav-empty">Нет доступных журналов</div>
+      {% endfor %}
+      {% if user_is_admin %}
+        <div class="nav-title">Администрирование</div>
+        <a class="nav-link{% if request.resolver_match.url_name|slice:':4' == 'user' %} active{% endif %}" href="{% url 'user_list' %}">Пользователи</a>
+        <a class="nav-link{% if request.resolver_match.url_name|slice:':6' == 'manage' %} active{% endif %}" href="{% url 'manage_journals' %}">Настройка журналов</a>
+      {% endif %}
+    </nav>
+    <div class="sidebar-user">
+      <div class="who">{{ user.get_full_name|default:user.username }}<small>{% if user_is_admin %}администратор{% else %}{{ user.username }}{% endif %}</small></div>
+      <a href="{% url 'password_change' %}">Сменить пароль</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linklike">Выйти</button></form>
+    </div>
+  </aside>
+  <main class="main">
+    {% if messages %}
+      <div class="messages">
+        {% for m in messages %}<div class="msg msg-{{ m.tags }}">{{ m }}<button type="button" class="msg-close" aria-label="Закрыть">×</button></div>{% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+  {% block anon %}{% endblock %}
+{% endif %}
+<script src="{% static 'js/common.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}{% if field %}{{ field.label }}{% else %}Новый столбец{% endif %} · {{ journal.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <a class="back" href="{% url 'manage_fields' journal.pk %}">← Столбцы журнала «{{ journal.name }}»</a>
+  <h1>{% if field %}Столбец «{{ field.label }}»{% else %}Новый столбец{% endif %}</h1>
+</div></div>
+<form method="post">{% csrf_token %}
+  {% include 'includes/form_errors.html' %}
+  <div class="cols-2">
+    <div class="card">
+      <h2>Столбец</h2>
+      {% include 'includes/field.html' with field=form.label %}
+      {% include 'includes/field.html' with field=form.name %}
+      {% include 'includes/field.html' with field=form.type %}
+      <div class="help type-hint" id="type-hint"></div>
+      {% if field %}<div class="help warn">Смена типа преобразует существующие данные в ClickHouse. Если какое-то значение не удастся преобразовать, изменение будет отклонено.</div>{% endif %}
+      <div id="choices-row">{% include 'includes/field.html' with field=form.choices %}</div>
+      {% include 'includes/field.html' with field=form.default_value %}
+      {% include 'includes/field.html' with field=form.help_text %}
+    </div>
+    <div class="card">
+      <h2>Свойства</h2>
+      {% include 'includes/field.html' with field=form.required %}
+      {% include 'includes/field.html' with field=form.nullable %}
+      <div class="help">Без NULL пустые значения хранятся как 0, пустая строка или 01.01.1970, и фильтры «пусто / не пусто» для чисел и дат их не различают.</div>
+      {% include 'includes/field.html' with field=form.show_in_list %}
+      {% include 'includes/field.html' with field=form.searchable %}
+    </div>
+  </div>
+  <div class="actions sticky-actions">
+    <button class="btn btn-primary">Сохранить</button>
+    {% if not field %}<button class="btn" name="add_another" value="1">Сохранить и добавить ещё</button>{% endif %}
+    <a class="btn" href="{% url 'manage_fields' journal.pk %}">Отмена</a>
+  </div>
+</form>
+{{ type_hints|json_script:'type-hints' }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var hints = JSON.parse(document.getElementById('type-hints').textContent);
+  var sel = document.getElementById('id_type'), row = document.getElementById('choices-row'), hint = document.getElementById('type-hint');
+  function sync() { row.hidden = sel.value !== 'choice'; hint.textContent = hints[sel.value] || ''; }
+  sel.addEventListener('change', sync); sync();
+  {% if not field %}document.getElementById('id_name').placeholder = 'сформируется из заголовка';{% endif %}
+})();
+</script>
+{% endblock %}

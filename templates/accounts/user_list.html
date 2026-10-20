@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load journal_tags %}
+{% block title %}Пользователи{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Пользователи <span class="muted">{{ page.paginator.count }}{% if page.paginator.count != total %} из {{ total }}{% endif %}</span></h1>
+  <a class="btn btn-primary" href="{% url 'user_create' %}">+ Новый пользователь</a>
+</div>
+
+<form class="toolbar" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Поиск: логин, имя, e-mail" class="grow" autofocus>
+  <select name="role" onchange="this.form.submit()">
+    <option value="">Все роли</option>
+    <option value="admin"{% if role == 'admin' %} selected{% endif %}>Администраторы</option>
+    <option value="user"{% if role == 'user' %} selected{% endif %}>Пользователи</option>
+  </select>
+  <select name="status" onchange="this.form.submit()">
+    <option value="">Любой статус</option>
+    <option value="active"{% if status == 'active' %} selected{% endif %}>Активные</option>
+    <option value="blocked"{% if status == 'blocked' %} selected{% endif %}>Заблокированные</option>
+  </select>
+  <select name="journal" onchange="this.form.submit()">
+    <option value="">С доступом к любому журналу</option>
+    {% for j in journals %}<option value="{{ j.pk }}"{% if journal == j.pk|stringformat:'s' %} selected{% endif %}>Доступ к «{{ j.name }}»</option>{% endfor %}
+  </select>
+  {% if request.GET.sort %}<input type="hidden" name="sort" value="{{ request.GET.sort }}">{% endif %}
+  <button class="btn">Найти</button>
+  {% if q or role or status or journal %}<a class="btn btn-ghost" href="{% url 'user_list' %}">Сбросить</a>{% endif %}
+</form>
+
+<div class="table-wrap">
+<table class="grid">
+  <thead><tr>
+    {% for h in headers %}
+      <th class="sortable {{ h.dir }}"><a href="{% qs sort=h.next page='' %}">{{ h.label }}<span class="sort-ind"></span></a></th>
+    {% endfor %}
+  </tr></thead>
+  <tbody>
+  {% for u in page %}
+    <tr class="clickable{% if not u.is_active %} dimmed{% endif %}" data-href="{% url 'user_edit' u.pk %}">
+      <td><a href="{% url 'user_edit' u.pk %}">{{ u.username }}</a>{% if u.pk == user.pk %} <span class="chip">вы</span>{% endif %}</td>
+      <td>{{ u.last_name }} {{ u.first_name }}</td>
+      <td>{{ u.email|default:'—' }}</td>
+      <td>{% if u.is_superuser %}<span class="badge admin">Администратор</span>{% else %}Пользователь{% endif %}</td>
+      <td>{% if u.is_active %}<span class="badge yes">Активен</span>{% else %}<span class="badge no">Заблокирован</span>{% endif %}</td>
+      <td class="num">{% if u.is_superuser %}все{% else %}{{ u.n_access }}{% endif %}</td>
+      <td class="nowrap">{{ u.last_login|date:'d.m.Y H:i'|default:'никогда' }}</td>
+      <td class="nowrap">{{ u.date_joined|date:'d.m.Y' }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8" class="empty">Пользователи не найдены</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if page.has_other_pages %}
+<div class="pager">
+  {% if page.has_previous %}<a class="btn" href="{% qs page=page.previous_page_number %}">‹ Назад</a>{% endif %}
+  <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn" href="{% qs page=page.next_page_number %}">Вперёд ›</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}
