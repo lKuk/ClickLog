@@ -6,6 +6,7 @@ urlpatterns = [
     path('', views.home, name='home'),
 
     path('j/<int:pk>/', views.journal_data, name='journal_data'),
+    path('j/<int:pk>/pivot/', views.journal_pivot, name='journal_pivot'),
     path('j/<int:pk>/export/', views.journal_export, name='journal_export'),
     path('j/<int:pk>/import/', views.journal_import, name='journal_import'),
     path('j/<int:pk>/values/', views.journal_values, name='journal_values'),

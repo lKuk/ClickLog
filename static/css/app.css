@@ -160,6 +160,12 @@ textarea { resize: vertical; }
 /* ------------------------------------------------ таблицы */
 .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
 .toolbar .grow, .search-box.grow { flex: 1; min-width: 240px; }
+.pivot-controls { align-items: flex-start; }
+.pivot-controls label { display: block; margin-bottom: 4px; }
+.pivot-controls .btn { margin-top: 21px; }
+.pivot-grid tbody th { position: static; }
+.pivot-grid .pivot-total { font-weight: 600; background: #f8f9fb; }
+.pivot-grid .num { white-space: nowrap; }
 .search-box input { width: 100%; }
 
 .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: auto; box-shadow: var(--shadow); }

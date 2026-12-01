@@ -23,6 +23,8 @@
   </div>
 </div>
 
+{% include 'journals/_data_tabs.html' with active_tab='data' %}
+
 <form id="view-form" method="get" class="toolbar">
   <div class="search-box grow">
     <input type="search" name="q" value="{{ state.q }}" placeholder="Быстрый поиск по всем полям…  (несколько слов — все должны встретиться, «фраза в кавычках»)" autocomplete="off">

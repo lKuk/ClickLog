@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}{{ journal.name }} · Сводная таблица{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ journal.name }}</h1>
+    {% if journal.description %}<div class="muted">{{ journal.description }}</div>{% endif %}
+  </div>
+</div>
+{% include 'journals/_data_tabs.html' with active_tab='pivot' %}
+
+<form method="get" class="panel">
+  {% for key, value in params.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  <div class="toolbar pivot-controls">
+    {% for field in form %}
+      <div>
+        {{ field.label_tag }}
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button class="btn btn-primary">Построить</button>
+  </div>
+  {% if state.q or state.has_filter %}
+    <div class="help">Применены поиск или фильтры журнала.
+      <a href="{% url 'journal_data' journal.pk %}?{{ base_query }}">Изменить в записях</a>
+    </div>
+  {% endif %}
+</form>
+
+{% if error %}<div class="msg msg-error">{{ error }}</div>{% endif %}
+{% if pivot %}
+  {% if pivot.errors %}
+    <div class="msg msg-warning">Часть условий не применена:<ul>{% for error in pivot.errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
+  {% endif %}
+  <div class="table-wrap">
+    <table class="grid pivot-grid" aria-label="Сводная таблица">
+      <thead>
+        <tr>
+          <th scope="col">Группа</th>
+          {% for header in pivot.headers %}
+            <th scope="col" class="num">{% if forloop.last %}Итого{% elif header == "" %}Пустая строка{% else %}{{ header|default_if_none:"Нет значения" }}{% endif %}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for label, cells in pivot.rows %}
+          <tr{% if forloop.last %} class="pivot-total"{% endif %}>
+            <th scope="row">{% if forloop.last %}Итого{% elif label == "" %}Пустая строка{% else %}{{ label|default_if_none:"Нет значения" }}{% endif %}</th>
+            {% for value in cells %}
+              <td class="num{% if forloop.last %} pivot-total{% endif %}">{{ value|default_if_none:"—" }}</td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

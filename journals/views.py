@@ -20,6 +20,7 @@ from . import ch
 from .forms import ImportForm, RecordForm, default_initial
 from .models import FieldType, SavedView
 from .permissions import can_edit, get_journal, is_admin, visible_journals
+from .pivot import PivotForm, PivotLimitError, fetch_pivot
 from .query import PAGE_SIZES, ViewState, column_kind, distinct_values, fetch_page, iter_rows, operators_meta
 from .schema import empty_value, journal_columns, normalize_ch_value, parse_value
 
@@ -90,6 +91,30 @@ def journal_data(request, pk):
         'client': client,
         'current_query': state.querystring(),
         'export_query': state.querystring(page=1),
+        'base_query': state.querystring(page=1),
+    })
+
+
+@login_required
+def journal_pivot(request, pk):
+    journal = get_journal(request, pk)
+    columns = journal_columns(journal)
+    state = ViewState.from_params(request.GET, journal, columns)
+    params = state.params(page=1)
+    form = PivotForm(request.GET if 'aggregate' in request.GET else {'aggregate': 'count'}, columns)
+    pivot, error = None, None
+    if form.is_valid():
+        try:
+            pivot = fetch_pivot(journal, columns, state, **form.cleaned_data)
+        except (ch.ClickHouseError, PivotLimitError) as e:
+            error = str(e)
+    return render(request, 'journals/pivot.html', {
+        'journal': journal,
+        'form': form,
+        'pivot': pivot,
+        'error': error,
+        'state': state,
+        'params': params,
         'base_query': state.querystring(page=1),
     })
 
