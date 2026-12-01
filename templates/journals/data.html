@@ -112,7 +112,7 @@
   <thead><tr>
     <th class="sel">{% if can_edit %}<input type="checkbox" id="check-all" title="Выделить все на странице">{% endif %}</th>
     {% for h in headers %}
-      <th class="sortable{% if h.sort %}{% if h.sort.1 %} desc{% else %} asc{% endif %}{% endif %}{% if h.col|is_numeric_col %} num{% endif %}" data-col="{{ h.col.name }}" title="{{ h.col.name }} · щелчок — сортировка, Shift+щелчок — добавить к сортировке">
+      <th class="sortable{% if h.sort %}{% if h.sort.1 %} desc{% else %} asc{% endif %}{% endif %}{% if h.col|is_numeric_col %} num{% endif %}" data-col="{{ h.col.name }}" title="{{ h.col.name }} · щелчок — сортировка, Shift+щелчок — добавить к сортировке{% if headers|length > 1 %}, перетаскивание заголовка — перемещение столбца{% endif %}">
         <div class="th-content">
           <span class="th-label">{{ h.col.label }}</span><span class="sort-ind"></span>{% if h.sort and state.sort|length > 1 %}<sup class="sort-n">{{ h.sort.0 }}</sup>{% endif %}
           <button type="button" class="th-menu" title="Меню столбца">▾</button>
@@ -156,4 +156,4 @@
 <div id="ctx-menu" class="ctx-menu" hidden></div>
 {{ client|json_script:'journal-client' }}
 {% endblock %}
-{% block scripts %}{% load static %}<script src="{% static 'js/journal.js' %}"></script>{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'js/journal.js' %}?v=3"></script>{% endblock %}

@@ -476,6 +476,83 @@
 
   // ------------------------------------------------------------------ столбцы
 
+  if (grid && cfg.cols.length > 1) {
+    var head = grid.tHead;
+    var columnDrag = null;
+    var suppressSortClick = false;
+    head.classList.add('columns-movable');
+
+    function columnDropPosition(e) {
+      var element = document.elementFromPoint(e.clientX, e.clientY);
+      var th = element && element.closest('th[data-col]');
+      if (!th || th === columnDrag.source || !head.contains(th)) return null;
+      var bounds = th.getBoundingClientRect();
+      return { header: th, after: e.clientX > bounds.left + bounds.width / 2 };
+    }
+
+    function clearColumnDropMarker() {
+      if (columnDrag.target) columnDrag.target.classList.remove('column-drop-target', 'column-drop-after');
+    }
+
+    function clearColumnDrag() {
+      columnDrag.source.classList.remove('column-dragging');
+      clearColumnDropMarker();
+      columnDrag = null;
+    }
+
+    head.addEventListener('pointerdown', function (e) {
+      if (!e.isPrimary || e.button !== 0 || columnDrag) return;
+      suppressSortClick = false;
+      var th = e.target.closest('th[data-col]');
+      if (!th || e.target.closest('.th-menu, .column-resize-handle')) return;
+      columnDrag = { source: th, x: e.clientX, y: e.clientY, id: e.pointerId, target: null };
+      th.setPointerCapture(e.pointerId);
+    });
+    head.addEventListener('pointermove', function (e) {
+      if (!columnDrag || e.pointerId !== columnDrag.id) return;
+      if (!suppressSortClick) {
+        if (Math.hypot(e.clientX - columnDrag.x, e.clientY - columnDrag.y) < 5) return;
+        suppressSortClick = true;
+        columnDrag.source.classList.add('column-dragging');
+      }
+      var position = columnDropPosition(e);
+      var target = position && position.header;
+      if (target !== columnDrag.target) clearColumnDropMarker();
+      columnDrag.target = target;
+      if (target) {
+        target.classList.add('column-drop-target');
+        target.classList.toggle('column-drop-after', position.after);
+      }
+    });
+    head.addEventListener('pointerup', function (e) {
+      if (!columnDrag || e.pointerId !== columnDrag.id) return;
+      var source = columnDrag.source.dataset.col;
+      var position = suppressSortClick && columnDropPosition(e);
+      clearColumnDrag();
+      if (!position) return;
+      var cols = cfg.cols.slice();
+      var from = cols.indexOf(source);
+      cols.splice(from, 1);
+      var to = cols.indexOf(position.header.dataset.col) + (position.after ? 1 : 0);
+      if (from === to) return;
+      cols.splice(to, 0, source);
+      var url = new URL(window.location.href);
+      url.searchParams.set('cols', cols.join(','));
+      window.location.assign(url.href);
+    });
+    head.addEventListener('lostpointercapture', function (e) {
+      if (columnDrag && e.pointerId === columnDrag.id) clearColumnDrag();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !columnDrag) return;
+      columnDrag.source.releasePointerCapture(columnDrag.id);
+      clearColumnDrag();
+    });
+    head.addEventListener('click', function (e) {
+      if (suppressSortClick && e.detail) e.stopPropagation();
+    }, true);
+  }
+
   var colsList = document.getElementById('cols-list');
 
   function renderCols(selected) {
