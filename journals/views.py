@@ -20,7 +20,7 @@ from . import ch
 from .forms import ImportForm, RecordForm, default_initial
 from .models import FieldType, SavedView
 from .permissions import can_edit, get_journal, is_admin, visible_journals
-from .pivot import PivotForm, PivotLimitError, fetch_pivot
+from .pivot import MAX_LEVELS, PivotForm, PivotLimitError, fetch_pivot
 from .query import PAGE_SIZES, ViewState, column_kind, distinct_values, fetch_page, iter_rows, operators_meta
 from .schema import empty_value, journal_columns, normalize_ch_value, parse_value
 
@@ -101,7 +101,9 @@ def journal_pivot(request, pk):
     columns = journal_columns(journal)
     state = ViewState.from_params(request.GET, journal, columns)
     params = state.params(page=1)
-    form = PivotForm(request.GET if 'aggregate' in request.GET else {'aggregate': 'count'}, columns)
+    options = request.GET.copy()
+    options.setdefault('aggregate', 'count')
+    form = PivotForm(options, columns)
     pivot, error = None, None
     if form.is_valid():
         try:
@@ -111,6 +113,9 @@ def journal_pivot(request, pk):
     return render(request, 'journals/pivot.html', {
         'journal': journal,
         'form': form,
+        'axes': [(field, (field.value() or [])[:MAX_LEVELS] or [''])
+                 for field in (form['row'], form['column'])],
+        'level_limit': MAX_LEVELS,
         'pivot': pivot,
         'error': error,
         'state': state,

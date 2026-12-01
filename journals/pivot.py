@@ -1,4 +1,5 @@
 """Сводные таблицы по отфильтрованным записям ClickHouse."""
+from itertools import groupby
 from math import isnan
 
 from django import forms
@@ -17,7 +18,7 @@ AGGREGATES = {
 }
 MAX_ROWS = 100
 MAX_COLUMNS = 30
-TOTAL = object()
+MAX_LEVELS = 4
 NAN = float('nan')
 
 
@@ -26,8 +27,8 @@ class PivotLimitError(ValueError):
 
 
 class PivotForm(forms.Form):
-    row = forms.ChoiceField(label='Строки', required=False)
-    column = forms.ChoiceField(label='Столбцы', required=False)
+    row = forms.MultipleChoiceField(label='Строки', required=False)
+    column = forms.MultipleChoiceField(label='Столбцы', required=False)
     aggregate = forms.ChoiceField(label='Расчёт', choices=[(k, v[0]) for k, v in AGGREGATES.items()])
     measure = forms.ChoiceField(label='Числовое поле', required=False)
 
@@ -44,62 +45,101 @@ class PivotForm(forms.Form):
 
     def clean(self):
         data = super().clean()
-        if data.get('row') and data['row'] == data.get('column'):
+        for axis in ('row', 'column'):
+            if axis not in data:
+                continue
+            names = [name for name in data[axis] if name]
+            data[axis] = names
+            if len(names) > MAX_LEVELS:
+                self.add_error(axis, f'Выберите не более {MAX_LEVELS} полей.')
+            elif len(names) != len(set(names)):
+                self.add_error(axis, 'Каждое поле можно выбрать только один раз.')
+        if set(data.get('row', ())) & set(data.get('column', ())):
             self.add_error('column', 'Выберите разные поля для строк и столбцов.')
         if data.get('aggregate') in ('sum', 'avg', 'min', 'max') and not data.get('measure'):
             self.add_error('measure', 'Выберите числовое поле.')
         return data
 
 
+def axis_headers(keys, depth):
+    """Объединяет соседние заголовки с общим предком."""
+    for level in range(depth or 1):
+        band = []
+        for prefix, entries in groupby(enumerate(keys), key=lambda entry: entry[1][:level + 1]):
+            if len(prefix) < level:
+                continue
+            start, _ = next(entries)
+            subtotal = len(prefix) == level
+            band.append({'start': start, 'span': 1 + sum(1 for _ in entries),
+                         'levels': max(1, depth - level) if subtotal else 1,
+                         'subtotal': subtotal, 'value': None if subtotal else prefix[-1]})
+        yield band
+
+
+def sort_axis(keys):
+    # Внутри группы её дочерние значения идут перед промежуточным итогом.
+    return sorted(keys, key=lambda key: (
+        *((0, value is None, value is NAN, value) for value in key), (1,)
+    ))
+
+
 def fetch_pivot(journal, columns, state, *, row, column, aggregate, measure):
     builder = QueryBuilder(columns)
     where = builder.where(state)
     dimensions = {c.name: c for c in columns}
-    aliases = []
     select = []
-    for name, alias in ((row, '_pivot_row'), (column, '_pivot_column')):
-        if name:
-            expr = ch.qi(name)
-            if dimensions[name].type == FieldType.DATETIME:
-                expr = f'toDate(toTimeZone({expr}, {ch.qs(settings.TIME_ZONE)}))'
-            select.extend([f'{expr} AS {alias}', f'GROUPING({alias})'])
-            aliases.append(alias)
-        else:
-            select.extend(['NULL', '1'])
+    aliases = []
+    for index, name in enumerate(row + column):
+        alias = f'_pivot_{index}'
+        expr = ch.qi(name)
+        if dimensions[name].type == FieldType.DATETIME:
+            expr = f'toDate(toTimeZone({expr}, {ch.qs(settings.TIME_ZONE)}))'
+        select.extend([f'{expr} AS {alias}', f'GROUPING({alias})'])
+        aliases.append(alias)
 
     expression = AGGREGATES[aggregate][1]
     select.append(expression.format(field=ch.qi(measure)) if aggregate != 'count' else expression)
-    group = f'GROUP BY CUBE ({", ".join(aliases)})' if aliases else ''
+    row_depth = len(row)
+    group = ''
+    if aliases:
+        # Итог для каждой пары префиксов строк и столбцов, включая общий итог.
+        sets = [', '.join(aliases[:i] + aliases[row_depth:row_depth + j])
+                for i in range(row_depth + 1) for j in range(len(column) + 1)]
+        group = 'GROUP BY GROUPING SETS (' + ', '.join(f'({fields})' for fields in sets) + ')'
     limit = (MAX_ROWS + 1) * (MAX_COLUMNS + 1)
     result = ch.query(f'SELECT {", ".join(select)} FROM {ch.table(journal)} '
                       f'{where} {group} LIMIT {limit + 1}', builder.params)
 
     values = {}
-    rows, headers = set(), set()
-    for row_value, row_total, col_value, col_total, value in result.result_rows:
-        # ClickHouse группирует NaN вместе, хотя в Python разные NaN не равны.
-        if isinstance(row_value, float) and isnan(row_value):
-            row_value = NAN
-        if isinstance(col_value, float) and isnan(col_value):
-            col_value = NAN
-        if not row_total:
-            rows.add(row_value)
-        if not col_total:
-            headers.add(col_value)
-        values[TOTAL if row_total else row_value, TOTAL if col_total else col_value] = value
-    if len(result.result_rows) > limit or len(rows) > MAX_ROWS or len(headers) > MAX_COLUMNS:
+    rows, headers = {()}, {()}
+    for result_row in result.result_rows:
+        axes = [[], []]
+        for index, (value, subtotal) in enumerate(zip(result_row[:-1:2], result_row[1:-1:2])):
+            if not subtotal:
+                axis = axes[0] if index < row_depth else axes[1]
+                axis.append(NAN if isinstance(value, float) and isnan(value) else value)
+        row_key, column_key = map(tuple, axes)
+        rows.add(row_key)
+        headers.add(column_key)
+        values[row_key, column_key] = result_row[-1]
+    if len(result.result_rows) > limit or len(rows) > MAX_ROWS + 1 or len(headers) > MAX_COLUMNS + 1:
         raise PivotLimitError(
             f'В сводной таблице слишком много групп. Уточните фильтр или выберите другие поля '
             f'(до {MAX_ROWS} строк и {MAX_COLUMNS} столбцов).'
         )
 
-    def ordered(keys):
-        return [*sorted(keys, key=lambda value: (value is None, value is NAN, value)), TOTAL]
-
-    header_keys = ordered(headers)
+    row_keys, header_keys = sort_axis(rows), sort_axis(headers)
+    row_headers = [[] for _ in row_keys]
+    for band in axis_headers(row_keys, row_depth):
+        for cell in band:
+            row_headers[cell['start']].append(cell)
     missing = 0 if aggregate == 'count' else None
     return {
-        'headers': header_keys,
-        'rows': [(key, [values.get((key, header), missing) for header in header_keys]) for key in ordered(rows)],
+        'column_bands': list(axis_headers(header_keys, len(column))),
+        'row_labels': [dimensions[name].label for name in row] or ['Группа'],
+        'rows': [{'headers': cells, 'subtotal': len(key) < max(1, row_depth),
+                  'values': [(values.get((key, header), missing), len(header) < max(1, len(column)))
+                             for header in header_keys]}
+                 for key, cells in zip(row_keys, row_headers)],
         'errors': builder.errors,
     }

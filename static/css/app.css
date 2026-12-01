@@ -162,7 +162,12 @@ textarea { resize: vertical; }
 .toolbar .grow, .search-box.grow { flex: 1; min-width: 240px; }
 .pivot-controls { align-items: flex-start; }
 .pivot-controls label { display: block; margin-bottom: 4px; }
-.pivot-controls .btn { margin-top: 21px; }
+.pivot-submit { margin-top: 21px; }
+.pivot-axis { min-width: 0; margin: 0; padding: 0; border: 0; }
+.pivot-axis legend { margin-bottom: 4px; padding: 0; }
+.pivot-level { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.pivot-level select { flex: 1; min-width: 0; }
+.pivot-grid thead th { position: static; }
 .pivot-grid tbody th { position: static; }
 .pivot-grid .pivot-total { font-weight: 600; background: #f8f9fb; }
 .pivot-grid .num { white-space: nowrap; }

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}{{ journal.name }} · Сводная таблица{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -12,14 +13,30 @@
 <form method="get" class="panel">
   {% for key, value in params.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
   <div class="toolbar pivot-controls">
-    {% for field in form %}
-      <div>
-        {{ field.label_tag }}
-        {{ field }}
+    {% for field, selected in axes %}
+      <fieldset class="pivot-axis" data-pivot-axis data-limit="{{ level_limit }}">
+        <legend>{{ field.label }}</legend>
+        <div data-pivot-levels>
+          {% for value in selected %}
+            <div class="pivot-level">
+              <select name="{{ field.html_name }}" aria-label="{{ field.label }} · уровень {{ forloop.counter }}">
+                {% for name, label in field.field.choices %}
+                  <option value="{{ name }}"{% if name == value %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <button type="button" class="btn btn-sm" data-pivot-action="up" aria-label="Поднять поле" title="Поднять поле" hidden>↑</button>
+              <button type="button" class="btn btn-sm" data-pivot-action="down" aria-label="Опустить поле" title="Опустить поле" hidden>↓</button>
+              <button type="button" class="btn btn-sm" data-pivot-action="remove" aria-label="Убрать поле" title="Убрать поле" hidden>×</button>
+            </div>
+          {% endfor %}
+        </div>
+        <button type="button" class="btn btn-sm" data-pivot-action="add" hidden>+ Добавить поле</button>
         {{ field.errors }}
-      </div>
+      </fieldset>
     {% endfor %}
-    <button class="btn btn-primary">Построить</button>
+    <div>{{ form.aggregate.label_tag }}{{ form.aggregate }}{{ form.aggregate.errors }}</div>
+    <div>{{ form.measure.label_tag }}{{ form.measure }}{{ form.measure.errors }}</div>
+    <button class="btn btn-primary pivot-submit">Построить</button>
   </div>
   {% if state.q or state.has_filter %}
     <div class="help">Применены поиск или фильтры журнала.
@@ -36,19 +53,27 @@
   <div class="table-wrap">
     <table class="grid pivot-grid" aria-label="Сводная таблица">
       <thead>
-        <tr>
-          <th scope="col">Группа</th>
-          {% for header in pivot.headers %}
-            <th scope="col" class="num">{% if forloop.last %}Итого{% elif header == "" %}Пустая строка{% else %}{{ header|default_if_none:"Нет значения" }}{% endif %}</th>
-          {% endfor %}
-        </tr>
+        {% for band in pivot.column_bands %}
+          <tr>
+            {% if forloop.first %}
+              {% for label in pivot.row_labels %}
+                <th scope="col" rowspan="{{ pivot.column_bands|length }}">{{ label }}</th>
+              {% endfor %}
+            {% endif %}
+            {% for header in band %}
+              <th colspan="{{ header.span }}" rowspan="{{ header.levels }}"{% if header.subtotal %} class="pivot-total"{% endif %}>{% if header.subtotal %}Итого{% elif header.value == "" %}Пустая строка{% else %}{{ header.value|default_if_none:"Нет значения" }}{% endif %}</th>
+            {% endfor %}
+          </tr>
+        {% endfor %}
       </thead>
       <tbody>
-        {% for label, cells in pivot.rows %}
-          <tr{% if forloop.last %} class="pivot-total"{% endif %}>
-            <th scope="row">{% if forloop.last %}Итого{% elif label == "" %}Пустая строка{% else %}{{ label|default_if_none:"Нет значения" }}{% endif %}</th>
-            {% for value in cells %}
-              <td class="num{% if forloop.last %} pivot-total{% endif %}">{{ value|default_if_none:"—" }}</td>
+        {% for row in pivot.rows %}
+          <tr{% if row.subtotal %} class="pivot-total"{% endif %}>
+            {% for header in row.headers %}
+              <th rowspan="{{ header.span }}" colspan="{{ header.levels }}">{% if header.subtotal %}Итого{% elif header.value == "" %}Пустая строка{% else %}{{ header.value|default_if_none:"Нет значения" }}{% endif %}</th>
+            {% endfor %}
+            {% for value, subtotal in row.values %}
+              <td class="num{% if subtotal %} pivot-total{% endif %}">{{ value|default_if_none:"—" }}</td>
             {% endfor %}
           </tr>
         {% endfor %}
@@ -57,3 +82,4 @@
   </div>
 {% endif %}
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/pivot.js' %}"></script>{% endblock %}
