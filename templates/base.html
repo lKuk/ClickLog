@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ClickLog{% endblock %} · ClickLog</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=9">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=10">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -44,7 +44,7 @@
   {% block anon %}{% endblock %}
 {% endif %}
 <script src="{% static 'js/common.js' %}"></script>
-<script src="{% static 'js/column-resize.js' %}?v=3" data-user="{{ user.pk }}"></script>
+<script src="{% static 'js/column-resize.js' %}?v=4" data-user="{{ user.pk }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -223,12 +223,38 @@ th.sortable:hover { background: #eef1f6; }
 th.asc .sort-ind::after { content: '▲'; color: var(--primary); font-size: 10px; }
 th.desc .sort-ind::after { content: '▼'; color: var(--primary); font-size: 10px; }
 .sort-n { color: var(--primary); font-size: 10px; margin-left: 1px; }
-.th-menu { border: 0; background: none; cursor: pointer; color: #9aa2b1; padding: 0 2px; margin-left: 4px; visibility: hidden; }
-th:hover .th-menu { visibility: visible; }
+.th-content { position: relative; --th-actions-width: 32px; min-width: var(--th-actions-width); }
+th.asc .th-content, th.desc .th-content { --th-actions-width: 18px; }
+.th-caption { display: flex; align-items: center; }
+.th-caption > :not(.th-label) { flex-shrink: 0; }
+.th-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.th-filter { margin-left: 4px; color: var(--primary); }
+.th-filter::before {
+  content: ''; display: block; width: 10px; height: 10px; background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 62% 48%, 62% 78%, 38% 100%, 38% 48%);
+}
+.th-actions {
+  position: absolute; inset: 0 0 0 auto; display: flex; align-items: center;
+  opacity: 0; pointer-events: none;
+}
+th:is(:hover, :has(.th-menu:focus-visible)) .th-actions { opacity: 1; pointer-events: auto; }
+th:is(:hover, :has(.th-menu:focus-visible)) .th-caption { max-width: calc(100% - var(--th-actions-width)); }
+.th-sort-hint { width: 14px; text-align: center; color: var(--muted); font-weight: normal; }
+.th-menu { width: 18px; border: 0; background: none; cursor: pointer; color: var(--muted); padding: 0; }
 .th-menu:hover { color: var(--text); }
-.columns-sized .th-content { display: flex; align-items: baseline; }
-.columns-sized .th-content > :not(.th-label) { flex-shrink: 0; }
-.columns-sized .th-label { overflow: hidden; text-overflow: ellipsis; }
+.data-grid.columns-sized:has(> colgroup) th.sortable { padding-inline: 4px 16px; }
+.data-grid.columns-sized:has(> colgroup) .th-content { container-type: inline-size; min-width: 0; }
+@container (max-width: 52px) {
+  .th-caption { flex-wrap: wrap; line-height: 1.2; }
+  .th-label { flex-basis: 100%; text-overflow: clip; }
+  .th-filter { margin-left: 0; }
+  .th-filter::before { width: 8px; height: 8px; }
+  .th-sort-status .sort-ind::after { margin-left: 2px; font-size: 8px; }
+  .th-sort-status .sort-n { font-size: 8px; }
+  th:is(:hover, :has(.th-menu:focus-visible)) .th-caption { max-width: none; }
+  .th-actions { inset: 0 0 auto; height: 1.2em; justify-content: flex-end; background: #eef1f6; }
+  .th-sort-hint, .th-menu { width: 12px; }
+}
 
 @media (min-width: 721px) {
   .journal-main { display: flex; flex-direction: column; height: 100vh; }

@@ -75,6 +75,13 @@ def journal_data(request, pk):
     columns = journal_columns(journal)
     colmap = {c.name: c for c in columns}
     state = ViewState.from_params(request.GET, journal, columns)
+    base_params = state.params(page=1)
+    default_pivot = default_views.get(SavedView.Kind.PIVOT)
+    pivot_params = QueryDict(default_pivot.query if default_pivot else '', mutable=True)
+    pivot_params.pop('q', None)
+    pivot_params.pop('filter', None)
+    for key, value in base_params.items():
+        pivot_params[key] = value
 
     page, error = None, None
     try:
@@ -84,7 +91,8 @@ def journal_data(request, pk):
 
     visible = [colmap[n] for n in state.cols]
     sort_pos = {name: (i + 1, desc) for i, (name, desc) in enumerate(state.sort)}
-    headers = [{'col': c, 'sort': sort_pos.get(c.name)} for c in visible]
+    filtered_columns = page.filtered_columns if page else set()
+    headers = [{'col': c, 'sort': sort_pos.get(c.name), 'filtered': c.name in filtered_columns} for c in visible]
     rows = []
     if page:
         for r in page.rows:
@@ -115,7 +123,8 @@ def journal_data(request, pk):
         'client': client,
         'current_query': state.querystring(),
         'export_query': state.querystring(page=1),
-        'base_query': state.querystring(page=1),
+        'base_query': urlencode(base_params),
+        'pivot_query': pivot_params.urlencode(),
     })
 
 

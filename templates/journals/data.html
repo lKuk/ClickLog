@@ -90,10 +90,19 @@
   <thead><tr>
     <th class="sel">{% if can_edit %}<input type="checkbox" id="check-all" title="Выделить все на странице">{% endif %}</th>
     {% for h in headers %}
-      <th class="sortable{% if h.sort %}{% if h.sort.1 %} desc{% else %} asc{% endif %}{% endif %}{% if h.col|is_numeric_col %} num{% endif %}" data-col="{{ h.col.name }}" title="{{ h.col.name }} · щелчок — сортировка, Shift+щелчок — добавить к сортировке{% if headers|length > 1 %}, перетаскивание заголовка — перемещение столбца{% endif %}">
+      <th class="sortable{% if h.sort %}{% if h.sort.1 %} desc{% else %} asc{% endif %}{% endif %}{% if h.col|is_numeric_col %} num{% endif %}" data-col="{{ h.col.name }}" title="{{ h.col.label }}{% if h.col.label != h.col.name %} ({{ h.col.name }}){% endif %} · щелчок — сортировка, Shift+щелчок — добавить к сортировке{% if headers|length > 1 %}, перетаскивание заголовка — перемещение столбца{% endif %}">
         <div class="th-content">
-          <span class="th-label">{{ h.col.label }}</span><span class="sort-ind"></span>{% if h.sort and state.sort|length > 1 %}<sup class="sort-n">{{ h.sort.0 }}</sup>{% endif %}
-          <button type="button" class="th-menu" title="Меню столбца">▾</button>
+          <div class="th-caption">
+            <span class="th-label" title="{{ h.col.label }}">{{ h.col.label }}</span>
+            {% if h.filtered %}<span class="th-filter" role="img" aria-label="Фильтр применён" title="Фильтр применён"></span>{% endif %}
+            {% if h.sort %}{% with sort_title=h.sort.1|yesno:'Сортировка по убыванию,Сортировка по возрастанию' %}
+              <span class="th-sort-status" role="img" aria-label="{{ sort_title }}{% if state.sort|length > 1 %} ({{ h.sort.0 }}){% endif %}" title="{{ sort_title }}{% if state.sort|length > 1 %} ({{ h.sort.0 }}){% endif %}"><span class="sort-ind"></span>{% if state.sort|length > 1 %}<sup class="sort-n">{{ h.sort.0 }}</sup>{% endif %}</span>
+            {% endwith %}{% endif %}
+          </div>
+          <div class="th-actions">
+            {% if not h.sort %}<span class="th-sort-hint" aria-hidden="true">⇅</span>{% endif %}
+            <button type="button" class="th-menu" title="Меню столбца">▾</button>
+          </div>
         </div>
       </th>
     {% endfor %}
@@ -134,4 +143,4 @@
 <div id="ctx-menu" class="ctx-menu" hidden></div>
 {{ client|json_script:'journal-client' }}
 {% endblock %}
-{% block scripts %}{% load static %}<script src="{% static 'js/journal.js' %}?v=4"></script>{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'js/journal.js' %}?v=5"></script>{% endblock %}

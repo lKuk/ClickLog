@@ -3,7 +3,7 @@
   'use strict';
 
   var user = document.currentScript.dataset.user;
-  var minWidth = 88;
+  var minWidth = 44;
   var maxWidth = 4096;
 
   function forEachCell(section, visit) {

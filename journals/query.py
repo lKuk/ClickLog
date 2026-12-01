@@ -6,7 +6,7 @@
     q       — быстрый поиск (слова через пробел, «фраза в кавычках»)
     filter  — JSON-дерево условий: {"logic": "and"|"or", "not": false, "items": [условие | группа, ...]},
               условие: {"col": "status", "op": "gte", "value": "500", "value2": ""}
-    sort    — столбцы через запятую, «-» в начале — по убыванию: "-_created_at,status"
+    sort    — столбцы через запятую, «-» в начале — по убыванию: "-_created_at,status"; "-" — сброс
     cols    — видимые столбцы в нужном порядке
     page, per — страница и её размер
 """
@@ -22,6 +22,7 @@ from .schema import parse_value
 MAX_DEPTH = 4
 MAX_CONDITIONS = 100
 MAX_SORT = 5
+NO_SORT = '-'
 PAGE_SIZES = [10, DEFAULT_PAGE_SIZE, 100, 250, 500, 1000]
 
 OPERATORS = {
@@ -132,8 +133,11 @@ class ViewState:
     @classmethod
     def from_params(cls, params, journal, columns):
         colmap = {c.name: c for c in columns}
-        sort = _parse_sort(params.get('sort'), colmap) or _parse_sort(journal.default_sort, colmap) \
-            or [('_created_at', True)]
+        raw_sort = params.get('sort')
+        sort = []
+        if raw_sort != NO_SORT:
+            sort = _parse_sort(raw_sort, colmap) or _parse_sort(journal.default_sort, colmap) \
+                or [('_created_at', True)]
         cols = [n for n in (params.get('cols') or '').split(',') if n in colmap]
         cols = list(dict.fromkeys(cols)) or [c.name for c in columns if c.show_in_list] \
             or [c.name for c in columns[:8]]
@@ -154,7 +158,7 @@ class ViewState:
 
     @property
     def sort_param(self):
-        return ','.join(('-' if desc else '') + name for name, desc in self.sort)
+        return ','.join(('-' if desc else '') + name for name, desc in self.sort) or NO_SORT
 
     def params(self, **override):
         p = {
@@ -191,6 +195,7 @@ class QueryBuilder:
         self.colmap = {c.name: c for c in columns}
         self.params = {}
         self.errors = []
+        self.filtered_columns = set()
         self._count = 0
 
     def p(self, value, ch_type):
@@ -254,10 +259,13 @@ class QueryBuilder:
             self.errors.append(f'«{col.label}»: оператор «{OPERATORS.get(op, op)}» не подходит для этого типа')
             return None
         try:
-            return self._condition(col, kind, op, cond.get('value'), cond.get('value2'))
+            sql = self._condition(col, kind, op, cond.get('value'), cond.get('value2'))
         except FilterError as e:
             self.errors.append(f'«{col.label}»: {e}')
             return None
+        if sql:
+            self.filtered_columns.add(col.name)
+        return sql
 
     def _value(self, col, raw):
         if raw is None or (isinstance(raw, str) and not raw.strip()):
@@ -404,6 +412,7 @@ class Page:
     page: int
     per: int
     errors: list
+    filtered_columns: set = dc_field(default_factory=set)
 
     @property
     def pages(self):
@@ -441,7 +450,7 @@ def fetch_page(journal, columns, state):
     select = ', '.join(ch.qi(n) for n in ['_id', *state.cols])
     res = ch.query(f'SELECT {select} FROM {t} {where} {order_by(state)} '
                    f'LIMIT {int(state.per)} OFFSET {int((page - 1) * state.per)}', qb.params)
-    return Page(res.result_rows, total, page, state.per, qb.errors)
+    return Page(res.result_rows, total, page, state.per, qb.errors, qb.filtered_columns)
 
 
 def iter_rows(journal, columns, state, names, limit, block=10000):

@@ -353,7 +353,7 @@
   var sort = cfg.sort.slice();
 
   function applySort(newSort) {
-    submit({ sort: newSort.map(function (s) { return (s[1] ? '-' : '') + s[0]; }).join(',') });
+    submit({ sort: newSort.map(function (s) { return (s[1] ? '-' : '') + s[0]; }).join(',') || '-' });
   }
 
   function sortClick(name, multi) {
@@ -365,7 +365,7 @@
       else ns.splice(idx, 1);
       applySort(ns);
     } else if (idx === 0 && sort.length === 1) {
-      applySort([[name, !sort[0][1]]]);
+      applySort(sort[0][1] ? [] : [[name, true]]);
     } else {
       applySort([[name, false]]);
     }
