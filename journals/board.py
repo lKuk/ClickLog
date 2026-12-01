@@ -17,6 +17,8 @@ MAX_WIDGETS = 12
 WIDGET_TYPES = (
     ('metric', 'Показатель'),
     ('bars', 'Столбчатая диаграмма'),
+    ('line', 'Линейный график'),
+    ('pie', 'Круговая диаграмма'),
     ('table', 'Таблица'),
 )
 PERIODS = ((0, 'За всё время'), (7, 'Последние 7 дней'), (30, 'Последние 30 дней'),
@@ -216,7 +218,8 @@ def fetch_widget(journal, columns, state, config):
     dimension = colmap[config['dimension']]
     group = dimension_sql(dimension)
     order = '_board_group DESC NULLS LAST' if dimension.is_temporal else (
-        '_board_value DESC NULLS LAST, _board_group ASC NULLS LAST'
+        '_board_group ASC NULLS LAST' if config['kind'] == 'line'
+        else '_board_value DESC NULLS LAST, _board_group ASC NULLS LAST'
     )
     limit = config['limit']
     rows = ch.query(
@@ -226,30 +229,92 @@ def fetch_widget(journal, columns, state, config):
     visible = rows[:limit]
     if dimension.is_temporal:
         visible = sorted(visible, key=lambda row: (row[0] is None, row[0]))
-    values = [_finite(value) for _, value in visible]
-    scale = max(map(abs, values), default=0) or 1
-    fractions = [value / scale for value in values]
+    points = [
+        {'label': _group_label(group_value, dimension), 'value': _number(value, number_type)}
+        for group_value, value in visible
+    ]
+    result = {
+        'points': points, 'dimension': dimension.label, 'dated': dimension.is_temporal,
+        'truncated': len(rows) > limit, 'warnings': builder.errors,
+    }
+    if not points or config['kind'] == 'table':
+        return result
+
+    values = [float(value) if value is not None and isfinite(value) else None for _, value in visible]
+    finite = [value for value in values if value is not None]
+    scale = max(map(abs, finite), default=0) or 1
+    fractions = [value / scale if value is not None else None for value in values]
+    if config['kind'] == 'line':
+        result.update(_line_layout(points, fractions, scale))
+    elif config['kind'] == 'pie':
+        result.update(_pie_layout(points, fractions, finite))
+    else:
+        result['axis'] = _bar_layout(points, fractions)
+    return result
+
+
+def _bar_layout(points, fractions):
+    fractions = [value or 0 for value in fractions]
     high = max([0, *fractions])
     low = min([0, *fractions])
     span = high - low
-    points = []
-    for (group_value, value), numeric in zip(visible, fractions):
-        points.append({
-            'label': _group_label(group_value, dimension),
-            'value': _number(value, number_type),
+    for point, numeric in zip(points, fractions):
+        point.update({
             'width': round(100 * abs(numeric / span), 2) if span else 0,
             'left': round(100 * ((min(numeric, 0) - low) / span), 2) if span else 0,
             'negative': numeric < 0,
         })
-    return {
-        'points': points, 'axis': round(-100 * (low / span), 2) if span else 0,
-        'dimension': dimension.label, 'dated': dimension.is_temporal,
-        'truncated': len(rows) > limit, 'warnings': builder.errors,
-    }
+    return round(-100 * (low / span), 2) if span else 0
 
 
-def _finite(value):
-    return float(value) if value is not None and isfinite(value) else 0
+def _line_layout(points, fractions, scale):
+    finite = [value for value in fractions if value is not None]
+    if not finite:
+        return {'chart_notice': 'Нет числовых значений для построения графика.'}
+    low, high = min(0, *finite), max(0, *finite)
+    span = high - low
+    left, right, top, bottom = 82, 582, 16, 184
+
+    def y(value):
+        return round(bottom - (bottom - top) * ((value - low) / span if span else 0.5), 2)
+
+    segments, segment, dots = [], [], []
+    for index, (point, value) in enumerate(zip(points, fractions)):
+        if value is None:
+            if segment:
+                segments.append(' '.join(segment))
+                segment = []
+            continue
+        x = round(left + (right - left) * (index / (len(points) - 1) if len(points) > 1 else 0.5), 2)
+        height = y(value)
+        segment.append(f'{x},{height}')
+        dots.append({**point, 'x': x, 'y': height})
+    if segment:
+        segments.append(' '.join(segment))
+    ticks = [{'y': y(value), 'label': f'{value * scale:.3g}'.replace('.', ',')}
+             for value in sorted({low, 0, high}, reverse=True)]
+    return {'line': {'segments': segments, 'dots': dots, 'ticks': ticks,
+                     'first': points[0]['label'], 'last': points[-1]['label']}}
+
+
+def _pie_layout(points, fractions, finite):
+    if any(value < 0 for value in finite):
+        return {'chart_notice': 'Круговая диаграмма доступна для неотрицательных значений.'}
+    total = sum(value or 0 for value in fractions)
+    if not total:
+        return {'chart_notice': 'Для круговой диаграммы нужно хотя бы одно положительное значение.'}
+
+    sectors = [(point, value) for point, value in zip(points, fractions) if value]
+    stops = []
+    start = 0.0
+    for index, (point, value) in enumerate(sectors):
+        share = value / total * 100
+        end = min(start + share, 100) if index + 1 < len(sectors) else 100
+        color = f'hsl({(215 + index * 137.508) % 360:.1f} 65% {47 if index % 2 == 0 else 40}%)'
+        stops.append(f'{color} {start:.8f}% {end:.8f}%')
+        point.update(color=color, share=share)
+        start = end
+    return {'pie_gradient': ', '.join(stops)}
 
 
 def _number(value, number_type):

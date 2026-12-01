@@ -1,0 +1,23 @@
+{% load l10n %}
+<figure class="board-line">
+  <svg viewBox="0 0 600 200" role="img" aria-label="Линейный график · {{ card.title }}">
+    {% for tick in card.line.ticks %}
+      <line class="board-line-grid" x1="82" x2="582" y1="{{ tick.y|unlocalize }}" y2="{{ tick.y|unlocalize }}" />
+      <text class="board-line-tick" x="72" y="{{ tick.y|unlocalize }}" text-anchor="end" dominant-baseline="middle">{{ tick.label }}</text>
+    {% endfor %}
+    {% for segment in card.line.segments %}<polyline class="board-line-path" points="{{ segment }}" />{% endfor %}
+    {% for point in card.line.dots %}
+      <circle class="board-line-dot" cx="{{ point.x|unlocalize }}" cy="{{ point.y|unlocalize }}" r="4">
+        <title>{{ point.label }} · {{ point.value }}</title>
+      </circle>
+    {% endfor %}
+  </svg>
+  <figcaption class="board-line-labels{% if card.points|length == 1 %} board-line-single{% endif %}">
+    <span title="{{ card.line.first }}">{{ card.line.first }}</span>
+    {% if card.points|length > 1 %}<span title="{{ card.line.last }}">{{ card.line.last }}</span>{% endif %}
+  </figcaption>
+</figure>
+<details class="board-chart-data">
+  <summary>Значения графика</summary>
+  {% include 'journals/_widget_table.html' with card=card only %}
+</details>

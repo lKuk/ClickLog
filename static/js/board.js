@@ -15,7 +15,16 @@
           return;
         }
         if (!response.ok) throw new Error(response.status);
-        result.innerHTML = await response.text();
+        const html = await response.text();
+        const details = result.querySelector('.board-chart-data');
+        const wasOpen = details?.open;
+        const hadFocus = details?.contains(document.activeElement);
+        result.innerHTML = html;
+        const updatedDetails = result.querySelector('.board-chart-data');
+        if (updatedDetails) {
+          updatedDetails.open = Boolean(wasOpen);
+          if (hadFocus) updatedDetails.querySelector('summary').focus();
+        }
         status.textContent = '';
       } catch {
         status.textContent = 'Не удалось обновить данные.';
