@@ -113,8 +113,10 @@
     <th class="sel">{% if can_edit %}<input type="checkbox" id="check-all" title="Выделить все на странице">{% endif %}</th>
     {% for h in headers %}
       <th class="sortable{% if h.sort %}{% if h.sort.1 %} desc{% else %} asc{% endif %}{% endif %}{% if h.col|is_numeric_col %} num{% endif %}" data-col="{{ h.col.name }}" title="{{ h.col.name }} · щелчок — сортировка, Shift+щелчок — добавить к сортировке">
-        <span class="th-label">{{ h.col.label }}</span><span class="sort-ind"></span>{% if h.sort and state.sort|length > 1 %}<sup class="sort-n">{{ h.sort.0 }}</sup>{% endif %}
-        <button type="button" class="th-menu" title="Меню столбца">▾</button>
+        <div class="th-content">
+          <span class="th-label">{{ h.col.label }}</span><span class="sort-ind"></span>{% if h.sort and state.sort|length > 1 %}<sup class="sort-n">{{ h.sort.0 }}</sup>{% endif %}
+          <button type="button" class="th-menu" title="Меню столбца">▾</button>
+        </div>
       </th>
     {% endfor %}
   </tr></thead>

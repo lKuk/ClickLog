@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static l10n %}
 {% block title %}{{ journal.name }} · Сводная таблица{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -61,7 +61,7 @@
               {% endfor %}
             {% endif %}
             {% for header in band %}
-              <th colspan="{{ header.span }}" rowspan="{{ header.levels }}"{% if header.subtotal %} class="pivot-total"{% endif %}>{% if header.subtotal %}Итого{% elif header.value == "" %}Пустая строка{% else %}{{ header.value|default_if_none:"Нет значения" }}{% endif %}</th>
+              <th colspan="{{ header.span }}" rowspan="{{ header.levels }}" data-col="{% if header.subtotal %}total{% elif header.value is None %}null{% else %}value:{{ header.value|unlocalize }}{% endif %}"{% if header.subtotal %} class="pivot-total"{% endif %}>{% if header.subtotal %}Итого{% elif header.value == "" %}Пустая строка{% else %}{{ header.value|default_if_none:"Нет значения" }}{% endif %}</th>
             {% endfor %}
           </tr>
         {% endfor %}

@@ -188,6 +188,23 @@ table.grid { width: 100%; border-collapse: collapse; }
 .grid.compact th, .grid.compact td { padding: 6px 10px; }
 .grid.compact select { padding: 4px 8px; }
 .card .grid th { position: static; }
+.grid th.column-resizable { padding-right: 28px; }
+.pivot-grid thead th.column-resizable { position: relative; }
+.grid.columns-sized th, .grid.columns-sized td:not(.empty) { overflow: hidden; text-overflow: ellipsis; }
+.grid.columns-sized td { max-width: none; }
+.column-resize-handle {
+  position: absolute; inset: 0 0 0 auto; width: 24px; z-index: 1;
+  display: grid; place-items: center; color: var(--muted);
+  border-right: 2px solid transparent;
+  cursor: col-resize; touch-action: none; outline: none;
+}
+.column-resize-handle::before { content: '↔'; font-size: 15px; line-height: 1; opacity: 0; }
+.column-resizable:hover > .column-resize-handle::before,
+.column-resize-handle.active::before { opacity: 1; }
+.column-resize-handle:hover, .column-resize-handle:focus-visible, .column-resize-handle.active {
+  color: var(--primary); background: #e9edf3; border-color: var(--primary);
+}
+html.resizing-column, html.resizing-column * { cursor: col-resize !important; user-select: none !important; }
 
 th.sortable { cursor: pointer; user-select: none; }
 th.sortable a { color: inherit; }
@@ -199,6 +216,10 @@ th.desc .sort-ind::after { content: '▼'; color: var(--primary); font-size: 10p
 .th-menu { border: 0; background: none; cursor: pointer; color: #9aa2b1; padding: 0 2px; margin-left: 4px; visibility: hidden; }
 th:hover .th-menu { visibility: visible; }
 .th-menu:hover { color: var(--text); }
+.columns-sized .th-content { display: flex; align-items: baseline; }
+.columns-sized .num .th-content { justify-content: flex-end; }
+.columns-sized .th-content > :not(.th-label) { flex-shrink: 0; }
+.columns-sized .th-label { overflow: hidden; text-overflow: ellipsis; }
 
 .data-wrap { max-height: calc(100vh - 230px); }
 .data-grid td { white-space: nowrap; max-width: 480px; overflow: hidden; text-overflow: ellipsis; }
