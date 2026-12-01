@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator, RegexValidator
 from django.db import models
 
+DEFAULT_PAGE_SIZE = 50
+
 IDENT_RE = r'^[A-Za-z][A-Za-z0-9_]{0,62}$'
 ident_validator = RegexValidator(
     IDENT_RE,
@@ -61,7 +63,7 @@ class Journal(models.Model):
     description = models.TextField('Описание', blank=True)
     is_public = models.BooleanField('Доступен всем пользователям на просмотр', default=False)
     page_size = models.PositiveIntegerField(
-        'Строк на странице по умолчанию', default=25,
+        'Строк на странице по умолчанию', default=DEFAULT_PAGE_SIZE,
         validators=[MinValueValidator(5), MaxValueValidator(1000)],
     )
     default_sort = models.CharField('Сортировка по умолчанию', max_length=200, default='-_created_at')

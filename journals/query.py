@@ -16,13 +16,13 @@ from dataclasses import dataclass, field as dc_field
 from urllib.parse import urlencode
 
 from . import ch
-from .models import FieldType
+from .models import DEFAULT_PAGE_SIZE, FieldType
 from .schema import parse_value
 
 MAX_DEPTH = 4
 MAX_CONDITIONS = 100
 MAX_SORT = 5
-PAGE_SIZES = [10, 25, 50, 100, 250, 500, 1000]
+PAGE_SIZES = [10, DEFAULT_PAGE_SIZE, 100, 250, 500, 1000]
 
 OPERATORS = {
     'contains': 'содержит',
@@ -127,7 +127,7 @@ class ViewState:
     sort: list = dc_field(default_factory=list)
     cols: list = dc_field(default_factory=list)
     page: int = 1
-    per: int = 25
+    per: int = DEFAULT_PAGE_SIZE
 
     @classmethod
     def from_params(cls, params, journal, columns):
@@ -141,6 +141,9 @@ class ViewState:
             per = int(params.get('per') or journal.page_size)
         except ValueError:
             per = journal.page_size
+        # Старые ссылки сохраняли прежний размер страницы даже при выборе по умолчанию.
+        if per == 25 and journal.page_size == DEFAULT_PAGE_SIZE:
+            per = DEFAULT_PAGE_SIZE
         per = min(max(per, 5), max(PAGE_SIZES))
         try:
             page = max(int(params.get('page') or 1), 1)

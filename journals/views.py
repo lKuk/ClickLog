@@ -111,7 +111,7 @@ def journal_data(request, pk):
         'saved_views': _saved_views(request, journal).filter(kind=kind),
         'default_views': default_views,
         'default_view': default_view,
-        'page_sizes': PAGE_SIZES,
+        'page_sizes': sorted({*PAGE_SIZES, state.per}),
         'client': client,
         'current_query': state.querystring(),
         'export_query': state.querystring(page=1),

@@ -36,8 +36,10 @@
     {% endfor %}
     <div>{{ form.aggregate.label_tag }}{{ form.aggregate }}{{ form.aggregate.errors }}</div>
     <div>{{ form.measure.label_tag }}{{ form.measure }}{{ form.measure.errors }}</div>
-    <button class="btn btn-primary pivot-submit">Построить</button>
-    <div class="pivot-submit push-right">{% include 'journals/_views_menu.html' %}</div>
+    <div class="pivot-actions">
+      <button class="btn btn-primary">Построить</button>
+      {% include 'journals/_views_menu.html' %}
+    </div>
   </div>
   {% if state.q or state.has_filter %}
     <div class="help">Применены поиск или фильтры журнала.

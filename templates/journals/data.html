@@ -24,28 +24,32 @@
   </div>
 </div>
 
-{% include 'journals/_data_tabs.html' with active_tab='data' %}
+<div class="journal-controls">
+  {% include 'journals/_data_tabs.html' with active_tab='data' %}
 
-<form id="view-form" method="get" class="toolbar">
-  <div class="search-box grow">
-    <input type="search" name="q" value="{{ state.q }}" placeholder="Быстрый поиск по всем полям…  (несколько слов — все должны встретиться, «фраза в кавычках»)" autocomplete="off">
-  </div>
-  <input type="hidden" name="filter" value="">
-  <input type="hidden" name="sort" value="{{ state.sort_param }}">
-  <input type="hidden" name="cols" value="{{ state.cols|join:',' }}">
-  <input type="hidden" name="per" value="{{ state.per }}">
-  <button type="button" class="btn{% if state.has_filter %} btn-active{% endif %}" data-panel="filter-panel">Фильтры<span class="count" id="filter-count"></span></button>
-  <button type="button" class="btn" data-panel="cols-panel">Столбцы</button>
-  {% include 'journals/_views_menu.html' %}
-  <button type="submit" class="btn btn-primary">Найти</button>
-  {% if state.q or state.has_filter or request.GET.sort or request.GET.cols %}
-    <a class="btn btn-ghost" href="{% url 'journal_data' journal.pk %}?reset=1" title="Сбросить поиск, фильтры, сортировку и столбцы">Сбросить</a>
-  {% endif %}
-</form>
+  <form id="view-form" method="get" class="toolbar journal-toolbar">
+    <div class="search-box grow">
+      <input type="search" name="q" value="{{ state.q }}" placeholder="Поиск по всем полям" title="Каждое слово должно встретиться. Для поиска фразы используйте кавычки." aria-label="Поиск по всем полям" autocomplete="off">
+      <button type="submit" class="btn btn-primary">Найти</button>
+    </div>
+    <input type="hidden" name="filter" value="">
+    <input type="hidden" name="sort" value="{{ state.sort_param }}">
+    <input type="hidden" name="cols" value="{{ state.cols|join:',' }}">
+    <input type="hidden" name="per" value="{{ state.per }}">
+    <div class="toolbar-actions">
+      <button type="button" class="btn{% if state.has_filter %} btn-active{% endif %}" data-panel="filter-panel">Фильтры<span class="count" id="filter-count"></span></button>
+      <button type="button" class="btn" data-panel="cols-panel">Столбцы</button>
+      {% include 'journals/_views_menu.html' %}
+      {% if state.q or state.has_filter or request.GET.sort or request.GET.cols %}
+        <a class="btn btn-ghost" href="{% url 'journal_data' journal.pk %}?reset=1" title="Сбросить поиск, фильтры, сортировку и столбцы">Сбросить</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
 
 {% include 'journals/_views_forms.html' with view_help='Сохраняются поиск, фильтры, сортировка, набор и порядок столбцов, размер страницы.' %}
 
-<div id="filter-panel" class="panel"{% if not state.has_filter and not page.errors %} hidden{% endif %}>
+<div id="filter-panel" class="panel"{% if not page.errors %} hidden{% endif %}>
   <div id="filter-builder"></div>
   {% if page.errors %}
     <div class="msg msg-warning">Часть условий не применена:<ul>{% for e in page.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
