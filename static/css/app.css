@@ -220,7 +220,15 @@ th:hover .th-menu { visibility: visible; }
 .columns-sized .th-content > :not(.th-label) { flex-shrink: 0; }
 .columns-sized .th-label { overflow: hidden; text-overflow: ellipsis; }
 
-.data-wrap { max-height: calc(100vh - 230px); }
+@media (min-width: 801px) {
+  .journal-main { display: flex; flex-direction: column; height: 100vh; }
+  .journal-main > * { flex-shrink: 0; }
+  .journal-main > #rows-form {
+    display: flex; flex-direction: column; flex-shrink: 1; min-height: 7rem;
+  }
+  .journal-main .bulk-bar { flex-shrink: 0; }
+  .journal-main .data-wrap { flex: 1 1 auto; min-height: 0; }
+}
 .data-grid .columns-movable th[data-col] { cursor: grab; }
 .data-grid .columns-movable th.column-dragging { opacity: .5; cursor: grabbing; }
 .data-grid th.column-drop-target { background: #e9edf3; box-shadow: inset 3px 0 var(--primary); }
@@ -347,6 +355,5 @@ form.inline { display: inline; }
   .sidebar { width: 100%; height: auto; position: static; }
   .sidebar nav { max-height: 30vh; }
   .main { padding: 16px; }
-  .data-wrap { max-height: none; }
   .fcond .fcol, .fcond .fop, .fval input[type=text], .fval textarea { width: 100%; }
 }

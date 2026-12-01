@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% load journal_tags %}
 {% block title %}{{ journal.name }}{% endblock %}
+{% block main_class %} journal-main{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
@@ -42,9 +43,7 @@
         <div class="view-item">
           <a href="?{{ v.query }}">{{ v.name }}{% if v.shared %} <span class="chip">общее</span>{% endif %}</a>
           {% if v.user_id == user.pk or user_is_admin %}
-          <form method="post" action="{% url 'view_delete' journal.pk v.pk %}" data-confirm="Удалить представление «{{ v.name }}»?">{% csrf_token %}
-            <input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="icon-btn" title="Удалить">×</button>
-          </form>
+          <button type="submit" class="icon-btn" form="view-delete-form" formaction="{% url 'view_delete' journal.pk v.pk %}" data-confirm="Удалить представление «{{ v.name }}»?" title="Удалить">×</button>
           {% endif %}
         </div>
       {% empty %}
@@ -54,11 +53,17 @@
       <button type="button" class="linklike pad" data-panel="save-panel">Сохранить текущее…</button>
     </div>
   </div>
-  <button class="btn btn-primary">Найти</button>
+  <button type="submit" class="btn btn-primary">Найти</button>
   {% if state.q or state.has_filter or request.GET.sort or request.GET.cols %}
     <a class="btn btn-ghost" href="{% url 'journal_data' journal.pk %}" title="Сбросить поиск, фильтры, сортировку и столбцы">Сбросить</a>
   {% endif %}
 </form>
+
+{% if saved_views %}
+<form id="view-delete-form" method="post" hidden>{% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+</form>
+{% endif %}
 
 <div id="save-panel" class="panel" hidden>
   <form method="post" action="{% url 'view_save' journal.pk %}" class="inline-form">{% csrf_token %}

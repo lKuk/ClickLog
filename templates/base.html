@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ClickLog{% endblock %} · ClickLog</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=7">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=8">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -31,7 +31,7 @@
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linklike">Выйти</button></form>
     </div>
   </aside>
-  <main class="main">
+  <main class="main{% block main_class %}{% endblock %}">
     {% if messages %}
       <div class="messages">
         {% for m in messages %}<div class="msg msg-{{ m.tags }}">{{ m }}<button type="button" class="msg-close" aria-label="Закрыть">×</button></div>{% endfor %}
