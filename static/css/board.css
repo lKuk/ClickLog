@@ -42,6 +42,9 @@
 }
 .board-card-header h2, .board-card h4 { margin: 0; overflow-wrap: anywhere; }
 .board-card-actions { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.board-card-source { margin-left: auto; overflow-wrap: anywhere; }
+.board-pin { font-size: 19px; }
+.board-pin[aria-pressed="true"], .board-pin[aria-pressed="true"]:hover:not(:disabled) { color: #966000; }
 .board-card-caption { margin: 4px 0 14px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .board-metric {
   margin: 0 0 4px;

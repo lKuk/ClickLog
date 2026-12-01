@@ -4,6 +4,7 @@ from . import board_views, manage_views, views
 
 urlpatterns = [
     path('', views.home, name='home'),
+    path('dashboard/', board_views.dashboard, name='dashboard'),
 
     path('j/<int:pk>/', views.journal_data, name='journal_data'),
     path('j/<int:pk>/pivot/', views.journal_pivot, name='journal_pivot'),

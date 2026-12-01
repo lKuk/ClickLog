@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Доска{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=5">{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Доска</h1>
+</header>
+
+<section class="board-grid" aria-label="Закреплённые виджеты">
+  {% for card in cards %}
+    <article class="board-card{% if card.size == 'wide' %} board-card-wide{% endif %}">
+      <header class="board-card-header">
+        <h2>{{ card.title }}</h2>
+        <a class="board-card-source small" href="{% url 'journal_board' card.journal.pk %}">{{ card.journal.name }}</a>
+      </header>
+      {% include 'journals/_widget_body.html' with card=card journal=card.journal only %}
+    </article>
+  {% empty %}
+    <p class="board-empty panel muted">Нажмите звёздочку рядом с кнопкой «Настроить» на доске журнала, чтобы добавить сюда виджет.</p>
+  {% endfor %}
+</section>
+{% endblock %}
+{% block scripts %}
+  <script src="{% static 'js/board.js' %}?v=6"></script>
+{% endblock %}

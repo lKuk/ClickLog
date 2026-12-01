@@ -13,6 +13,7 @@
   <aside class="sidebar">
     <a class="brand" href="{% url 'home' %}"><span class="brand-mark">▦</span> ClickLog</a>
     <nav>
+      <a class="nav-link{% if request.resolver_match.url_name == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}>Доска</a>
       <div class="nav-title">Журналы</div>
       {% for j in nav_journals %}
         <a class="nav-link{% if journal.pk == j.pk %} active{% endif %}" href="{% url 'journal_data' j.pk %}" title="{{ j.name }}">{{ j.name }}</a>

@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
-{% load static l10n %}
+{% load static %}
 {% block title %}{{ journal.name }} · Доска{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=4">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=5">{% endblock %}
 {% block content %}
 <header class="page-head">
   <div>
@@ -90,13 +90,12 @@
           {% if not forloop.first %}<button class="icon-btn" name="action" value="up" aria-label="Переместить «{{ card.title }}» раньше" title="Переместить раньше">↑</button>{% endif %}
           {% if not forloop.last %}<button class="icon-btn" name="action" value="down" aria-label="Переместить «{{ card.title }}» позже" title="Переместить позже">↓</button>{% endif %}
           <a class="btn btn-sm" href="{{ board_url }}&amp;widget={{ card.id }}#widget-editor" aria-label="Настроить «{{ card.title }}»">Настроить</a>
+          <button type="submit" class="icon-btn board-pin" name="action" value="{% if card.pinned %}unpin{% else %}pin{% endif %}"
+                  aria-label="Закрепить «{{ card.title }}» на вкладке «Доска»" aria-pressed="{{ card.pinned|yesno:'true,false,false' }}"
+                  title="{% if card.pinned %}Убрать с доски{% else %}Добавить на доску{% endif %}">{% if card.pinned %}★{% else %}☆{% endif %}</button>
         </form>
       </header>
-      <div{% if card.refresh_interval %} data-widget-refresh="{{ card.refresh_interval|unlocalize }}"
-           data-widget-url="{% url 'journal_board_widget' journal.pk card.id %}?{{ base_query }}"{% endif %}>
-        {% include 'journals/_widget_result.html' with card=card only %}
-      </div>
-      {% if card.refresh_interval %}<div class="board-refresh-status muted small" role="status"></div>{% endif %}
+      {% include 'journals/_widget_body.html' with card=card journal=journal base_query=base_query only %}
     </article>
   {% empty %}
     <p class="board-empty panel muted">На доске пока нет виджетов.</p>

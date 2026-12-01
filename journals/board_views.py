@@ -11,7 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from . import ch
 from .board import DEFAULT_WIDGETS, MAX_WIDGETS, PERIODS, WidgetForm, describe_widget_filter, fetch_widget
 from .models import JournalBoard
-from .permissions import get_journal
+from .permissions import get_journal, visible_journals
 from .pivot import AGGREGATES
 from .query import ViewState, filter_client_config
 from .schema import journal_columns
@@ -51,6 +51,27 @@ def _widget_card(journal, columns, state, config):
     except ch.ClickHouseError as error:
         card['error'] = str(error)
     return card
+
+
+@login_required
+@require_GET
+def dashboard(request):
+    boards = JournalBoard.objects.filter(
+        user=request.user, journal__in=visible_journals(request.user),
+    ).select_related('journal').order_by('journal__name', 'journal_id')
+    cards = []
+    for board in boards:
+        pinned = [widget for widget in board.widgets if widget.get('pinned')]
+        if not pinned:
+            continue
+        columns = journal_columns(board.journal)
+        state = ViewState.from_params({}, board.journal, columns)
+        for widget in pinned:
+            cards.append({
+                **_widget_card(board.journal, columns, state, widget),
+                'journal': board.journal,
+            })
+    return render(request, 'journals/dashboard.html', {'cards': cards})
 
 
 @never_cache
@@ -98,12 +119,15 @@ def journal_board(request, pk):
                 if action == 'preview':
                     preview = _widget_card(journal, columns, state, form.cleaned_data)
                 elif index is not None:
-                    widgets[index] = {'id': widget_id, **form.cleaned_data}
+                    widgets[index] = {'id': widget_id, 'pinned': selected.get('pinned', False), **form.cleaned_data}
                 elif len(widgets) < MAX_WIDGETS:
                     widgets.append({'id': uuid4().hex, **form.cleaned_data})
                 else:
                     form.add_error(None, f'На доске может быть до {MAX_WIDGETS} виджетов.')
             save = action == 'save' and not form.errors
+        elif action in ('pin', 'unpin') and index is not None:
+            widgets[index] = {**widgets[index], 'pinned': action == 'pin'}
+            save = True
         elif action in ('delete', 'up', 'down') and index is not None:
             if action == 'delete':
                 widgets.pop(index)
