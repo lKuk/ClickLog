@@ -225,7 +225,15 @@ th:hover .th-menu { visibility: visible; }
 .data-grid .columns-movable th.column-dragging { opacity: .5; cursor: grabbing; }
 .data-grid th.column-drop-target { background: #e9edf3; box-shadow: inset 3px 0 var(--primary); }
 .data-grid th.column-drop-after { box-shadow: inset -3px 0 var(--primary); }
+.column-drag-preview {
+  position: fixed; top: 0; left: 0; z-index: 60; pointer-events: none;
+  max-width: min(28rem, calc(100vw - 8px)); overflow-wrap: anywhere;
+  padding: 6px 10px; border: 1px solid var(--primary); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow);
+  font-size: 13px; font-weight: 600;
+}
 .data-grid td { white-space: nowrap; max-width: 480px; overflow: hidden; text-overflow: ellipsis; }
+.data-grid td.num { text-align: left; }
 .data-grid th.sel, .data-grid td.sel { width: 1%; padding-right: 0; white-space: nowrap; }
 .data-grid td.sel input { margin-right: 6px; }
 .data-grid a.open { color: #9aa2b1; font-size: 13px; }

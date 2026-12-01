@@ -6,25 +6,65 @@
   var minWidth = 88;
   var maxWidth = 4096;
 
-  function headerColumns(head) {
-    var columns = [];
+  function forEachCell(section, visit) {
     var occupiedUntil = [];
-    Array.from(head.rows).forEach(function (row, rowIndex) {
+    Array.from(section.rows).forEach(function (row, rowIndex) {
       var index = 0;
       Array.from(row.cells).forEach(function (cell) {
         while (occupiedUntil[index] > rowIndex) index++;
+        visit(cell, index);
         var end = index + cell.colSpan;
-        var label = (cell.querySelector('.th-label') || cell).textContent.trim();
         for (; index < end; index++) {
-          var column = columns[index] || (columns[index] = { path: [], labels: [] });
-          column.path.push(cell.dataset.col || label);
-          column.labels.push(label);
-          if (cell.colSpan === 1) column.header = cell;
           occupiedUntil[index] = rowIndex + cell.rowSpan;
         }
       });
     });
+  }
+
+  function headerColumns(head) {
+    var columns = [];
+    forEachCell(head, function (cell, index) {
+      var label = (cell.querySelector('.th-label') || cell).textContent.trim();
+      var end = index + cell.colSpan;
+      for (; index < end; index++) {
+        var column = columns[index] || (columns[index] = { path: [], labels: [] });
+        column.path.push(cell.dataset.col || label);
+        column.labels.push(label);
+        if (cell.colSpan === 1) column.header = cell;
+      }
+    });
     return columns;
+  }
+
+  function fitWidth(table, header, index) {
+    var probe = document.createElement('table');
+    probe.className = table.className;
+    probe.classList.add('columns-sized');
+    probe.setAttribute('aria-hidden', 'true');
+    Object.assign(probe.style, {
+      position: 'fixed', top: '0', left: '0', visibility: 'hidden',
+      width: 'max-content', tableLayout: 'auto',
+    });
+
+    function copyCell(cell, section) {
+      var copy = cell.cloneNode(true);
+      copy.rowSpan = 1;
+      copy.style.maxWidth = 'none';
+      copy.style.whiteSpace = 'nowrap';
+      section.insertRow().appendChild(copy);
+    }
+
+    copyCell(header, probe.createTHead());
+    var body = probe.createTBody();
+    Array.from(table.tBodies).forEach(function (section) {
+      forEachCell(section, function (cell, start) {
+        if (start === index && cell.colSpan === 1 && !cell.classList.contains('empty')) copyCell(cell, body);
+      });
+    });
+    table.parentNode.appendChild(probe);
+    var width = Math.ceil(probe.getBoundingClientRect().width);
+    probe.remove();
+    return width;
   }
 
   document.querySelectorAll('.table-wrap > table.grid').forEach(function (table, tableIndex) {
@@ -92,7 +132,7 @@
       column.handle = handle;
       handle.className = 'column-resize-handle';
       handle.tabIndex = 0;
-      handle.title = 'Потяните, чтобы изменить ширину столбца';
+      handle.title = 'Потяните, чтобы изменить ширину столбца. Двойной щелчок — подобрать ширину по содержимому';
       handle.setAttribute('role', 'separator');
       handle.setAttribute('aria-orientation', 'vertical');
       handle.setAttribute('aria-label', 'Ширина столбца «' + column.labels.join(' / ') + '»');
@@ -113,6 +153,11 @@
         updateHandle(handle, currentWidth());
       });
       handle.addEventListener('click', function (e) { e.stopPropagation(); });
+      handle.addEventListener('dblclick', function (e) {
+        e.stopPropagation();
+        resize(fitWidth(table, column.header, index));
+        saveWidth(column, widths[index]);
+      });
       handle.addEventListener('keydown', function (e) {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
         e.preventDefault();

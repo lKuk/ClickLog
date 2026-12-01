@@ -496,6 +496,7 @@
 
     function clearColumnDrag() {
       columnDrag.source.classList.remove('column-dragging');
+      if (columnDrag.preview) columnDrag.preview.remove();
       clearColumnDropMarker();
       columnDrag = null;
     }
@@ -514,7 +515,19 @@
         if (Math.hypot(e.clientX - columnDrag.x, e.clientY - columnDrag.y) < 5) return;
         suppressSortClick = true;
         columnDrag.source.classList.add('column-dragging');
+        columnDrag.preview = document.body.appendChild(el('div', {
+          class: 'column-drag-preview',
+          'aria-hidden': 'true',
+          text: columnDrag.source.querySelector('.th-label').textContent,
+        }));
       }
+      var preview = columnDrag.preview;
+      var x = Math.min(e.clientX + 12, document.documentElement.clientWidth - preview.offsetWidth - 4);
+      var y = e.clientY + 16;
+      if (y + preview.offsetHeight > document.documentElement.clientHeight - 4) {
+        y = e.clientY - preview.offsetHeight - 8;
+      }
+      preview.style.transform = 'translate(' + Math.max(4, x) + 'px, ' + Math.max(4, y) + 'px)';
       var position = columnDropPosition(e);
       var target = position && position.header;
       if (target !== columnDrag.target) clearColumnDropMarker();
