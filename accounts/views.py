@@ -8,8 +8,8 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 
-from journals.models import Journal, JournalAccess
-from journals.permissions import admin_required
+from click_log_view.models import Journal, JournalAccess
+from click_log_view.permissions import admin_required
 
 from .forms import UserCreateForm, UserForm
 

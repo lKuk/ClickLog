@@ -25,7 +25,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.humanize',
     'accounts',
-    'journals',
+    'click_log_view.apps.ClickLogViewConfig',
+    'click_log_integrate.apps.ClickLogIntegrateConfig',
 ]
 
 MIDDLEWARE = [
@@ -50,7 +51,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                'journals.context_processors.navigation',
+                'click_log_view.context_processors.navigation',
             ],
         },
     },

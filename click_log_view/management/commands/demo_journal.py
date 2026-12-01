@@ -6,8 +6,8 @@ from decimal import Decimal
 
 from django.core.management.base import BaseCommand, CommandError
 
-from journals import ch
-from journals.models import Field, FieldType, Journal
+from click_log_view import ch
+from click_log_view.models import Field, FieldType, Journal
 
 FIELDS = [
     # label, name, type, extra
