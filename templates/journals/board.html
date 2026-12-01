@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% load static l10n %}
+{% block title %}{{ journal.name }} · Доска{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=3">{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ journal.name }}</h1>
+    {% if journal.description %}<div class="muted">{{ journal.description }}</div>{% endif %}
+  </div>
+</header>
+{% include 'journals/_data_tabs.html' with active_tab='board' %}
+
+<div class="board-toolbar">
+  <p class="muted">Личная доска · {{ cards|length }} / {{ max_widgets }} виджетов</p>
+  {% if can_add %}
+    <a class="btn btn-primary" href="{{ board_url }}&amp;new=1#widget-editor">+ Добавить виджет</a>
+  {% endif %}
+</div>
+{% if state.q or state.has_filter %}
+  <div class="board-filters">
+    <span>Действуют поиск или фильтры журнала</span>
+    <a href="{% url 'journal_data' journal.pk %}?{{ base_query }}">Изменить в записях</a>
+    <a href="{{ clear_url }}">Сбросить</a>
+  </div>
+{% endif %}
+
+{% if form %}
+  <section class="panel board-editor" id="widget-editor" aria-labelledby="widget-editor-title">
+    <h2 id="widget-editor-title">{% if selected %}Настройки виджета{% else %}Новый виджет{% endif %}</h2>
+    <div class="board-editor-layout">
+      <form method="post" action="{{ board_url }}#widget-editor" data-widget-form>
+        {% csrf_token %}
+        <input type="hidden" name="revision" value="{{ revision }}">
+        {% if selected %}<input type="hidden" name="widget" value="{{ selected.id }}">{% endif %}
+        {{ form.non_field_errors }}
+        <div class="board-form-fields">
+          {% for field in form %}
+            {% if not field.is_hidden %}
+              <div data-widget-field="{{ field.name }}">{% include 'includes/field.html' with field=field %}</div>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <fieldset class="board-widget-filter">
+          <legend>Фильтр виджета</legend>
+          {{ form.widget_filter }}
+          {{ form.widget_filter.errors }}
+          <div data-widget-filter-editor></div>
+        </fieldset>
+        <div class="panel-actions">
+          <button class="btn btn-primary" name="action" value="save">Сохранить</button>
+          <button class="btn" name="action" value="preview">Предпросмотр</button>
+          <a class="btn btn-ghost" href="{{ board_url }}">Отмена</a>
+        </div>
+      </form>
+      {% if preview %}
+        <div class="board-preview">
+          <h3>Предпросмотр</h3>
+          <article class="board-card">
+            <h4>{{ preview.title }}</h4>
+            {% include 'journals/_widget_result.html' with card=preview only %}
+          </article>
+        </div>
+      {% endif %}
+    </div>
+    {% if selected %}
+      <details class="board-delete">
+        <summary>Удалить виджет</summary>
+        <form class="panel-actions" method="post" action="{{ board_url }}">
+          {% csrf_token %}
+          <input type="hidden" name="revision" value="{{ revision }}">
+          <input type="hidden" name="widget" value="{{ selected.id }}">
+          <button class="btn btn-sm btn-danger" name="action" value="delete">Подтвердить удаление</button>
+        </form>
+      </details>
+    {% endif %}
+  </section>
+  {{ widget_filter_client|json_script:'widget-filter-client' }}
+{% endif %}
+
+<section class="board-grid" aria-label="Виджеты доски">
+  {% for card in cards %}
+    <article class="board-card{% if card.size == 'wide' %} board-card-wide{% endif %}">
+      <header class="board-card-header">
+        <h2>{{ card.title }}</h2>
+        <form class="board-card-actions" method="post" action="{{ board_url }}">
+          {% csrf_token %}
+          <input type="hidden" name="revision" value="{{ revision }}">
+          <input type="hidden" name="widget" value="{{ card.id }}">
+          {% if not forloop.first %}<button class="icon-btn" name="action" value="up" aria-label="Переместить «{{ card.title }}» раньше" title="Переместить раньше">↑</button>{% endif %}
+          {% if not forloop.last %}<button class="icon-btn" name="action" value="down" aria-label="Переместить «{{ card.title }}» позже" title="Переместить позже">↓</button>{% endif %}
+          <a class="btn btn-sm" href="{{ board_url }}&amp;widget={{ card.id }}#widget-editor" aria-label="Настроить «{{ card.title }}»">Настроить</a>
+        </form>
+      </header>
+      <div{% if card.refresh_interval %} data-widget-refresh="{{ card.refresh_interval|unlocalize }}"
+           data-widget-url="{% url 'journal_board_widget' journal.pk card.id %}?{{ base_query }}"{% endif %}>
+        {% include 'journals/_widget_result.html' with card=card only %}
+      </div>
+      {% if card.refresh_interval %}<div class="board-refresh-status muted small" role="status"></div>{% endif %}
+    </article>
+  {% empty %}
+    <p class="board-empty panel muted">На доске пока нет виджетов.</p>
+  {% endfor %}
+</section>
+{% endblock %}
+{% block scripts %}
+  {% if form %}<script src="{% static 'js/filter-editor.js' %}"></script>{% endif %}
+  <script src="{% static 'js/board.js' %}?v=5"></script>
+{% endblock %}

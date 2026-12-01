@@ -132,7 +132,7 @@ class SavedView(models.Model):
 
     class Kind(models.TextChoices):
         RECORDS = 'records', 'Записи'
-        PIVOT = 'pivot', 'Сводная таблица'
+        PIVOT = 'pivot', 'Статистика'
 
     journal = models.ForeignKey(Journal, on_delete=models.CASCADE, related_name='saved_views')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='saved_views')
@@ -159,4 +159,16 @@ class DefaultSavedView(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=['journal', 'user', 'kind'], name='unique_default_saved_view'),
+        ]
+
+
+class JournalBoard(models.Model):
+    journal = models.ForeignKey(Journal, on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    widgets = models.JSONField(default=list)
+    revision = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['journal', 'user'], name='unique_user_journal_board'),
         ]

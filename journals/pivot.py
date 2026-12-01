@@ -10,7 +10,7 @@ from .models import FieldType
 from .query import QueryBuilder
 
 AGGREGATES = {
-    'count': ('Количество записей', 'count()'),
+    'count': ('Количество', 'count({field})'),
     'sum': ('Сумма', 'sumOrNull({field})'),
     'avg': ('Среднее', 'avgOrNull({field})'),
     'min': ('Минимум', 'minOrNull({field})'),
@@ -20,6 +20,19 @@ MAX_ROWS = 100
 MAX_COLUMNS = 30
 MAX_LEVELS = 4
 NAN = float('nan')
+
+
+def aggregate_sql(aggregate, measure):
+    expression = AGGREGATES[aggregate][1]
+    field = '' if aggregate == 'count' and not measure else ch.qi(measure)
+    return expression.format(field=field)
+
+
+def dimension_sql(column):
+    expr = ch.qi(column.name)
+    if column.type == FieldType.DATETIME:
+        return f'toDate(toTimeZone({expr}, {ch.qs(settings.TIME_ZONE)}))'
+    return expr
 
 
 class PivotLimitError(ValueError):
@@ -91,14 +104,11 @@ def fetch_pivot(journal, columns, state, *, row, column, aggregate, measure):
     aliases = []
     for index, name in enumerate(row + column):
         alias = f'_pivot_{index}'
-        expr = ch.qi(name)
-        if dimensions[name].type == FieldType.DATETIME:
-            expr = f'toDate(toTimeZone({expr}, {ch.qs(settings.TIME_ZONE)}))'
+        expr = dimension_sql(dimensions[name])
         select.extend([f'{expr} AS {alias}', f'GROUPING({alias})'])
         aliases.append(alias)
 
-    expression = AGGREGATES[aggregate][1]
-    select.append(expression.format(field=ch.qi(measure)) if aggregate != 'count' else expression)
+    select.append(aggregate_sql(aggregate, '' if aggregate == 'count' else measure))
     row_depth = len(row)
     group = ''
     if aliases:

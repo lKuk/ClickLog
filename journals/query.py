@@ -94,6 +94,15 @@ def operators_meta():
     }
 
 
+def filter_client_config(columns, values_url):
+    return {
+        'columns': [{'name': c.name, 'label': c.label, 'kind': column_kind(c), 'type': c.type,
+                     'choices': c.choices, 'system': c.system} for c in columns],
+        'operators': operators_meta(),
+        'valuesUrl': values_url,
+    }
+
+
 class FilterError(ValueError):
     pass
 
@@ -233,12 +242,17 @@ class QueryBuilder:
 
     # -------- дерево фильтров
 
-    def tree(self, node, depth=0):
+    def tree(self, node):
+        self._count = 0
+        return self._tree(node, 0)
+
+    def _tree(self, node, depth):
         if not isinstance(node, dict) or depth > MAX_DEPTH:
             return None
         if 'items' not in node:
-            return self.condition(node)
-        parts = [s for s in (self.tree(item, depth + 1) for item in (node.get('items') or [])[:MAX_CONDITIONS])
+            self._count += 1
+            return self.condition(node) if self._count <= MAX_CONDITIONS else None
+        parts = [s for s in (self._tree(item, depth + 1) for item in (node.get('items') or [])[:MAX_CONDITIONS])
                  if s]
         if not parts:
             return None
@@ -247,9 +261,6 @@ class QueryBuilder:
         return f'NOT {sql}' if node.get('not') else sql
 
     def condition(self, cond):
-        self._count += 1
-        if self._count > MAX_CONDITIONS:
-            return None
         col = self.colmap.get(cond.get('col'))
         op = cond.get('op')
         if not col:

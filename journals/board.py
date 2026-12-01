@@ -1,0 +1,259 @@
+"""Настройки виджетов и агрегаты доски журнала."""
+import re
+from math import isfinite
+
+from django import forms
+from django.conf import settings
+from django.utils.formats import date_format
+
+from . import ch
+from .models import FieldType
+from .pivot import AGGREGATES, aggregate_sql, dimension_sql
+from .query import LIST_OPS, MAX_CONDITIONS, MAX_DEPTH, NO_VALUE_OPS, OPERATORS, QueryBuilder
+from .schema import parse_value
+from .templatetags.journal_tags import format_number
+
+MAX_WIDGETS = 12
+WIDGET_TYPES = (
+    ('metric', 'Показатель'),
+    ('bars', 'Столбчатая диаграмма'),
+    ('table', 'Таблица'),
+)
+PERIODS = ((0, 'За всё время'), (7, 'Последние 7 дней'), (30, 'Последние 30 дней'),
+           (90, 'Последние 90 дней'))
+REFRESH_INTERVALS = (
+    (0, 'Выключено'),
+    (30, '30 секунд'),
+    (60, '1 минута'),
+    (180, '3 минуты'),
+    (300, '5 минут'),
+    (600, '10 минут'),
+    (1800, '30 минут'),
+    (3600, '1 час'),
+    (10800, '3 часа'),
+    (21600, '6 часов'),
+    (43200, '12 часов'),
+    (86400, 'Раз в сутки'),
+)
+
+DEFAULT_WIDGETS = [
+    {'id': 'total', 'title': 'Всего записей', 'kind': 'metric', 'aggregate': 'count',
+     'measure': '', 'dimension': '', 'days': 0, 'limit': 10, 'size': 'normal'},
+    {'id': 'activity', 'title': 'Записи по дням', 'kind': 'bars', 'aggregate': 'count',
+     'measure': '', 'dimension': '_created_at', 'days': 7, 'limit': 10, 'size': 'normal'},
+]
+
+
+def _with_legacy_filter(config, columns):
+    if not config or 'widget_filter' in config or not config.get('filter_column'):
+        return config
+    name = config['filter_column']
+    value = config.get('filter_value', '')
+    column = next((column for column in columns if column.name == name), None)
+    op = 'eq'
+    if column:
+        try:
+            if column.type == FieldType.BOOL:
+                op = 'true' if parse_value(FieldType.BOOL, value) else 'false'
+            elif column.is_temporal:
+                if column.type == FieldType.DATETIME and re.search(r'\d:\d', value):
+                    value = parse_value(FieldType.DATETIME, value).isoformat()
+                else:
+                    value = parse_value(FieldType.DATE, value.split('T')[0].split(' ')[0]).isoformat()
+        except ValueError:
+            pass
+    result = config.copy()
+    result['widget_filter'] = {'logic': 'and', 'items': [{'col': name, 'op': op, 'value': value}]}
+    return result
+
+
+def _filter_leaves(node, depth=0):
+    if not isinstance(node, dict) or depth > MAX_DEPTH:
+        raise forms.ValidationError('Некорректная структура фильтра.')
+    if 'items' in node:
+        items = node['items']
+        if (not isinstance(items, list) or len(items) > MAX_CONDITIONS
+                or node.get('logic') not in ('and', 'or') or not isinstance(node.get('not', False), bool)):
+            raise forms.ValidationError('Некорректная группа условий.')
+        for item in items:
+            yield from _filter_leaves(item, depth + 1)
+    else:
+        yield node
+
+
+def describe_widget_filter(node, columns):
+    if 'items' in node:
+        parts = [describe_widget_filter(item, columns) for item in node['items'] if item.get('items') != []]
+        logic = ' ИЛИ ' if node['logic'] == 'or' else ' И '
+        text = logic.join(parts)
+        if node.get('not'):
+            return f'НЕ ({text})'
+        return f'({text})' if len(parts) > 1 else text
+    label = columns[node['col']].label
+    op = node['op']
+    if op in NO_VALUE_OPS:
+        return f'{label} {OPERATORS[op]}'
+    value = node.get('value') or ''
+    if isinstance(value, list):
+        value = ', '.join(value)
+    if op == 'between':
+        return f'{label} от {value or "—"} до {node.get("value2") or "—"}'
+    return f'{label} {OPERATORS[op]} «{value}»'
+
+
+class WidgetForm(forms.Form):
+    title = forms.CharField(label='Название', max_length=100)
+    kind = forms.ChoiceField(label='Тип виджета', choices=WIDGET_TYPES, initial='metric')
+    aggregate = forms.ChoiceField(label='Расчёт', choices=[(k, v[0]) for k, v in AGGREGATES.items()],
+                                  initial='count')
+    measure = forms.ChoiceField(label='Поле для расчёта', initial='_id', required=False)
+    dimension = forms.ChoiceField(label='Группировка по полю', required=False)
+    days = forms.TypedChoiceField(label='Период создания записей', choices=PERIODS, coerce=int, initial=0)
+    limit = forms.TypedChoiceField(label='Максимум групп', choices=[(n, n) for n in (5, 10, 20, 30)],
+                                   coerce=int, initial=10, required=False, empty_value=10)
+    size = forms.ChoiceField(label='Ширина', choices=[('normal', 'Обычная'), ('wide', 'На всю доску')],
+                             initial='normal')
+    refresh_interval = forms.TypedChoiceField(
+        label='Частота обновления данных', choices=REFRESH_INTERVALS, coerce=int,
+        initial=0, required=False, empty_value=0,
+        help_text='Данные обновляются автоматически, пока открыта доска.',
+    )
+    widget_filter = forms.JSONField(label='Фильтр виджета', widget=forms.HiddenInput, required=False)
+
+    def __init__(self, columns, data=None, *, initial=None):
+        super().__init__(data=_with_legacy_filter(data, columns), initial=_with_legacy_filter(initial, columns))
+        self.columns = columns
+        self.numeric_fields = {c.name for c in columns if c.is_numeric}
+        self.fields['measure'].choices = [
+            ('', 'Выберите поле'),
+            *((c.name, c.label) for c in columns if c.is_numeric),
+            ('Другие поля', [(c.name, c.label) for c in columns if not c.is_numeric]),
+        ]
+        if self.initial.get('aggregate') == 'count' and not self.initial.get('measure'):
+            self.initial = {**self.initial, 'measure': '_id'}
+        self.fields['dimension'].choices = [('', 'Выберите поле'), *(
+            (c.name, f'{c.label} (по дням)' if c.type == FieldType.DATETIME else c.label)
+            for c in columns if c.type not in (FieldType.TEXT, FieldType.UUID)
+        )]
+
+    def clean_widget_filter(self):
+        tree = self.cleaned_data['widget_filter']
+        if tree is None:
+            return None
+        builder = QueryBuilder(self.columns)
+        for index, condition in enumerate(_filter_leaves(tree), start=1):
+            if index > MAX_CONDITIONS:
+                raise forms.ValidationError(f'В фильтре может быть до {MAX_CONDITIONS} условий.')
+            column, op = condition.get('col'), condition.get('op')
+            if not isinstance(column, str) or column not in builder.colmap:
+                raise forms.ValidationError('Выберите существующее поле для каждого условия.')
+            if not isinstance(op, str) or op not in OPERATORS:
+                raise forms.ValidationError('Выберите оператор для каждого условия.')
+            value, end = condition.get('value'), condition.get('value2')
+            if op in LIST_OPS and isinstance(value, list):
+                valid_value = all(isinstance(item, str) for item in value)
+            else:
+                valid_value = value is None or isinstance(value, str)
+            if not valid_value or (end is not None and not isinstance(end, str)):
+                raise forms.ValidationError('Некорректное значение в условии фильтра.')
+        sql = builder.tree(tree)
+        if builder.errors:
+            raise forms.ValidationError(builder.errors)
+        return tree if sql else None
+
+    def clean(self):
+        data = super().clean()
+        if 'aggregate' in data and 'measure' in data:
+            if data['aggregate'] == 'count':
+                data['measure'] = data['measure'] or '_id'
+            elif data['measure'] not in self.numeric_fields:
+                self.add_error('measure', 'Выберите числовое поле.')
+        if data.get('kind') == 'metric':
+            data['dimension'] = ''
+        elif 'dimension' in data and not data['dimension']:
+            self.add_error('dimension', 'Выберите поле для группировки.')
+        return data
+
+
+def _group_label(value, column):
+    if value is None:
+        return 'Нет значения'
+    if value == '':
+        return 'Пустая строка'
+    if column.is_temporal:
+        return date_format(value, 'd.m.Y')
+    if column.type == FieldType.BOOL:
+        return 'Да' if value else 'Нет'
+    if column.is_numeric:
+        return format_number(value, column.type)
+    return str(value)
+
+
+def fetch_widget(journal, columns, state, config):
+    builder = QueryBuilder(columns)
+    where = builder.where(state)
+    conditions = []
+    if days := config['days']:
+        start = f'toStartOfDay(now({ch.qs(settings.TIME_ZONE)})) - INTERVAL {days - 1} DAY'
+        conditions.append(f'`_created_at` >= {start}')
+    if widget_filter := builder.tree(config.get('widget_filter')):
+        conditions.append(widget_filter)
+    if conditions:
+        where += (' AND ' if where else 'WHERE ') + ' AND '.join(conditions)
+    aggregate = config['aggregate']
+    expr = aggregate_sql(aggregate, config['measure'])
+    source = f'FROM {ch.table(journal)} {where}'
+    colmap = builder.colmap
+    measure = colmap.get(config['measure'])
+    number_type = measure.type if measure and aggregate != 'count' else FieldType.INT
+    if aggregate == 'avg' and number_type == FieldType.INT:
+        number_type = FieldType.FLOAT
+
+    if config['kind'] == 'metric':
+        value = ch.query(f'SELECT {expr} {source}', builder.params).result_rows[0][0]
+        return {'value': _number(value, number_type), 'warnings': builder.errors}
+
+    dimension = colmap[config['dimension']]
+    group = dimension_sql(dimension)
+    order = '_board_group DESC NULLS LAST' if dimension.is_temporal else (
+        '_board_value DESC NULLS LAST, _board_group ASC NULLS LAST'
+    )
+    limit = config['limit']
+    rows = ch.query(
+        f'SELECT {group} AS _board_group, {expr} AS _board_value {source} '
+        f'GROUP BY _board_group ORDER BY {order} LIMIT {limit + 1}', builder.params,
+    ).result_rows
+    visible = rows[:limit]
+    if dimension.is_temporal:
+        visible = sorted(visible, key=lambda row: (row[0] is None, row[0]))
+    values = [_finite(value) for _, value in visible]
+    scale = max(map(abs, values), default=0) or 1
+    fractions = [value / scale for value in values]
+    high = max([0, *fractions])
+    low = min([0, *fractions])
+    span = high - low
+    points = []
+    for (group_value, value), numeric in zip(visible, fractions):
+        points.append({
+            'label': _group_label(group_value, dimension),
+            'value': _number(value, number_type),
+            'width': round(100 * abs(numeric / span), 2) if span else 0,
+            'left': round(100 * ((min(numeric, 0) - low) / span), 2) if span else 0,
+            'negative': numeric < 0,
+        })
+    return {
+        'points': points, 'axis': round(-100 * (low / span), 2) if span else 0,
+        'dimension': dimension.label, 'dated': dimension.is_temporal,
+        'truncated': len(rows) > limit, 'warnings': builder.errors,
+    }
+
+
+def _finite(value):
+    return float(value) if value is not None and isfinite(value) else 0
+
+
+def _number(value, number_type):
+    if value is None or not isfinite(value):
+        return '—'
+    # ClickHouse возвращает Decimal для части расчётов, а avg может вернуть Float64.
+    return format_number(value, FieldType.FLOAT if isinstance(value, float) else number_type)

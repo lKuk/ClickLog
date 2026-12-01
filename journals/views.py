@@ -21,7 +21,7 @@ from .forms import ImportForm, RecordForm, default_initial
 from .models import DefaultSavedView, FieldType, SavedView
 from .permissions import can_edit, get_journal, is_admin, visible_journals
 from .pivot import MAX_LEVELS, PivotForm, PivotLimitError, fetch_pivot
-from .query import PAGE_SIZES, ViewState, column_kind, distinct_values, fetch_page, iter_rows, operators_meta
+from .query import PAGE_SIZES, ViewState, distinct_values, fetch_page, filter_client_config, iter_rows
 from .schema import empty_value, journal_columns, normalize_ch_value, parse_value
 
 IMPORT_MAX_ERRORS = 50
@@ -99,14 +99,11 @@ def journal_data(request, pk):
             rows.append({'id': r[0], 'cells': [(c, normalize_ch_value(v)) for c, v in zip(visible, r[1:])]})
 
     client = {
-        'columns': [{'name': c.name, 'label': c.label, 'kind': column_kind(c), 'type': c.type,
-                     'choices': c.choices, 'system': c.system} for c in columns],
-        'operators': operators_meta(),
+        **filter_client_config(columns, reverse('journal_values', args=[journal.pk])),
         'filter': state.filter or {'logic': 'and', 'items': []},
         'sort': [[n, d] for n, d in state.sort],
         'cols': state.cols,
         'defaultCols': [c.name for c in columns if c.show_in_list],
-        'valuesUrl': reverse('journal_values', args=[journal.pk]),
     }
     return render(request, 'journals/data.html', {
         'journal': journal,

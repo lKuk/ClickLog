@@ -1,12 +1,15 @@
 from django.urls import path
 
-from . import manage_views, views
+from . import board_views, manage_views, views
 
 urlpatterns = [
     path('', views.home, name='home'),
 
     path('j/<int:pk>/', views.journal_data, name='journal_data'),
     path('j/<int:pk>/pivot/', views.journal_pivot, name='journal_pivot'),
+    path('j/<int:pk>/board/', board_views.journal_board, name='journal_board'),
+    path('j/<int:pk>/board/widgets/<slug:widget_id>/', board_views.journal_board_widget,
+         name='journal_board_widget'),
     path('j/<int:pk>/export/', views.journal_export, name='journal_export'),
     path('j/<int:pk>/import/', views.journal_import, name='journal_import'),
     path('j/<int:pk>/values/', views.journal_values, name='journal_values'),

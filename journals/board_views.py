@@ -1,0 +1,151 @@
+from uuid import uuid4
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import Http404, HttpResponse, HttpResponseBadRequest
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_http_methods
+
+from . import ch
+from .board import DEFAULT_WIDGETS, MAX_WIDGETS, PERIODS, WidgetForm, describe_widget_filter, fetch_widget
+from .models import JournalBoard
+from .permissions import get_journal
+from .pivot import AGGREGATES
+from .query import ViewState, filter_client_config
+from .schema import journal_columns
+from .views import _default_views
+
+
+def _widget_index(widgets, widget_id):
+    for index, widget in enumerate(widgets):
+        if widget['id'] == widget_id:
+            return index
+    raise Http404
+
+
+def _board_widgets(board):
+    return list(board.widgets if board else DEFAULT_WIDGETS)
+
+
+def _widget_card(journal, columns, state, config):
+    form = WidgetForm(columns, config)
+    if not form.is_valid():
+        return {**config, 'error': 'Поля журнала изменились. Откройте настройки виджета и выберите поля заново.'}
+    data = form.cleaned_data
+    colmap = {column.name: column for column in columns}
+    calculation = AGGREGATES[data['aggregate']][0]
+    if data['measure']:
+        calculation += f' · {colmap[data["measure"]].label}'
+    card = {
+        **config,
+        'calculation': calculation,
+        'period': dict(PERIODS)[data['days']],
+        'refresh_interval': data['refresh_interval'],
+    }
+    if data['widget_filter']:
+        card['filter_text'] = describe_widget_filter(data['widget_filter'], colmap)
+    try:
+        card.update(fetch_widget(journal, columns, state, data))
+    except ch.ClickHouseError as error:
+        card['error'] = str(error)
+    return card
+
+
+@never_cache
+@login_required
+@require_GET
+def journal_board_widget(request, pk, widget_id):
+    journal = get_journal(request, pk)
+    widgets = _board_widgets(JournalBoard.objects.filter(journal=journal, user=request.user).first())
+    config = widgets[_widget_index(widgets, widget_id)]
+    if not config.get('refresh_interval'):
+        return HttpResponse(status=204)
+    columns = journal_columns(journal)
+    state = ViewState.from_params(request.GET, journal, columns)
+    card = _widget_card(journal, columns, state, config)
+    return render(request, 'journals/_widget_result.html', {'card': card},
+                  status=503 if card.get('error') else 200)
+
+
+@login_required
+@require_http_methods(['GET', 'POST'])
+def journal_board(request, pk):
+    journal = get_journal(request, pk)
+    columns = journal_columns(journal)
+    state = ViewState.from_params(request.GET, journal, columns)
+    base_query = state.querystring(page=1)
+    url = reverse('journal_board', args=[pk])
+    board_url = f'{url}?{base_query}'
+    boards = JournalBoard.objects.filter(journal=journal, user=request.user)
+    board = boards.first()
+    widgets = _board_widgets(board)
+    revision = board.revision if board else 0
+    form, preview, selected = None, None, None
+
+    if request.method == 'POST':
+        if request.POST.get('revision') != str(revision):
+            messages.error(request, 'Доска уже изменилась. Откройте настройки виджета и повторите действие.')
+            return redirect(board_url)
+        action = request.POST.get('action')
+        widget_id = request.POST.get('widget')
+        index = _widget_index(widgets, widget_id) if widget_id else None
+        if action in ('preview', 'save'):
+            selected = widgets[index] if index is not None else None
+            form = WidgetForm(columns, request.POST)
+            if form.is_valid():
+                if action == 'preview':
+                    preview = _widget_card(journal, columns, state, form.cleaned_data)
+                elif index is not None:
+                    widgets[index] = {'id': widget_id, **form.cleaned_data}
+                elif len(widgets) < MAX_WIDGETS:
+                    widgets.append({'id': uuid4().hex, **form.cleaned_data})
+                else:
+                    form.add_error(None, f'На доске может быть до {MAX_WIDGETS} виджетов.')
+            save = action == 'save' and not form.errors
+        elif action in ('delete', 'up', 'down') and index is not None:
+            if action == 'delete':
+                widgets.pop(index)
+            else:
+                target = index + (-1 if action == 'up' else 1)
+                if not 0 <= target < len(widgets):
+                    return redirect(board_url)
+                widgets[index], widgets[target] = widgets[target], widgets[index]
+            save = True
+        else:
+            return HttpResponseBadRequest()
+
+        if save:
+            if board is None:
+                _, saved = JournalBoard.objects.get_or_create(
+                    journal=journal, user=request.user, defaults={'widgets': widgets, 'revision': 1},
+                )
+            else:
+                saved = boards.filter(revision=revision).update(widgets=widgets, revision=revision + 1)
+            if not saved:
+                messages.error(request, 'Доска уже изменилась. Откройте настройки виджета и повторите действие.')
+            return redirect(board_url)
+    elif 'widget' in request.GET:
+        selected = widgets[_widget_index(widgets, request.GET['widget'])]
+        form = WidgetForm(columns, initial=selected)
+    elif 'new' in request.GET and len(widgets) < MAX_WIDGETS:
+        form = WidgetForm(columns)
+
+    cards = [_widget_card(journal, columns, state, widget) for widget in widgets]
+    return render(request, 'journals/board.html', {
+        'journal': journal,
+        'state': state,
+        'base_query': base_query,
+        'default_views': _default_views(request, journal),
+        'board_url': board_url,
+        'clear_url': f'{url}?{state.querystring(page=1, q="", filter="")}',
+        'cards': cards,
+        'revision': revision,
+        'form': form,
+        'widget_filter_client': filter_client_config(columns, reverse('journal_values', args=[pk])) if form else None,
+        'preview': preview,
+        'selected': selected,
+        'can_add': len(widgets) < MAX_WIDGETS,
+        'max_widgets': MAX_WIDGETS,
+    })
