@@ -14,6 +14,7 @@ urlpatterns = [
     path('j/<int:pk>/records/delete/', views.records_delete, name='records_delete'),
     path('j/<int:pk>/records/<uuid:rid>/', views.record_edit, name='record_edit'),
     path('j/<int:pk>/views/save/', views.view_save, name='view_save'),
+    path('j/<int:pk>/views/<int:vid>/default/', views.view_set_default, name='view_set_default'),
     path('j/<int:pk>/views/<int:vid>/delete/', views.view_delete, name='view_delete'),
 
     path('manage/journals/', manage_views.journal_list, name='manage_journals'),

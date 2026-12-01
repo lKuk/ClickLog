@@ -241,7 +241,7 @@ th:hover .th-menu { visibility: visible; }
   font-size: 13px; font-weight: 600;
 }
 .data-grid td { white-space: nowrap; max-width: 480px; overflow: hidden; text-overflow: ellipsis; }
-.data-grid td.num { text-align: left; }
+.data-grid td.num, .pivot-grid td.num { text-align: left; }
 .data-grid th.sel, .data-grid td.sel { width: 1%; padding-right: 0; white-space: nowrap; }
 .data-grid td.sel input { margin-right: 6px; }
 .data-grid a.open { color: #9aa2b1; font-size: 13px; }

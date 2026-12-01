@@ -37,6 +37,7 @@
     <div>{{ form.aggregate.label_tag }}{{ form.aggregate }}{{ form.aggregate.errors }}</div>
     <div>{{ form.measure.label_tag }}{{ form.measure }}{{ form.measure.errors }}</div>
     <button class="btn btn-primary pivot-submit">Построить</button>
+    <div class="pivot-submit push-right">{% include 'journals/_views_menu.html' %}</div>
   </div>
   {% if state.q or state.has_filter %}
     <div class="help">Применены поиск или фильтры журнала.
@@ -44,6 +45,8 @@
     </div>
   {% endif %}
 </form>
+
+{% include 'journals/_views_forms.html' with view_kind='pivot' view_help='Сохраняются поля и порядок группировки строк и столбцов, расчёт, числовое поле, поиск и фильтры.' %}
 
 {% if error %}<div class="msg msg-error">{{ error }}</div>{% endif %}
 {% if pivot %}

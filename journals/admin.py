@@ -25,4 +25,4 @@ class JournalAccessAdmin(admin.ModelAdmin):
 
 @admin.register(SavedView)
 class SavedViewAdmin(admin.ModelAdmin):
-    list_display = ['name', 'journal', 'user', 'shared', 'created_at']
+    list_display = ['name', 'journal', 'kind', 'user', 'shared', 'created_at']

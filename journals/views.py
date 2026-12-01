@@ -10,7 +10,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from django.http import Http404, JsonResponse, StreamingHttpResponse
+from django.http import Http404, JsonResponse, QueryDict, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -18,7 +18,7 @@ from django.views.decorators.http import require_POST
 
 from . import ch
 from .forms import ImportForm, RecordForm, default_initial
-from .models import FieldType, SavedView
+from .models import DefaultSavedView, FieldType, SavedView
 from .permissions import can_edit, get_journal, is_admin, visible_journals
 from .pivot import MAX_LEVELS, PivotForm, PivotLimitError, fetch_pivot
 from .query import PAGE_SIZES, ViewState, column_kind, distinct_values, fetch_page, iter_rows, operators_meta
@@ -26,6 +26,10 @@ from .schema import empty_value, journal_columns, normalize_ch_value, parse_valu
 
 IMPORT_MAX_ERRORS = 50
 IMPORT_CHUNK = 50000
+SAVED_VIEW_ROUTES = {
+    SavedView.Kind.RECORDS: 'journal_data',
+    SavedView.Kind.PIVOT: 'journal_pivot',
+}
 
 
 def _next_url(request, default):
@@ -46,9 +50,28 @@ def home(request):
 
 # ---------------------------------------------------------------- таблица журнала
 
+def _saved_views(request, journal):
+    return SavedView.objects.filter(journal=journal).filter(Q(user=request.user) | Q(shared=True))
+
+
+def _default_views(request, journal):
+    defaults = DefaultSavedView.objects.filter(journal=journal, user=request.user,
+                                               view__in=_saved_views(request, journal)).select_related('view')
+    return {default.kind: default.view for default in defaults}
+
+
+def _view_url(pk, kind, query):
+    return reverse(SAVED_VIEW_ROUTES[kind], args=[pk]) + '?' + (QueryDict(query).urlencode() or 'reset=1')
+
+
 @login_required
 def journal_data(request, pk):
     journal = get_journal(request, pk)
+    kind = SavedView.Kind.RECORDS
+    default_views = _default_views(request, journal)
+    default_view = default_views.get(kind)
+    if not request.GET and default_view and default_view.query:
+        return redirect(_view_url(pk, kind, default_view.query))
     columns = journal_columns(journal)
     colmap = {c.name: c for c in columns}
     state = ViewState.from_params(request.GET, journal, columns)
@@ -67,7 +90,6 @@ def journal_data(request, pk):
         for r in page.rows:
             rows.append({'id': r[0], 'cells': [(c, normalize_ch_value(v)) for c, v in zip(visible, r[1:])]})
 
-    saved_views = SavedView.objects.filter(journal=journal).filter(Q(user=request.user) | Q(shared=True))
     client = {
         'columns': [{'name': c.name, 'label': c.label, 'kind': column_kind(c), 'type': c.type,
                      'choices': c.choices, 'system': c.system} for c in columns],
@@ -86,7 +108,9 @@ def journal_data(request, pk):
         'headers': headers,
         'rows': rows,
         'can_edit': can_edit(request.user, journal),
-        'saved_views': saved_views,
+        'saved_views': _saved_views(request, journal).filter(kind=kind),
+        'default_views': default_views,
+        'default_view': default_view,
         'page_sizes': PAGE_SIZES,
         'client': client,
         'current_query': state.querystring(),
@@ -98,14 +122,20 @@ def journal_data(request, pk):
 @login_required
 def journal_pivot(request, pk):
     journal = get_journal(request, pk)
+    kind = SavedView.Kind.PIVOT
+    default_views = _default_views(request, journal)
+    default_view = default_views.get(kind)
+    if not request.GET and default_view and default_view.query:
+        return redirect(_view_url(pk, kind, default_view.query))
     columns = journal_columns(journal)
     state = ViewState.from_params(request.GET, journal, columns)
     params = state.params(page=1)
     options = request.GET.copy()
     options.setdefault('aggregate', 'count')
     form = PivotForm(options, columns)
-    pivot, error = None, None
+    pivot, error, current_query = None, None, ''
     if form.is_valid():
+        current_query = urlencode(state.params(page=1, **form.cleaned_data), doseq=True)
         try:
             pivot = fetch_pivot(journal, columns, state, **form.cleaned_data)
         except (ch.ClickHouseError, PivotLimitError) as e:
@@ -121,6 +151,11 @@ def journal_pivot(request, pk):
         'state': state,
         'params': params,
         'base_query': state.querystring(page=1),
+        'can_edit': can_edit(request.user, journal),
+        'saved_views': _saved_views(request, journal).filter(kind=kind),
+        'default_views': default_views,
+        'default_view': default_view,
+        'current_query': current_query,
     })
 
 
@@ -429,16 +464,34 @@ def journal_import(request, pk):
 @require_POST
 def view_save(request, pk):
     journal = get_journal(request, pk)
+    kind = request.POST.get('kind', SavedView.Kind.RECORDS)
+    if kind not in SAVED_VIEW_ROUTES:
+        raise Http404
     name = (request.POST.get('name') or '').strip()[:200]
     query = (request.POST.get('query') or '').lstrip('?')
+    return_url = _view_url(pk, kind, query)
     if not name:
         messages.error(request, 'Укажите название представления.')
-        return redirect(reverse('journal_data', args=[pk]) + '?' + query)
+        return redirect(return_url)
     shared = bool(request.POST.get('shared')) and can_edit(request.user, journal)
-    SavedView.objects.update_or_create(journal=journal, user=request.user, name=name,
+    SavedView.objects.update_or_create(journal=journal, user=request.user, name=name, kind=kind,
                                        defaults={'query': query, 'shared': shared})
     messages.success(request, f'Представление «{name}» сохранено.')
-    return redirect(reverse('journal_data', args=[pk]) + '?' + query)
+    return redirect(return_url)
+
+
+@login_required
+@require_POST
+def view_set_default(request, pk, vid):
+    journal = get_journal(request, pk)
+    view = get_object_or_404(_saved_views(request, journal), pk=vid)
+    scope = {'journal': journal, 'user': request.user, 'kind': view.kind}
+    if request.POST.get('clear'):
+        DefaultSavedView.objects.filter(**scope, view=view).delete()
+        return redirect(_next_url(request, _view_url(pk, view.kind, view.query)))
+
+    DefaultSavedView.objects.update_or_create(**scope, defaults={'view': view})
+    return redirect(_view_url(pk, view.kind, view.query))
 
 
 @login_required
@@ -450,4 +503,4 @@ def view_delete(request, pk, vid):
         raise PermissionDenied
     view.delete()
     messages.success(request, f'Представление «{view.name}» удалено.')
-    return redirect(_next_url(request, reverse('journal_data', args=[pk])))
+    return redirect(_next_url(request, reverse(SAVED_VIEW_ROUTES[view.kind], args=[pk])))

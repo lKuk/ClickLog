@@ -1,4 +1,4 @@
 <nav class="tabs" aria-label="Режим просмотра журнала">
-  <a href="{% url 'journal_data' journal.pk %}?{{ base_query }}"{% if active_tab == 'data' %} class="active" aria-current="page"{% endif %}>Записи</a>
-  <a href="{% url 'journal_pivot' journal.pk %}?{{ base_query }}"{% if active_tab == 'pivot' %} class="active" aria-current="page"{% endif %}>Сводная таблица</a>
+  <a href="{% url 'journal_data' journal.pk %}{% if active_tab == 'data' or 'records' not in default_views %}?{{ base_query }}{% endif %}"{% if active_tab == 'data' %} class="active" aria-current="page"{% endif %}>Записи</a>
+  <a href="{% url 'journal_pivot' journal.pk %}{% if active_tab == 'pivot' or 'pivot' not in default_views %}?{{ base_query }}{% endif %}"{% if active_tab == 'pivot' %} class="active" aria-current="page"{% endif %}>Сводная таблица</a>
 </nav>

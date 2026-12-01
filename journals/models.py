@@ -126,9 +126,15 @@ class JournalAccess(models.Model):
 
 
 class SavedView(models.Model):
-    """Сохранённое представление журнала: фильтр, поиск, сортировка, столбцы."""
+    """Сохранённые настройки записей или сводной таблицы журнала."""
+
+    class Kind(models.TextChoices):
+        RECORDS = 'records', 'Записи'
+        PIVOT = 'pivot', 'Сводная таблица'
+
     journal = models.ForeignKey(Journal, on_delete=models.CASCADE, related_name='saved_views')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='saved_views')
+    kind = models.CharField('Раздел', max_length=7, choices=Kind.choices, default=Kind.RECORDS)
     name = models.CharField('Название', max_length=200)
     query = models.TextField(blank=True)
     shared = models.BooleanField('Доступно всем пользователям журнала', default=False)
@@ -136,3 +142,19 @@ class SavedView(models.Model):
 
     class Meta:
         ordering = ['name']
+        constraints = [
+            models.UniqueConstraint(fields=['journal', 'user', 'name'],
+                                    condition=models.Q(kind='pivot'), name='unique_pivot_view_name'),
+        ]
+
+
+class DefaultSavedView(models.Model):
+    journal = models.ForeignKey(Journal, on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    kind = models.CharField(max_length=7, choices=SavedView.Kind.choices)
+    view = models.ForeignKey(SavedView, on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['journal', 'user', 'kind'], name='unique_default_saved_view'),
+        ]

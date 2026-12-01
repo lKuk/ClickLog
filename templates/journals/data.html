@@ -36,45 +36,14 @@
   <input type="hidden" name="per" value="{{ state.per }}">
   <button type="button" class="btn{% if state.has_filter %} btn-active{% endif %}" data-panel="filter-panel">Фильтры<span class="count" id="filter-count"></span></button>
   <button type="button" class="btn" data-panel="cols-panel">Столбцы</button>
-  <div class="dropdown">
-    <button type="button" class="btn" data-toggle="dropdown">Представления ▾</button>
-    <div class="dropdown-menu right views-menu">
-      {% for v in saved_views %}
-        <div class="view-item">
-          <a href="?{{ v.query }}">{{ v.name }}{% if v.shared %} <span class="chip">общее</span>{% endif %}</a>
-          {% if v.user_id == user.pk or user_is_admin %}
-          <button type="submit" class="icon-btn" form="view-delete-form" formaction="{% url 'view_delete' journal.pk v.pk %}" data-confirm="Удалить представление «{{ v.name }}»?" title="Удалить">×</button>
-          {% endif %}
-        </div>
-      {% empty %}
-        <div class="muted pad">Сохранённых представлений нет</div>
-      {% endfor %}
-      <div class="divider"></div>
-      <button type="button" class="linklike pad" data-panel="save-panel">Сохранить текущее…</button>
-    </div>
-  </div>
+  {% include 'journals/_views_menu.html' %}
   <button type="submit" class="btn btn-primary">Найти</button>
   {% if state.q or state.has_filter or request.GET.sort or request.GET.cols %}
-    <a class="btn btn-ghost" href="{% url 'journal_data' journal.pk %}" title="Сбросить поиск, фильтры, сортировку и столбцы">Сбросить</a>
+    <a class="btn btn-ghost" href="{% url 'journal_data' journal.pk %}?reset=1" title="Сбросить поиск, фильтры, сортировку и столбцы">Сбросить</a>
   {% endif %}
 </form>
 
-{% if saved_views %}
-<form id="view-delete-form" method="post" hidden>{% csrf_token %}
-  <input type="hidden" name="next" value="{{ request.get_full_path }}">
-</form>
-{% endif %}
-
-<div id="save-panel" class="panel" hidden>
-  <form method="post" action="{% url 'view_save' journal.pk %}" class="inline-form">{% csrf_token %}
-    <input type="hidden" name="query" value="{{ current_query }}">
-    <input name="name" placeholder="Название представления" required maxlength="200">
-    {% if can_edit %}<label class="check"><input type="checkbox" name="shared"> общее для всех пользователей журнала</label>{% endif %}
-    <button class="btn btn-primary">Сохранить</button>
-    <button type="button" class="btn btn-ghost" data-panel="save-panel">Отмена</button>
-  </form>
-  <div class="help">Сохраняются поиск, фильтры, сортировка, набор и порядок столбцов, размер страницы. Представление с тем же названием будет перезаписано.</div>
-</div>
+{% include 'journals/_views_forms.html' with view_help='Сохраняются поиск, фильтры, сортировка, набор и порядок столбцов, размер страницы.' %}
 
 <div id="filter-panel" class="panel"{% if not state.has_filter and not page.errors %} hidden{% endif %}>
   <div id="filter-builder"></div>
