@@ -23,7 +23,7 @@
       {% if user_is_admin %}
         <div class="nav-title">Администрирование</div>
         <a class="nav-link{% if request.resolver_match.url_name|slice:':4' == 'user' %} active{% endif %}" href="{% url 'user_list' %}">Пользователи</a>
-        <a class="nav-link{% if request.resolver_match.url_name|slice:':6' == 'manage' %} active{% endif %}" href="{% url 'manage_journals' %}">Настройка журналов</a>
+        <a class="nav-link{% if request.resolver_match.url_name|slice:':6' == 'manage' %} active{% endif %}" href="{% url 'manage_journals' %}">Журналы</a>
       {% endif %}
     </nav>
     <div class="sidebar-user">

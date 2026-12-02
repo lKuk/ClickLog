@@ -1,0 +1,39 @@
+{
+  "v": 1,
+  "id": "text_udp",
+  "name": "Текст по UDP",
+  "description": "Принимает текстовые UDP-датаграммы и разбивает их на поля по заданному разделителю.",
+  "version": "1.0.0",
+  "mode": "listen",
+  "entrypoints": {
+    "windows-x86_64": "dist/text_udp.exe"
+  },
+  "settings": [
+    {
+      "key": "host",
+      "label": "IP-адрес прослушивания",
+      "type": "string",
+      "required": false,
+      "default": "127.0.0.1",
+      "description": "Локальный IPv4- или IPv6-адрес для приёма датаграмм."
+    },
+    {
+      "key": "port",
+      "label": "UDP-порт",
+      "type": "integer",
+      "required": true,
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "delimiter",
+      "label": "Разделитель полей",
+      "type": "string",
+      "required": false,
+      "default": "|",
+      "description": "Непустая строка, по которой разбивается текст датаграммы."
+    }
+  ],
+  "fields": [],
+  "dynamic": true
+}

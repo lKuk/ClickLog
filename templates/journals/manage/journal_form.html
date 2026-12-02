@@ -2,7 +2,7 @@
 {% block title %}{% if journal %}Настройки · {{ journal.name }}{% else %}Новый журнал{% endif %}{% endblock %}
 {% block content %}
 {% if journal %}{% include 'journals/manage/_tabs.html' with tab='settings' %}{% else %}
-<div class="page-head"><div><a class="back" href="{% url 'manage_journals' %}">← Настройка журналов</a><h1>Новый журнал</h1></div></div>
+<div class="page-head"><div><a class="back" href="{% url 'manage_journals' %}">← Журналы</a><h1>Новый журнал</h1></div></div>
 {% endif %}
 <form method="post">{% csrf_token %}
   {% include 'includes/form_errors.html' %}

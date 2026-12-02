@@ -26,7 +26,6 @@ INSTALLED_APPS = [
     'django.contrib.humanize',
     'accounts',
     'click_log_view.apps.ClickLogViewConfig',
-    'click_log_bind.apps.ClickLogIntegrateConfig',
 ]
 
 MIDDLEWARE = [
