@@ -6,4 +6,5 @@
 <div class="tabs">
   <a href="{% url 'manage_fields' journal.pk %}"{% if tab == 'fields' %} class="active"{% endif %}>Столбцы</a>
   <a href="{% url 'manage_journal_edit' journal.pk %}"{% if tab == 'settings' %} class="active"{% endif %}>Настройки и доступ</a>
+  <a href="{% url 'journal_integrations' journal.pk %}"{% if tab == 'integrations' %} class="active"{% endif %}>Интеграции</a>
 </div>

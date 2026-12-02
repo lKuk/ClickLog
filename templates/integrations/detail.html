@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ instance.name }} · Интеграции{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back" href="{% url 'integration_list' %}">← Интеграции</a>
+    <h1>{{ instance.name }}</h1>
+    <div class="muted small">{{ package.name }}{% if instance.journal %} · <a href="{% url 'journal_integrations' instance.journal_id %}">{{ instance.journal.name }}</a>{% endif %}</div>
+  </div>
+  <div class="head-actions">
+    {% include 'integrations/status_badge.html' with live=True %}
+      <form method="post" id="integration-control-form"{% if package.error and not instance.wanted %} hidden{% endif %}>
+        {% csrf_token %}
+        <button id="integration-control" class="btn{% if not instance.wanted %} btn-primary{% endif %}" name="action" value="{% if instance.wanted %}stop{% else %}start{% endif %}">{% if instance.wanted %}Остановить{% else %}Запустить{% endif %}</button>
+      </form>
+  </div>
+</div>
+{% include 'integrations/worker_status.html' %}
+{% if package.error %}<div class="msg msg-error">{{ package.error }}</div>{% endif %}
+<div class="msg msg-warning" id="integration-diagnostic" role="status"{% if not instance.diagnostic %} hidden{% endif %}>{{ instance.diagnostic }}</div>
+
+<div class="cols-2" data-integration-status="{% url 'integration_status' instance.pk %}" data-journal="{{ selected_journal_id }}">
+  <section class="card">
+    <h2>Настройки экземпляра</h2>
+    {% if not package.error %}
+      <form method="post">
+        {% csrf_token %}
+        {% include 'includes/form_errors.html' %}
+        {% for field in form %}{% include 'includes/field.html' %}{% endfor %}
+        <div class="actions"><button class="btn" name="action" value="settings">Сохранить настройки</button></div>
+      </form>
+    {% endif %}
+    <h2>Выходные поля</h2>
+    <p class="muted small" id="integration-no-fields"{% if sources %} hidden{% endif %}>Поля появятся после получения данных.</p>
+    <ul class="small" id="integration-fields">
+      {% for key, spec in sources.items %}<li>{{ spec.label }} <code>{{ key }}</code>{% if key in pending %} · ожидает подтверждения{% endif %}</li>{% endfor %}
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Привязка к журналу</h2>
+    <form method="get" class="toolbar">
+      <div class="grow">{% include 'includes/field.html' with field=journal_form.journal %}</div>
+      <button class="btn">Показать столбцы</button>
+    </form>
+    <form method="post" id="integration-mapping">
+      {% csrf_token %}
+      <input type="hidden" name="journal" value="{{ selected_journal_id }}">
+      {% if selected_journal %}
+        <h3>Столбцы журнала «{{ selected_journal.name }}»</h3>
+        {% for field in mapping %}
+          {% include 'includes/field.html' %}
+        {% empty %}
+          <p class="muted">В журнале пока нет столбцов. <a href="{% url 'manage_fields' selected_journal.pk %}">Настроить столбцы</a></p>
+        {% endfor %}
+      {% endif %}
+      <div class="actions">
+        {% if selected_journal %}<button class="btn btn-primary" name="action" value="mapping">Сохранить привязку</button>
+        {% elif instance.journal %}<button class="btn" name="action" value="mapping">Снять привязку</button>{% endif %}
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/integrations.js' %}"></script>{% endblock %}

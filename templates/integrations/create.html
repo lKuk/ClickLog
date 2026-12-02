@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Новый экземпляр{% endblock %}
+{% block content %}
+<div class="page-head"><div><a class="back" href="{% url 'integration_list' %}">← Интеграции</a><h1>{{ package.name }}</h1></div></div>
+{% if package.error %}
+  <div class="msg msg-error">{{ package.error }}</div>
+{% else %}
+  <form method="post" class="card narrow">
+    {% csrf_token %}
+    {% include 'includes/form_errors.html' %}
+    {% for field in form %}{% include 'includes/field.html' %}{% endfor %}
+    <div class="actions"><button class="btn btn-primary">Создать экземпляр</button></div>
+  </form>
+{% endif %}
+{% endblock %}

@@ -19,3 +19,4 @@ staticfiles/
 # Secrets
 .env
 /.codegraph/
+/.integration_state/

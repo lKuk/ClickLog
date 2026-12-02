@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Интеграции{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Интеграции</h1></div>
+{% include 'integrations/worker_status.html' %}
+
+<h2>Экземпляры</h2>
+<div class="table-wrap">
+  <table class="grid">
+    <thead><tr><th>Название</th><th>Пакет</th><th>Статус</th><th>Журнал</th><th></th></tr></thead>
+    <tbody>
+      {% for instance in instances %}
+        <tr>
+          <td><a href="{% url 'integration_detail' instance.pk %}"><b>{{ instance.name }}</b></a></td>
+          <td><code>{{ instance.package_id }}</code></td>
+          <td>{% include 'integrations/status_badge.html' %}</td>
+          <td>{% if instance.journal %}<a href="{% url 'journal_integrations' instance.journal_id %}">{{ instance.journal.name }}</a>{% else %}<span class="muted">Без журнала</span>{% endif %}</td>
+          <td class="right"><a class="btn btn-sm" href="{% url 'integration_detail' instance.pk %}">Настроить</a></td>
+        </tr>
+      {% empty %}
+        <tr><td class="empty" colspan="5">Выберите пакет ниже, чтобы создать экземпляр.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>Пакеты</h2>
+<div class="table-wrap">
+  <table class="grid">
+    <thead><tr><th>Название</th><th>Версия</th><th>Режим</th><th></th></tr></thead>
+    <tbody>
+      {% for package in packages %}
+        <tr>
+          <td><b>{{ package.name }}</b><div class="muted small">{{ package.description|default:package.error }}</div></td>
+          <td>{{ package.version|default:'—' }}</td>
+          <td>{% if package.mode == 'listen' %}Приём данных{% elif package.mode == 'poll' %}Опрос{% else %}—{% endif %}</td>
+          <td class="right">{% if package.error %}<span class="badge no">Недоступен</span>{% else %}<a class="btn btn-sm" href="{% url 'integration_create' package.id %}">Создать экземпляр</a>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td class="empty" colspan="4">В каталоге <code>integrations/</code> нет пакетов.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

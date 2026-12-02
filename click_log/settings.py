@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     'django.contrib.humanize',
     'accounts',
     'click_log_view.apps.ClickLogViewConfig',
+    'click_log_bind',
 ]
 
 MIDDLEWARE = [
@@ -96,3 +97,6 @@ LOGOUT_REDIRECT_URL = 'login'
 
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 20000
 EXPORT_MAX_ROWS = 1_000_000
+
+INTEGRATION_ROOT = BASE_DIR / 'integrations'
+INTEGRATION_STATE_DIR = BASE_DIR / '.integration_state'

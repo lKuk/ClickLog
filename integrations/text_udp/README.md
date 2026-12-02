@@ -18,7 +18,7 @@
 pyinstaller --onefile --name text_udp --specpath build main.py
 ```
 
-Для установки скопируйте `manifest.json` и `dist/text_udp.exe` в каталог `click_log_bind/text_udp` с сохранением путей. Python и PyInstaller требуются только для сборки.
+Для установки скопируйте `manifest.json` и `dist/text_udp.exe` в каталог `integrations/text_udp` с сохранением путей. Python и PyInstaller требуются только для сборки.
 
 ## Ручная проверка
 
