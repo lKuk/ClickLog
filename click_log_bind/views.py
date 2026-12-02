@@ -30,6 +30,12 @@ def source_fields(instance, package):
     return fields, fields.keys() - confirmed - (package.fields or {}).keys()
 
 
+def output_fields(instance, package, sources, pending):
+    preview = instance.preview_values if instance.field_scope == package.fingerprint else {}
+    return [{'key': key, 'label': spec['label'], 'pending': key in pending, 'value': preview.get(key)}
+            for key, spec in sources.items()]
+
+
 @admin_required
 @require_GET
 def integration_list(request):
@@ -84,7 +90,8 @@ def integration_detail(request, pk):
         values = form.cleaned_data['settings']
         changes = {'name': form.cleaned_data['name']}
         if values != instance.settings:
-            changes.update(settings=values, generation=F('generation') + 1, confirmed_fields=[], diagnostic='')
+            changes.update(settings=values, generation=F('generation') + 1, confirmed_fields=[],
+                           preview_values={}, diagnostic='')
             if instance.wanted:
                 changes['status'] = Status.STARTING
         updated = IntegrationInstance.objects.filter(pk=pk, generation=instance.generation,
@@ -109,7 +116,8 @@ def integration_detail(request, pk):
     return render(request, 'integrations/detail.html', {
         'instance': instance, 'package': package, 'form': form, 'journal_form': journal_form,
         'selected_journal': journal, 'selected_journal_id': journal.pk if journal else '',
-        'mapping': mapping, 'sources': sources, 'pending': pending, 'worker_online': worker_online(),
+        'mapping': mapping, 'output_fields': output_fields(instance, package, sources, pending),
+        'worker_online': worker_online(),
     })
 
 
@@ -145,8 +153,7 @@ def integration_status(request, pk):
     return JsonResponse({'status': instance.get_status_display(), 'status_code': instance.status,
                          'diagnostic': instance.diagnostic, 'worker_online': worker_online(),
                          'wanted': instance.wanted, 'available': not package.error,
-                         'fields': [{'key': key, 'label': spec['label'], 'pending': key in pending}
-                                    for key, spec in sources.items()], 'choices': choices})
+                         'fields': output_fields(instance, package, sources, pending), 'choices': choices})
 
 
 @admin_required

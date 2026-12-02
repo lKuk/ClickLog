@@ -17,6 +17,7 @@ class IntegrationInstance(models.Model):
     mapping = models.JSONField(default=dict)
     discovered_fields = models.JSONField(default=dict)
     confirmed_fields = models.JSONField(default=list)
+    preview_values = models.JSONField(default=dict)
     field_scope = models.CharField(max_length=64, blank=True)
     wanted = models.BooleanField(default=False)
     generation = models.PositiveIntegerField(default=0)

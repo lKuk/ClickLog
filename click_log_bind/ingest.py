@@ -4,14 +4,15 @@ from decimal import Decimal, InvalidOperation
 
 from click_log_view import ch
 from click_log_view.forms import default_initial
-from click_log_view.models import FieldType
+from click_log_view.models import NUMERIC_TYPES, FieldType
 from click_log_view.schema import parse_value
 
 from .catalog import finite_number
 
 
 COMPATIBLE = {
-    'string': {FieldType.STRING, FieldType.TEXT, FieldType.CHOICE, FieldType.EMAIL, FieldType.URL, FieldType.UUID},
+    'string': NUMERIC_TYPES | {FieldType.STRING, FieldType.TEXT, FieldType.CHOICE, FieldType.EMAIL, FieldType.URL,
+                               FieldType.UUID},
     'integer': {FieldType.INT},
     'number': {FieldType.FLOAT},
     'decimal': {FieldType.DECIMAL},
@@ -23,6 +24,7 @@ DATE = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}\Z')
 DATETIME = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}'
                       r'(?:\.[0-9]+)?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})\Z')
 DECIMAL = re.compile(r'[+-]?[0-9]+(?:\.[0-9]+)?\Z')
+TEXT_NUMBER = re.compile(r'([+-]?(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)(?:[eE][+-]?[0-9]+)?)(?:\s*[^\W\d_]+)?')
 MISSING = object()
 
 
@@ -74,6 +76,16 @@ def journal_value(field, value):
         raise ValueError('Требуется адрес электронной почты.')
     if field.type == FieldType.URL and not value:
         raise ValueError('Требуется URL.')
+    if field.type in NUMERIC_TYPES and isinstance(value, str):
+        match = TEXT_NUMBER.fullmatch(value.strip())
+        if match is None:
+            raise ValueError('Требуется число с необязательной буквенной единицей измерения.')
+        value = match[1].replace(',', '.')
+        if field.type == FieldType.INT:
+            exact = Decimal(value)
+            if not -2**63 <= exact < 2**63 or exact != exact.to_integral_value():
+                raise ValueError('Требуется целое число в допустимом диапазоне.')
+            return int(exact)
     parsed = parse_value(field.type, value, field.choice_list, strict=True)
     if field.type == FieldType.DECIMAL and (not parsed.is_finite() or abs(parsed) >= 10**16):
         raise ValueError('Денежное значение вне диапазона.')
@@ -84,7 +96,7 @@ def journal_value(field, value):
     return parsed
 
 
-def store_record(instance, active, values):
+def parse_record(active, values):
     parsed = {}
     for key, value in values.items():
         if key not in active:
@@ -92,8 +104,11 @@ def store_record(instance, active, values):
         try:
             parsed[key] = source_value(active[key], value)
         except (ValueError, InvalidOperation):
-            raise ValueError(f'Некорректное значение входного поля {key}.') from None
+            raise ValueError(f'Некорректное значение входного поля «{active[key]["label"]}».') from None
+    return parsed
 
+
+def store_record(instance, active, parsed):
     if instance.journal_id is None:
         return
     pending = instance.discovered_fields.keys() - set(instance.confirmed_fields) - active.keys()

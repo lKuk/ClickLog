@@ -33,10 +33,20 @@
       </form>
     {% endif %}
     <h2>Выходные поля</h2>
-    <p class="muted small" id="integration-no-fields"{% if sources %} hidden{% endif %}>Поля появятся после получения данных.</p>
-    <ul class="small" id="integration-fields">
-      {% for key, spec in sources.items %}<li>{{ spec.label }} <code>{{ key }}</code>{% if key in pending %} · ожидает подтверждения{% endif %}</li>{% endfor %}
-    </ul>
+    <p class="muted small" id="integration-no-fields"{% if output_fields %} hidden{% endif %}>Поля появятся после получения данных.</p>
+    <div class="table-wrap" id="integration-output"{% if not output_fields %} hidden{% endif %}>
+      <table class="grid compact integration-output-grid">
+        <thead><tr><th scope="col">Поле</th><th scope="col">Последнее значение</th></tr></thead>
+        <tbody id="integration-fields">
+          {% for field in output_fields %}
+            <tr>
+              <td>{{ field.label }}{% if field.pending %} <span class="muted small">· ожидает подтверждения</span>{% endif %}</td>
+              <td class="integration-output-value">{% if field.value is None %}<span class="muted">—</span>{% else %}<code>{{ field.value }}</code>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section class="card">
@@ -64,4 +74,4 @@
   </section>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/integrations.js' %}"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/integrations.js' %}?v=3"></script>{% endblock %}

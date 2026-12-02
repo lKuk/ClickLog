@@ -82,10 +82,11 @@ class MappingForm(forms.Form):
             for key, spec in sources.items():
                 if compatible(spec, column):
                     suffix = ' · ожидает подтверждения' if key in pending else ''
-                    choices.append((key, f'{spec["label"]} ({key}){suffix}'))
+                    choices.append((key, f'{spec["label"]}{suffix}'))
             existing = instance.mapping.get(str(column.pk)) if instance.journal_id == journal.pk else None
             if existing and existing not in dict(choices):
-                choices.append((existing, f'{existing} · недоступно'))
+                label = sources[existing]['label'] if existing in sources else 'Поле интеграции'
+                choices.append((existing, f'{label} · недоступно'))
             self.fields[name] = forms.ChoiceField(
                 label=column.label, choices=choices, required=needs_value(column),
                 help_text=column.get_type_display(), initial=existing,

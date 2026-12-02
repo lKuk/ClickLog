@@ -198,6 +198,9 @@ table.grid { width: 100%; border-collapse: collapse; }
 .grid.compact th, .grid.compact td { padding: 3px 6px; }
 .grid.compact select { padding: 3px 6px; }
 .card .grid th { position: static; }
+.integration-output-grid { table-layout: fixed; }
+.integration-output-grid td { overflow-wrap: anywhere; }
+.integration-output-value { white-space: pre-wrap; }
 .grid th.column-resizable { padding-right: 20px; }
 .pivot-grid thead th.column-resizable { position: relative; }
 .grid.columns-sized th, .grid.columns-sized td:not(.empty) { overflow: hidden; text-overflow: ellipsis; }

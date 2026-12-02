@@ -9,25 +9,43 @@
   const control = document.getElementById('integration-control');
   const controlForm = document.getElementById('integration-control-form');
   const fields = document.getElementById('integration-fields');
+  const output = document.getElementById('integration-output');
   const noFields = document.getElementById('integration-no-fields');
   const mapping = document.getElementById('integration-mapping');
-  let lastSchema = '';
+  let lastFields = '';
+  let lastChoices = '';
 
-  function showSchema(data) {
-    const schema = JSON.stringify([data.fields, data.choices]);
-    if (schema === lastSchema) return;
-    lastSchema = schema;
-    noFields.hidden = data.fields.length > 0;
-    fields.replaceChildren(...data.fields.map(function (field) {
-      const item = document.createElement('li');
-      const key = document.createElement('code');
-      key.textContent = field.key;
-      item.append(field.label + ' ', key);
-      if (field.pending) item.append(' · ожидает подтверждения');
-      return item;
+  function showFields(outputFields) {
+    const snapshot = JSON.stringify(outputFields);
+    if (snapshot === lastFields) return;
+    lastFields = snapshot;
+    noFields.hidden = outputFields.length > 0;
+    output.hidden = outputFields.length === 0;
+    fields.replaceChildren(...outputFields.map(function (field) {
+      const row = document.createElement('tr');
+      const label = row.insertCell();
+      label.textContent = field.label;
+      if (field.pending) {
+        const status = document.createElement('span');
+        status.className = 'muted small';
+        status.textContent = ' · ожидает подтверждения';
+        label.append(status);
+      }
+      const value = row.insertCell();
+      value.className = 'integration-output-value';
+      const content = document.createElement(field.value == null ? 'span' : 'code');
+      if (field.value == null) content.className = 'muted';
+      content.textContent = field.value ?? '—';
+      value.append(content);
+      return row;
     }));
+  }
 
-    for (const [name, choices] of Object.entries(data.choices)) {
+  function showChoices(allChoices) {
+    const snapshot = JSON.stringify(allChoices);
+    if (snapshot === lastChoices) return;
+    lastChoices = snapshot;
+    for (const [name, choices] of Object.entries(allChoices)) {
       const input = mapping.elements.namedItem(name);
       if (!input) continue;
       const selected = input.value;
@@ -52,7 +70,8 @@
       control.value = data.wanted ? 'stop' : 'start';
       control.textContent = data.wanted ? 'Остановить' : 'Запустить';
       control.classList.toggle('btn-primary', !data.wanted);
-      showSchema(data);
+      showFields(data.fields);
+      showChoices(data.choices);
     } catch (error) {
       // The next poll can recover from a temporary connection error.
     } finally {
