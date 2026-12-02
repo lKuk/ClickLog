@@ -24,7 +24,8 @@ DATE = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}\Z')
 DATETIME = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}'
                       r'(?:\.[0-9]+)?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})\Z')
 DECIMAL = re.compile(r'[+-]?[0-9]+(?:\.[0-9]+)?\Z')
-TEXT_NUMBER = re.compile(r'([+-]?(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)(?:[eE][+-]?[0-9]+)?)(?:\s*[^\W\d_]+)?')
+TEXT_NUMBER = re.compile(r'([+-]?(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)(?:[eE][+-]?[0-9]+)?)'
+                         r'(?:\s*(?:[^\W\d_]+|%))?')
 MISSING = object()
 
 
@@ -79,7 +80,7 @@ def journal_value(field, value):
     if field.type in NUMERIC_TYPES and isinstance(value, str):
         match = TEXT_NUMBER.fullmatch(value.strip())
         if match is None:
-            raise ValueError('Требуется число с необязательной буквенной единицей измерения.')
+            raise ValueError('Требуется число с необязательной единицей измерения или знаком %.')
         value = match[1].replace(',', '.')
         if field.type == FieldType.INT:
             exact = Decimal(value)
