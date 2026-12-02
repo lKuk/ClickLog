@@ -3,10 +3,10 @@
   "id": "text_udp",
   "name": "Текст по UDP",
   "description": "Принимает текстовые UDP-датаграммы и разбивает их на поля по заданному разделителю.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "mode": "listen",
   "entrypoints": {
-    "windows-x86_64": "dist/text_udp.exe"
+    "windows-x86_64": "dist/1.1.0/text_udp.exe"
   },
   "settings": [
     {
@@ -32,6 +32,14 @@
       "required": false,
       "default": "|",
       "description": "Непустая строка, по которой разбивается текст датаграммы."
+    },
+    {
+      "key": "header_delimiter",
+      "label": "Разделитель заголовков",
+      "type": "string",
+      "required": false,
+      "default": "=",
+      "description": "Непустая строка между заголовком поля и его значением."
     }
   ],
   "fields": [],

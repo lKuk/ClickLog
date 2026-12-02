@@ -25,7 +25,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.humanize',
     'accounts',
-    'click_log_view.apps.ClickLogViewConfig',
+    'click_log_view',
     'click_log_bind',
 ]
 

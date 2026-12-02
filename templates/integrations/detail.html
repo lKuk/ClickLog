@@ -14,6 +14,7 @@
         {% csrf_token %}
         <button id="integration-control" class="btn{% if not instance.wanted %} btn-primary{% endif %}" name="action" value="{% if instance.wanted %}stop{% else %}start{% endif %}">{% if instance.wanted %}Остановить{% else %}Запустить{% endif %}</button>
       </form>
+    <a class="btn btn-danger-ghost" href="{% url 'integration_delete' instance.pk %}">Удалить экземпляр</a>
   </div>
 </div>
 {% include 'integrations/worker_status.html' %}

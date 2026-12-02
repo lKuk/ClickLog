@@ -114,6 +114,22 @@ def integration_detail(request, pk):
 
 
 @admin_required
+@require_http_methods(['GET', 'POST'])
+def integration_delete(request, pk):
+    instance = get_object_or_404(IntegrationInstance, pk=pk)
+    if request.method == 'POST':
+        instance.delete()
+        messages.success(request, f'Экземпляр «{instance.name}» удалён.')
+        return redirect('integration_list')
+    return render(request, 'confirm_delete.html', {
+        'title': f'Удаление экземпляра «{instance.name}»',
+        'text': 'Будут удалены настройки экземпляра и его привязка к журналу. '
+                'Если экземпляр работает, диспетчер его остановит.',
+        'cancel_url': 'integration_detail', 'cancel_pk': instance.pk,
+    })
+
+
+@admin_required
 @require_GET
 @never_cache
 def integration_status(request, pk):

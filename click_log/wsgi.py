@@ -11,6 +11,9 @@ import os
 
 from django.core.wsgi import get_wsgi_application
 
+from click_log_bind.lifecycle import integration_service
+
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'click_log.settings')
 
 application = get_wsgi_application()
+integration_service.start()

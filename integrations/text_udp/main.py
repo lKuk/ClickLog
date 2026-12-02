@@ -1,6 +1,8 @@
+import hashlib
 import ipaddress
 import json
 import os
+import re
 import socket
 import sys
 from concurrent.futures import Future
@@ -11,6 +13,7 @@ from threading import Thread
 PROTOCOL = 1
 MAX_COMMAND_BYTES = 1024 * 1024
 MAX_FIELDS = 256
+FIELD_KEY = re.compile(r'[a-z][a-z0-9_]*\Z')
 
 
 class CommandError(ValueError):
@@ -54,6 +57,17 @@ def emit(message_type, **payload):
     sys.stdout.buffer.flush()
 
 
+def read_delimiter(settings, name, default):
+    value = settings.get(name, default)
+    if not isinstance(value, str) or not value:
+        raise CommandError(f'Требуется непустая строка {name}.')
+    try:
+        value.encode('utf-8')
+    except UnicodeEncodeError as exc:
+        raise CommandError(f'Требуется строка {name} в UTF-8.') from exc
+    return value
+
+
 def parse_start(command):
     if command.get('type') != 'start':
         raise CommandError('Первой командой должна быть start.')
@@ -81,14 +95,9 @@ def parse_start(command):
     port = settings.get('port')
     if type(port) is not int or not 1 <= port <= 65535:
         raise CommandError('Требуется целочисленный port от 1 до 65535.')
-    delimiter = settings.get('delimiter', '|')
-    if not isinstance(delimiter, str) or not delimiter:
-        raise CommandError('Требуется непустая строка delimiter.')
-    try:
-        delimiter.encode('utf-8')
-    except UnicodeEncodeError as exc:
-        raise CommandError('Требуется строка delimiter в UTF-8.') from exc
-    return address, port, delimiter
+    delimiter = read_delimiter(settings, 'delimiter', '|')
+    header_delimiter = read_delimiter(settings, 'header_delimiter', '=')
+    return address, port, delimiter, header_delimiter
 
 
 def wait_for_stop(stream, result):
@@ -102,8 +111,19 @@ def wait_for_stop(stream, result):
         result.set_result(None)
 
 
-def receive_records(listener, delimiter, stop):
-    field_keys = []
+def split_field(part, index, header_delimiter):
+    header, separator, value = part.partition(header_delimiter)
+    label = header.strip()
+    if not separator or not label:
+        return f'field_{index}', f'Поле {index}', part
+    if FIELD_KEY.fullmatch(label) and not label.startswith(('field_', 'header_')):
+        return label, label, value
+    digest = hashlib.sha256(label.encode('utf-8')).hexdigest()
+    return f'header_{digest}', label, value
+
+
+def receive_records(listener, delimiter, header_delimiter, stop):
+    announced = set()
     while not stop.done():
         try:
             packet = listener.recv(65535)
@@ -122,14 +142,17 @@ def receive_records(listener, delimiter, stop):
             emit('error', code='too_many_fields', message=f'В датаграмме больше {MAX_FIELDS} полей.', fatal=False)
             continue
 
-        if len(parts) > len(field_keys):
-            new_fields = []
-            for index in range(len(field_keys) + 1, len(parts) + 1):
-                key = f'field_{index}'
-                field_keys.append(key)
-                new_fields.append({'key': key, 'label': f'Поле {index}', 'type': 'string', 'nullable': False})
+        values = {}
+        new_fields = []
+        for index, part in enumerate(parts, start=1):
+            key, label, value = split_field(part, index, header_delimiter)
+            values[key] = value
+            if key not in announced:
+                announced.add(key)
+                new_fields.append({'key': key, 'label': label, 'type': 'string', 'nullable': False})
+        if new_fields:
             emit('fields', fields=new_fields)
-        emit('record', values=dict(zip(field_keys, parts)))
+        emit('record', values=values)
     stop.result()
 
 
@@ -138,7 +161,7 @@ def run(stream):
         command = read_command(stream)
         if command is None:
             return 0
-        address, port, delimiter = parse_start(command)
+        address, port, delimiter, header_delimiter = parse_start(command)
     except CommandError as exc:
         emit('error', code='invalid_start', message=str(exc), fatal=True)
         return 1
@@ -156,7 +179,7 @@ def run(stream):
 
             stop = Future()
             Thread(target=wait_for_stop, args=(stream, stop), daemon=True).start()
-            receive_records(listener, delimiter, stop)
+            receive_records(listener, delimiter, header_delimiter, stop)
     except CommandError as exc:
         emit('error', code='invalid_command', message=str(exc), fatal=True)
         return 1
