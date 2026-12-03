@@ -21,10 +21,43 @@ WIDGET_TYPES = (
     ('pie', 'Круговая диаграмма'),
     ('table', 'Таблица'),
 )
-PERIODS = ((0, 'За всё время'), (7, 'Последние 7 дней'), (30, 'Последние 30 дней'),
-           (90, 'Последние 90 дней'))
+PERIODS = {
+    'all': 'За всё время',
+    '10s': 'Последние 10 секунд',
+    '30s': 'Последние 30 секунд',
+    '1m': 'Последнюю минуту',
+    '5m': 'Последние 5 минут',
+    '10m': 'Последние 10 минут',
+    '15m': 'Последние 15 минут',
+    '30m': 'Последние 30 минут',
+    '1h': 'Последний час',
+    '3h': 'Последние 3 часа',
+    '6h': 'Последние 6 часов',
+    '12h': 'Последние 12 часов',
+    '24h': 'Последние 24 часа',
+    '2d': 'Последние 2 дня',
+    '3d': 'Последние 3 дня',
+    '5d': 'Последние 5 дней',
+    '7d': 'Последние 7 дней',
+    '30d': 'Последние 30 дней',
+    '90d': 'Последние 90 дней',
+}
+TIME_GROUPINGS = {
+    'week': ('По неделям', '1 WEEK', 'd.m.Y'),
+    '': ('По дням', None, 'd.m.Y'),
+    'hour': ('По часам', '1 HOUR', 'd.m.Y H:i'),
+    'half_hour': ('По полчаса', '30 MINUTE', 'd.m.Y H:i'),
+    'minute': ('По минутам', '1 MINUTE', 'd.m.Y H:i'),
+    'half_minute': ('По 30 секунд', '30 SECOND', 'd.m.Y H:i:s'),
+    'second': ('По секундам', '1 SECOND', 'd.m.Y H:i:s'),
+}
 REFRESH_INTERVALS = (
     (0, 'Выключено'),
+    (1, '1 секунда'),
+    (3, '3 секунды'),
+    (5, '5 секунд'),
+    (10, '10 секунд'),
+    (15, '15 секунд'),
     (30, '30 секунд'),
     (60, '1 минута'),
     (180, '3 минуты'),
@@ -40,13 +73,18 @@ REFRESH_INTERVALS = (
 
 DEFAULT_WIDGETS = [
     {'id': 'total', 'title': 'Всего записей', 'kind': 'metric', 'aggregate': 'count',
-     'measure': '', 'dimension': '', 'days': 0, 'limit': 10, 'size': 'normal'},
+     'measure': '', 'dimension': '', 'period': 'all', 'limit': 10, 'size': 'normal'},
     {'id': 'activity', 'title': 'Записи по дням', 'kind': 'bars', 'aggregate': 'count',
-     'measure': '', 'dimension': '_created_at', 'days': 7, 'limit': 10, 'size': 'normal'},
+     'measure': '', 'dimension': '_created_at', 'period': '7d', 'limit': 10, 'size': 'normal'},
 ]
 
 
-def _with_legacy_filter(config, columns):
+def _normalize_widget_config(config, columns):
+    if config and 'period' not in config and 'days' in config:
+        config = config.copy()
+        days = str(config['days'])
+        config['period'] = 'all' if days == '0' else f'{days}d'
+
     if not config or 'widget_filter' in config or not config.get('filter_column'):
         return config
     name = config['filter_column']
@@ -110,7 +148,7 @@ class WidgetForm(forms.Form):
                                   initial='count')
     measure = forms.ChoiceField(label='Поле для расчёта', initial='_id', required=False)
     dimension = forms.ChoiceField(label='Группировка по полю', required=False)
-    days = forms.TypedChoiceField(label='Период создания записей', choices=PERIODS, coerce=int, initial=0)
+    period = forms.ChoiceField(label='Период создания записей', choices=PERIODS.items(), initial='all')
     limit = forms.TypedChoiceField(label='Максимум групп', choices=[(n, n) for n in (5, 10, 20, 30)],
                                    coerce=int, initial=10, required=False, empty_value=10)
     size = forms.ChoiceField(label='Ширина', choices=[('normal', 'Обычная'), ('wide', 'На всю доску')],
@@ -122,8 +160,11 @@ class WidgetForm(forms.Form):
     )
     widget_filter = forms.JSONField(label='Фильтр виджета', widget=forms.HiddenInput, required=False)
 
-    def __init__(self, columns, data=None, *, initial=None):
-        super().__init__(data=_with_legacy_filter(data, columns), initial=_with_legacy_filter(initial, columns))
+    def __init__(self, columns, data=None, *, initial=None, allow_legacy_grouping=False):
+        super().__init__(
+            data=_normalize_widget_config(data, columns),
+            initial=_normalize_widget_config(initial, columns),
+        )
         self.columns = columns
         self.numeric_fields = {c.name for c in columns if c.is_numeric}
         self.fields['measure'].choices = [
@@ -133,10 +174,21 @@ class WidgetForm(forms.Form):
         ]
         if self.initial.get('aggregate') == 'count' and not self.initial.get('measure'):
             self.initial = {**self.initial, 'measure': '_id'}
-        self.fields['dimension'].choices = [('', 'Выберите поле'), *(
-            (c.name, f'{c.label} (по дням)' if c.type == FieldType.DATETIME else c.label)
-            for c in columns if c.type not in (FieldType.TEXT, FieldType.UUID)
-        )]
+        dimensions = [('', 'Выберите поле')]
+        for column in columns:
+            if column.name == '_updated_at' and not allow_legacy_grouping:
+                continue
+            if column.type == FieldType.DATETIME:
+                buckets = TIME_GROUPINGS if column.name == '_created_at' else ('', 'minute')
+                for bucket in buckets:
+                    value = f'{column.name}:{bucket}' if bucket else column.name
+                    label = TIME_GROUPINGS[bucket][0]
+                    if column.name != '_created_at':
+                        label = f'{column.label} ({label.lower()})'
+                    dimensions.append((value, label))
+            elif column.type not in (FieldType.TEXT, FieldType.UUID):
+                dimensions.append((column.name, column.label))
+        self.fields['dimension'].choices = dimensions
 
     def clean_widget_filter(self):
         tree = self.cleaned_data['widget_filter']
@@ -177,13 +229,13 @@ class WidgetForm(forms.Form):
         return data
 
 
-def _group_label(value, column):
+def _group_label(value, column, temporal_format):
     if value is None:
         return 'Нет значения'
     if value == '':
         return 'Пустая строка'
     if column.is_temporal:
-        return date_format(value, 'd.m.Y')
+        return date_format(value, temporal_format)
     if column.type == FieldType.BOOL:
         return 'Да' if value else 'Нет'
     if column.is_numeric:
@@ -195,8 +247,15 @@ def fetch_widget(journal, columns, state, config):
     builder = QueryBuilder(columns)
     where = builder.where(state)
     conditions = []
-    if days := config['days']:
-        start = f'toStartOfDay(now({ch.qs(settings.TIME_ZONE)})) - INTERVAL {days - 1} DAY'
+    period = config['period']
+    if period != 'all':
+        amount = int(period[:-1])
+        unit = period[-1]
+        if unit == 'd':
+            start = f'toStartOfDay(now({ch.qs(settings.TIME_ZONE)})) - INTERVAL {amount - 1} DAY'
+        else:
+            interval_unit = {'s': 'SECOND', 'm': 'MINUTE', 'h': 'HOUR'}[unit]
+            start = f'now() - INTERVAL {amount} {interval_unit}'
         conditions.append(f'`_created_at` >= {start}')
     if widget_filter := builder.tree(config.get('widget_filter')):
         conditions.append(widget_filter)
@@ -215,8 +274,13 @@ def fetch_widget(journal, columns, state, config):
         value = ch.query(f'SELECT {expr} {source}', builder.params).result_rows[0][0]
         return {'value': _number(value, number_type), 'warnings': builder.errors}
 
-    dimension = colmap[config['dimension']]
-    group = dimension_sql(dimension)
+    dimension_name, _, bucket = config['dimension'].partition(':')
+    dimension = colmap[dimension_name]
+    grouping_label, interval, temporal_format = TIME_GROUPINGS[bucket]
+    if interval:
+        group = f'toStartOfInterval({ch.qi(dimension.name)}, INTERVAL {interval}, {ch.qs(settings.TIME_ZONE)})'
+    else:
+        group = dimension_sql(dimension)
     order = '_board_group DESC NULLS LAST' if dimension.is_temporal else (
         '_board_group ASC NULLS LAST' if config['kind'] == 'line'
         else '_board_value DESC NULLS LAST, _board_group ASC NULLS LAST'
@@ -230,11 +294,18 @@ def fetch_widget(journal, columns, state, config):
     if dimension.is_temporal:
         visible = sorted(visible, key=lambda row: (row[0] is None, row[0]))
     points = [
-        {'label': _group_label(group_value, dimension), 'value': _number(value, number_type)}
+        {'label': _group_label(group_value, dimension, temporal_format), 'value': _number(value, number_type)}
         for group_value, value in visible
     ]
+    dimension_label = dimension.label
+    if dimension_name == '_created_at':
+        dimension_label = grouping_label
+    elif bucket:
+        dimension_label = f'{dimension.label} ({grouping_label.lower()})'
     result = {
-        'points': points, 'dimension': dimension.label, 'dated': dimension.is_temporal,
+        'points': points,
+        'dimension': dimension_label,
+        'dated': dimension.is_temporal,
         'truncated': len(rows) > limit, 'warnings': builder.errors,
     }
     if not points or config['kind'] == 'table':

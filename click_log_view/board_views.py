@@ -30,7 +30,7 @@ def _board_widgets(board):
 
 
 def _widget_card(journal, columns, state, config):
-    form = WidgetForm(columns, config)
+    form = WidgetForm(columns, config, allow_legacy_grouping=True)
     if not form.is_valid():
         return {**config, 'error': 'Поля журнала изменились. Откройте настройки виджета и выберите поля заново.'}
     data = form.cleaned_data
@@ -41,7 +41,7 @@ def _widget_card(journal, columns, state, config):
     card = {
         **config,
         'calculation': calculation,
-        'period': dict(PERIODS)[data['days']],
+        'period': PERIODS[data['period']],
         'refresh_interval': data['refresh_interval'],
     }
     if data['widget_filter']:
