@@ -12,7 +12,17 @@
     <article class="board-card" data-size="{{ card.size|default:'normal' }}">
       <header class="board-card-header">
         <h2>{{ card.title }}</h2>
-        <a class="board-card-source small" href="{% url 'journal_board' card.journal.pk %}">{{ card.journal.name }}</a>
+        <div class="board-card-actions">
+          <a class="board-card-source small" href="{% url 'journal_board' card.journal.pk %}">{{ card.journal.name }}</a>
+          {% if cards|length > 1 %}
+            <form method="post" action="{% url 'dashboard' %}">
+              {% csrf_token %}
+              <input type="hidden" name="revision" value="{{ revision }}">
+              <input type="hidden" name="widget" value="{{ card.dashboard_key }}">
+              {% include 'journals/_widget_menu.html' %}
+            </form>
+          {% endif %}
+        </div>
       </header>
       {% include 'journals/_widget_body.html' with card=card journal=card.journal only %}
     </article>

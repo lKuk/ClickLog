@@ -13,7 +13,7 @@ from .board import (
     DEFAULT_WIDGETS, MAX_WIDGETS, PERIODS, WIDGET_PALETTES, WidgetForm,
     describe_widget_filter, fetch_widget, gradient_stops,
 )
-from .models import JournalBoard
+from .models import DashboardLayout, JournalBoard
 from .permissions import get_journal, visible_journals
 from .pivot import AGGREGATES
 from .query import ViewState, filter_client_config
@@ -70,25 +70,65 @@ def _widget_card(journal, columns, state, config):
     return card
 
 
+def _move_dashboard_widget(request, layouts, layout, order, revision):
+    action = request.POST.get('action')
+    key = request.POST.get('widget')
+    if action not in ('up', 'down') or not key:
+        return HttpResponseBadRequest()
+    conflict = 'Порядок виджетов уже изменился. Повторите действие.'
+    if request.POST.get('revision') != str(revision):
+        messages.error(request, conflict)
+        return redirect('dashboard')
+    if key not in order:
+        raise Http404
+
+    index = order.index(key)
+    target = index + (-1 if action == 'up' else 1)
+    if 0 <= target < len(order):
+        order[index], order[target] = order[target], order[index]
+        if layout is None:
+            _, saved = layouts.get_or_create(user=request.user, defaults={'widget_order': order, 'revision': 1})
+        else:
+            saved = layouts.filter(revision=revision).update(widget_order=order, revision=revision + 1)
+        if not saved:
+            messages.error(request, conflict)
+    return redirect('dashboard')
+
+
 @login_required
-@require_GET
+@require_http_methods(['GET', 'POST'])
 def dashboard(request):
     boards = JournalBoard.objects.filter(
         user=request.user, journal__in=visible_journals(request.user),
     ).select_related('journal').order_by('journal__name', 'journal_id')
-    cards = []
+    pinned_boards = []
+    default_order = []
     for board in boards:
-        pinned = [widget for widget in board.widgets if widget.get('pinned')]
-        if not pinned:
-            continue
-        columns = journal_columns(board.journal)
-        state = ViewState.from_params({}, board.journal, columns)
-        for widget in pinned:
-            cards.append({
-                **_widget_card(board.journal, columns, state, widget),
-                'journal': board.journal,
-            })
-    return render(request, 'journals/dashboard.html', {'cards': cards})
+        pinned = [(f'{board.journal_id}:{widget["id"]}', widget)
+                  for widget in board.widgets if widget.get('pinned')]
+        if pinned:
+            pinned_boards.append((board.journal, pinned))
+            default_order.extend(key for key, _ in pinned)
+
+    layouts = DashboardLayout.objects.filter(user=request.user)
+    layout = layouts.first()
+    revision = layout.revision if layout else 0
+    positions = {key: index for index, key in enumerate(layout.widget_order)} if layout else {}
+    order = sorted(default_order, key=lambda key: positions.get(key, len(positions)))
+    if request.method == 'POST':
+        return _move_dashboard_widget(request, layouts, layout, order, revision)
+
+    cards = {}
+    for journal, pinned in pinned_boards:
+        columns = journal_columns(journal)
+        state = ViewState.from_params({}, journal, columns)
+        for key, widget in pinned:
+            cards[key] = {**_widget_card(journal, columns, state, widget),
+                          'journal': journal, 'dashboard_key': key}
+    return render(request, 'journals/dashboard.html', {
+        'cards': [cards[key] for key in order],
+        'revision': revision,
+    })
 
 
 @never_cache

@@ -172,3 +172,9 @@ class JournalBoard(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['journal', 'user'], name='unique_user_journal_board'),
         ]
+
+
+class DashboardLayout(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    widget_order = models.JSONField(default=list)
+    revision = models.PositiveIntegerField(default=0)

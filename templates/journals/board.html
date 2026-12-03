@@ -101,14 +101,7 @@
           <button type="submit" class="icon-btn board-pin" name="action" value="{% if card.pinned %}unpin{% else %}pin{% endif %}"
                   aria-label="Закрепить «{{ card.title }}» на вкладке «Доска»" aria-pressed="{{ card.pinned|yesno:'true,false,false' }}"
                   title="{% if card.pinned %}Убрать с доски{% else %}Добавить на доску{% endif %}">{% if card.pinned %}★{% else %}☆{% endif %}</button>
-          <details class="board-card-menu">
-            <summary class="icon-btn" aria-label="Действия для «{{ card.title }}»" title="Действия виджета">⋮</summary>
-            <div class="board-card-menu-items">
-              <a href="{{ board_url }}&amp;widget={{ card.id }}#widget-editor">Настроить</a>
-              {% if not forloop.first %}<button type="submit" name="action" value="up">Переместить раньше</button>{% endif %}
-              {% if not forloop.last %}<button type="submit" name="action" value="down">Переместить позже</button>{% endif %}
-            </div>
-          </details>
+          {% include 'journals/_widget_menu.html' %}
         </form>
       </header>
       {% include 'journals/_widget_body.html' with card=card journal=journal base_query=base_query only %}
