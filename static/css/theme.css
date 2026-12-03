@@ -70,24 +70,37 @@
 }
 
 .theme-picker:not([hidden]) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  color: var(--muted);
-  font: 12px/1.35 var(--font);
-  text-transform: none;
-}
-
-.theme-picker select {
-  max-width: 100%;
-  padding: 4px 6px;
-  border: 1px solid var(--border-strong);
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
   border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  vertical-align: middle;
 }
 
-.theme-picker select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.theme-picker:hover, .theme-picker:focus-visible {
+  background: var(--row-hover);
+  color: var(--text);
+}
+
+.theme-picker:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.theme-picker svg {
+  display: none;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.theme-picker[data-theme-choice="light"] [data-theme-icon="light"],
+.theme-picker[data-theme-choice="dark"] [data-theme-icon="dark"],
+.theme-picker[data-theme-choice="system"] [data-theme-icon="system"] { display: block; }

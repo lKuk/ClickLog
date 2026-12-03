@@ -2,13 +2,26 @@
   const storageKey = 'clicklog.theme';
   const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
   const root = document.documentElement;
+  const themes = {
+    light: { label: 'светлая', next: 'dark' },
+    dark: { label: 'тёмная', next: 'system' },
+    system: { label: 'системная', next: 'light' },
+  };
   let choice = 'system';
   let picker;
+
+  const updatePicker = () => {
+    const theme = themes[choice];
+    const label = `Текущая тема — ${theme.label}. Следующая — ${themes[theme.next].label}.`;
+    picker.dataset.themeChoice = choice;
+    picker.title = label;
+    picker.setAttribute('aria-label', label);
+  };
 
   const apply = (value) => {
     choice = value === 'light' || value === 'dark' ? value : 'system';
     root.dataset.theme = choice === 'system' ? (systemTheme.matches ? 'dark' : 'light') : choice;
-    if (picker) picker.value = choice;
+    if (picker) updatePicker();
   };
 
   try {
@@ -24,18 +37,17 @@
     if (event.key === storageKey || event.key === null) apply(event.newValue);
   });
   document.addEventListener('DOMContentLoaded', () => {
-    const control = document.querySelector('[data-theme-picker]');
-    if (!control) return;
-    picker = control.querySelector('select');
-    picker.value = choice;
-    picker.addEventListener('change', () => {
-      apply(picker.value);
+    picker = document.querySelector('[data-theme-picker]');
+    if (!picker) return;
+    updatePicker();
+    picker.addEventListener('click', () => {
+      apply(themes[choice].next);
       try {
         window.localStorage.setItem(storageKey, choice);
       } catch {
         // The current page can still switch themes when storage is disabled.
       }
     });
-    control.hidden = false;
+    picker.hidden = false;
   });
 })();

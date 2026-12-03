@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ClickLog{% endblock %} · ClickLog</title>
   {% include 'includes/theme_head.html' %}
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=12">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=13">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -29,8 +29,13 @@
       {% endif %}
     </nav>
     <div class="sidebar-user">
-      {% include 'includes/theme_picker.html' %}
-      <div class="who">{{ user.get_full_name|default:user.username }}<small>{% if user_is_admin %}администратор{% else %}{{ user.username }}{% endif %}</small></div>
+      <div class="who">
+        <div class="sidebar-user-name">
+          <span>{{ user.get_full_name|default:user.username }}</span>
+          {% include 'includes/theme_picker.html' %}
+        </div>
+        <small>{% if user_is_admin %}администратор{% else %}{{ user.username }}{% endif %}</small>
+      </div>
       <a href="{% url 'password_change' %}">Сменить пароль</a>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linklike">Выйти</button></form>
     </div>
