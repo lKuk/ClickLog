@@ -18,10 +18,12 @@
   margin-bottom: 12px;
 }
 .board-grid {
+  --board-gap: 12px;
   display: grid;
+  container-type: inline-size;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
   align-items: stretch;
-  gap: 12px;
+  gap: var(--board-gap);
 }
 .board-card {
   min-width: 0;
@@ -34,7 +36,23 @@
   border-radius: var(--panel-radius);
   box-shadow: var(--shadow);
 }
-.board-card-wide, .board-empty { grid-column: 1 / -1; }
+.board-card[data-size="wide"], .board-empty { grid-column: 1 / -1; }
+.board-grid:has(> .board-card[data-size]:not([data-size="normal"], [data-size="wide"])) {
+  display: flex;
+  flex-wrap: wrap;
+}
+.board-grid > .board-card { flex: 0 0 100%; }
+.board-card[data-size="third"] { --board-fraction: 1 / 3; }
+.board-card[data-size="half"] { --board-fraction: 1 / 2; }
+.board-card[data-size="two-thirds"] { --board-fraction: 2 / 3; }
+.board-card[data-size="three-quarters"] { --board-fraction: 3 / 4; }
+@container (min-width: 712px) {
+  .board-grid > .board-card[data-size="normal"] { flex: 1 1 350px; }
+  .board-grid > .board-card[data-size]:not([data-size="normal"], [data-size="wide"]) {
+    /* Count the gap once when adjacent cards add up to a full row. */
+    flex-basis: max(280px, calc((100% + var(--board-gap)) * var(--board-fraction) - var(--board-gap)));
+  }
+}
 .board-empty { padding: 24px 14px; margin: 0; text-align: center; }
 .board-card-header {
   display: flex;

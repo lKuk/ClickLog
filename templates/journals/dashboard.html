@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}Доска{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=15">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=16">{% endblock %}
 {% block content %}
 <header class="page-head">
   <h1>Доска</h1>
@@ -9,7 +9,7 @@
 
 <section class="board-grid" aria-label="Закреплённые виджеты">
   {% for card in cards %}
-    <article class="board-card{% if card.size == 'wide' %} board-card-wide{% endif %}">
+    <article class="board-card" data-size="{{ card.size|default:'normal' }}">
       <header class="board-card-header">
         <h2>{{ card.title }}</h2>
         <a class="board-card-source small" href="{% url 'journal_board' card.journal.pk %}">{{ card.journal.name }}</a>

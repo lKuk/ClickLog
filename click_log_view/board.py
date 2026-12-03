@@ -195,8 +195,11 @@ class WidgetForm(forms.Form):
     palette = forms.ChoiceField(
         label='Палитра', initial='', required=False, choices=[(key, name) for key, (name, _) in WIDGET_PALETTES.items()],
     )
-    size = forms.ChoiceField(label='Ширина', choices=[('normal', 'Обычная'), ('wide', 'На всю доску')],
-                             initial='normal')
+    size = forms.ChoiceField(
+        label='Ширина', initial='normal',
+        choices=[('normal', 'Обычная'), ('third', '⅓ доски'), ('half', '½ доски'),
+                 ('two-thirds', '⅔ доски'), ('three-quarters', '¾ доски'), ('wide', 'На всю доску')],
+    )
     refresh_interval = forms.TypedChoiceField(
         label='Частота обновления данных', choices=REFRESH_INTERVALS, coerce=int,
         initial=0, required=False, empty_value=0,
