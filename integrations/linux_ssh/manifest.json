@@ -3,11 +3,11 @@
   "id": "linux_ssh",
   "name": "Linux по SSH",
   "description": "Периодически собирает сведения о Linux, нагрузке, памяти и корневом разделе по SSH.",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "mode": "poll",
   "entrypoints": {
-    "windows-x86_64": "dist/1.2.0/linux_ssh.exe",
-    "linux-x86_64": "dist/1.2.0/linux_ssh"
+    "windows-x86_64": "dist/1.2.1/linux_ssh.exe",
+    "linux-x86_64": "dist/1.2.1/linux_ssh"
   },
   "settings": [
     {"key": "host", "label": "Адрес SSH-сервера", "type": "string", "required": true, "description": "DNS-имя, IPv4 или IPv6."},

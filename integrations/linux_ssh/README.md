@@ -23,9 +23,9 @@
 
 ```sh
 python -m pip install -r requirements-build.txt
-python -m PyInstaller --onefile --name linux_ssh --specpath build --workpath build --distpath dist/1.2.0 main.py
+python -m PyInstaller --onefile --name linux_ssh --specpath build --workpath build --distpath dist/1.2.1 main.py
 ```
 
-Для установки разместите `manifest.json` и исполняемый файл (`dist/1.2.0/linux_ssh.exe` на Windows или `dist/1.2.0/linux_ssh` на Linux) в `integrations/linux_ssh` с сохранением путей. Python и зависимости для запуска собранного пакета устанавливать не требуется.
+Для установки разместите `manifest.json` и исполняемый файл (`dist/1.2.1/linux_ssh.exe` на Windows или `dist/1.2.1/linux_ssh` на Linux) в `integrations/linux_ssh` с сохранением путей. Python и зависимости для запуска собранного пакета устанавливать не требуется.
 
 В разделе «Интеграции» создайте экземпляр «Linux по SSH», заполните параметры подключения, выберите журнал и сопоставьте его столбцы с нужными полями. Запустите экземпляр при работающем диспетчере интеграций.

@@ -42,6 +42,10 @@ class CommandError(ValueError):
     pass
 
 
+class KnownHostsError(Exception):
+    pass
+
+
 @dataclass(frozen=True)
 class ConnectionSettings:
     host: str
@@ -174,12 +178,23 @@ def parse_metrics(output):
     return values
 
 
+def load_known_hosts(host_key):
+    if host_key is not None:
+        return ([host_key], [], [])
+    try:
+        path = Path.home() / '.ssh' / 'known_hosts'
+        return asyncssh.read_known_hosts(str(path))
+    except (RuntimeError, FileNotFoundError) as exc:
+        message = 'Не найден ~/.ssh/known_hosts диспетчера ClickLog. Укажите ключ SSH-сервера вручную.'
+        raise KnownHostsError(message) from exc
+    except (OSError, ValueError) as exc:
+        raise KnownHostsError('Не удалось прочитать ~/.ssh/known_hosts диспетчера ClickLog.') from exc
+
+
 async def collect(settings):
-    # Пустой кортеж включает стандартный ~/.ssh/known_hosts в AsyncSSH.
-    known_hosts = ([settings.host_key], [], []) if settings.host_key is not None else ()
     async with asyncssh.connect(
         settings.host, port=settings.port, username=settings.username, password=settings.password,
-        known_hosts=known_hosts, config=None, client_keys=None, agent_path=None,
+        known_hosts=load_known_hosts(settings.host_key), config=None, client_keys=None, agent_path=None,
         preferred_auth=('password', 'keyboard-interactive'),
     ) as connection:
         process = await connection.create_process(
@@ -202,6 +217,8 @@ async def poll(settings):
                 values = await collect(settings)
         except TimeoutError:
             emit('error', code='timeout', message='Истекло время ожидания ответа по SSH.', fatal=False)
+        except KnownHostsError as exc:
+            emit('error', code='known_hosts_unavailable', message=str(exc), fatal=False)
         except asyncssh.HostKeyNotVerifiable:
             message = ('Публичный ключ SSH-сервера не совпадает с заданным.' if settings.host_key is not None
                        else 'Публичный ключ SSH-сервера не подтверждён в ~/.ssh/known_hosts.')

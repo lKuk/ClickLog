@@ -278,8 +278,12 @@ class InstanceWorker(threading.Thread):
                                                             confirmed_fields=sorted(self.confirmed),
                                                             preview_values=self.preview):
                 return
-            environment = {key: value for key, value in os.environ.items()
-                           if key.upper() in {'PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'TMPDIR', 'LANG', 'LC_ALL'}}
+            inherited = {
+                'PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'TMPDIR', 'LANG', 'LC_ALL',
+                'HOME', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH',
+                'LOGNAME', 'USER', 'LNAME', 'USERNAME',
+            }
+            environment = {key: value for key, value in os.environ.items() if key.upper() in inherited}
             process = subprocess.Popen([str(self.package.entrypoint)],
                                        cwd=Path(settings.INTEGRATION_ROOT) / self.package.id,
                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=environment,
