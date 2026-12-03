@@ -24,7 +24,4 @@
     {% if card.points|length > 1 %}<span title="{{ card.line.last }}">{{ card.line.last }}</span>{% endif %}
   </figcaption>
 </figure>
-<details class="board-chart-data">
-  <summary>Значения графика</summary>
-  {% include 'journals/_widget_table.html' with card=card only %}
-</details>
+{% include 'journals/_widget_chart_data.html' with card=card only %}

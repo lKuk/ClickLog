@@ -23,12 +23,14 @@
           <span class="board-bar-label" title="{{ point.label }}">{{ point.label }}</span>
           <span class="board-bar-track" style="--axis:{{ card.axis|unlocalize }}%" aria-hidden="true">
             <span class="board-bar-fill{% if point.negative %} negative{% endif %}"
-                  style="--start:{{ point.left|unlocalize }}%; --length:{{ point.width|unlocalize }}%"></span>
+                  style="--start:{{ point.bar_start|unlocalize }}%; --length:{{ point.bar_size|unlocalize }}%"></span>
           </span>
           <span class="board-bar-value num">{{ point.value }}</span>
         </li>
       {% endfor %}
     </ul>
+  {% elif card.kind == 'columns' and card.bar_ticks %}
+    {% include 'journals/_widget_columns.html' with card=card only %}
   {% elif card.kind == 'line' and card.line %}
     {% include 'journals/_widget_line.html' with card=card only %}
   {% elif card.kind == 'pie' and card.pie_gradient %}

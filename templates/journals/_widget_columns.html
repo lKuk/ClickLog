@@ -1,0 +1,30 @@
+{% load l10n %}
+<figure class="board-columns">
+  <div class="board-columns-scale" aria-hidden="true">
+    {% for tick in card.bar_ticks %}
+      <span style="--tick:{{ tick.position|unlocalize }}%">{{ tick.label }}</span>
+    {% endfor %}
+  </div>
+  <div class="board-columns-scroll" tabindex="0" role="region" aria-label="Столбчатая диаграмма · {{ card.title }}">
+    <div class="board-columns-grid" style="--groups:{{ card.points|length|unlocalize }}">
+      <div class="board-columns-gridlines" aria-hidden="true">
+        {% for tick in card.bar_ticks %}
+          <span style="--tick:{{ tick.position|unlocalize }}%"></span>
+        {% endfor %}
+        <span class="board-columns-axis" style="--tick:{{ card.axis|unlocalize }}%"></span>
+      </div>
+      {% for point in card.points %}
+        <div class="board-column" title="{{ point.label }} · {{ point.value }}">
+          <div class="board-column-track" aria-hidden="true">
+            {% if point.value != '—' %}
+              <span class="board-column-bar{% if point.negative %} negative{% elif point.zero %} zero{% endif %}"
+                    style="--start:{{ point.bar_start|unlocalize }}%; --length:{{ point.bar_size|unlocalize }}%"></span>
+            {% endif %}
+          </div>
+          <span class="board-column-label">{{ point.label }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</figure>
+{% include 'journals/_widget_chart_data.html' with card=card only %}

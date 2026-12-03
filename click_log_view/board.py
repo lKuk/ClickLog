@@ -16,7 +16,8 @@ from .templatetags.journal_tags import format_number
 MAX_WIDGETS = 12
 WIDGET_TYPES = (
     ('metric', 'Показатель'),
-    ('bars', 'Столбчатая диаграмма'),
+    ('bars', 'Горизонтальная столбчатая диаграмма'),
+    ('columns', 'Вертикальная столбчатая диаграмма'),
     ('line', 'Линейный график'),
     ('pie', 'Круговая диаграмма'),
     ('table', 'Таблица'),
@@ -319,23 +320,32 @@ def fetch_widget(journal, columns, state, config):
         result.update(_line_layout(points, fractions, scale))
     elif config['kind'] == 'pie':
         result.update(_pie_layout(points, fractions, finite))
+    elif config['kind'] == 'columns' and not finite:
+        result['chart_notice'] = 'Нет числовых значений для построения диаграммы.'
     else:
-        result['axis'] = _bar_layout(points, fractions)
+        result.update(_bar_layout(points, fractions, scale))
     return result
 
 
-def _bar_layout(points, fractions):
+def _bar_layout(points, fractions, scale):
     fractions = [value or 0 for value in fractions]
     high = max([0, *fractions])
     low = min([0, *fractions])
     span = high - low
     for point, numeric in zip(points, fractions):
         point.update({
-            'width': round(100 * abs(numeric / span), 2) if span else 0,
-            'left': round(100 * ((min(numeric, 0) - low) / span), 2) if span else 0,
+            'bar_size': round(100 * abs(numeric / span), 2) if span else 0,
+            'bar_start': round(100 * ((min(numeric, 0) - low) / span), 2) if span else 0,
             'negative': numeric < 0,
+            'zero': numeric == 0,
         })
-    return round(-100 * (low / span), 2) if span else 0
+    axis = round(-100 * (low / span), 2) if span else 0
+    positions = (0, 0.25, 0.5, 0.75, 1) if span else (0,)
+    ticks = []
+    for position in positions:
+        value = (low * (1 - position) + high * position) * scale
+        ticks.append({'position': 100 * position, 'label': f'{value:.3g}'.replace('.', ',')})
+    return {'axis': axis, 'bar_ticks': ticks}
 
 
 def _line_layout(points, fractions, scale):

@@ -151,6 +151,73 @@
   background: var(--chart-series);
 }
 .board-bar-fill.negative { background: var(--danger); }
+.board-columns {
+  --plot-height: clamp(140px, 24vw, 180px);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.board-columns-scale {
+  display: grid;
+  height: var(--plot-height);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.board-columns-scale span {
+  grid-area: 1 / 1;
+  align-self: end;
+  position: relative;
+  bottom: var(--tick);
+  transform: translateY(50%);
+}
+.board-columns-scroll { overflow-x: auto; }
+.board-columns-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--groups), minmax(0, 1fr));
+  position: relative;
+  min-width: calc(var(--groups) * 44px);
+}
+.board-columns-gridlines {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--plot-height);
+  pointer-events: none;
+}
+.board-columns-gridlines span {
+  position: absolute;
+  inset: auto 0 var(--tick);
+  border-top: 1px solid var(--border);
+}
+.board-columns-gridlines .board-columns-axis { border-color: var(--border-strong); }
+.board-column { min-width: 0; text-align: center; }
+.board-column-track { position: relative; height: var(--plot-height); }
+.board-column-bar {
+  position: absolute;
+  inset: auto 0 var(--start);
+  width: min(64%, 44px);
+  height: var(--length);
+  min-height: 1px;
+  margin-inline: auto;
+  border-radius: 3px 3px 0 0;
+  background: var(--chart-series);
+}
+.board-column-bar.negative { border-radius: 0 0 3px 3px; background: var(--danger); }
+.board-column-bar.zero {
+  bottom: min(var(--start), calc(100% - 2px));
+  height: 2px;
+  border-radius: 0;
+}
+.board-column:hover .board-column-bar { opacity: .8; }
+.board-column-label {
+  display: block;
+  overflow: hidden;
+  padding: 5px 3px 2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .board-line { width: 100%; margin: 0 auto; max-width: 880px; }
 .board-line svg { display: block; width: 100%; overflow: visible; }
 .board-line-grid { fill: none; stroke: var(--border); vector-effect: non-scaling-stroke; }
