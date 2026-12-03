@@ -2,14 +2,18 @@
 {% if card.error %}
   <div class="msg msg-error">{{ card.error }}</div>
 {% else %}
-  <p class="board-card-caption">{{ card.calculation }} · {{ card.period }}{% if card.dimension %} · {{ card.dimension }}{% endif %}{% if card.filter_text %}<br>{{ card.filter_text }}{% endif %}</p>
+  <div class="board-card-caption">
+    <span>{{ card.calculation }}{% if card.dimension %} · {{ card.dimension }}{% endif %}</span>
+    <span>{{ card.period }}</span>
+    {% if card.filter_text %}<span class="board-card-filter">{{ card.filter_text }}</span>{% endif %}
+  </div>
   {% if card.warnings %}
     <div class="msg msg-warning">Часть условий фильтра пропущена.
       <ul>{% for warning in card.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
     </div>
   {% endif %}
   {% if card.kind == 'metric' %}
-    <p class="board-metric">{{ card.value }}</p>
+    <p class="board-metric{% if card.value == '—' %} muted{% endif %}">{{ card.value }}</p>
   {% elif not card.points %}
     <p class="board-no-data muted">Нет записей за выбранный период с текущими фильтрами.</p>
   {% elif card.kind == 'bars' %}
@@ -21,7 +25,7 @@
             <span class="board-bar-fill{% if point.negative %} negative{% endif %}"
                   style="--start:{{ point.left|unlocalize }}%; --length:{{ point.width|unlocalize }}%"></span>
           </span>
-          <span class="num">{{ point.value }}</span>
+          <span class="board-bar-value num">{{ point.value }}</span>
         </li>
       {% endfor %}
     </ul>
@@ -30,7 +34,7 @@
   {% elif card.kind == 'pie' and card.pie_gradient %}
     {% include 'journals/_widget_pie.html' with card=card only %}
   {% else %}
-    {% if card.chart_notice %}<p class="board-no-data muted">{{ card.chart_notice }}</p>{% endif %}
+    {% if card.chart_notice %}<p class="board-chart-notice muted">{{ card.chart_notice }}</p>{% endif %}
     {% include 'journals/_widget_table.html' with card=card only %}
   {% endif %}
   {% if card.truncated %}

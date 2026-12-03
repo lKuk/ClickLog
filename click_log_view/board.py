@@ -349,19 +349,25 @@ def _line_layout(points, fractions, scale):
     def y(value):
         return round(bottom - (bottom - top) * ((value - low) / span if span else 0.5), 2)
 
-    segments, segment, dots = [], [], []
+    runs, run, dots = [], [], []
     for index, (point, value) in enumerate(zip(points, fractions)):
         if value is None:
-            if segment:
-                segments.append(' '.join(segment))
-                segment = []
+            if run:
+                runs.append(run)
+                run = []
             continue
         x = round(left + (right - left) * (index / (len(points) - 1) if len(points) > 1 else 0.5), 2)
         height = y(value)
-        segment.append(f'{x},{height}')
+        run.append((x, height))
         dots.append({**point, 'x': x, 'y': height})
-    if segment:
-        segments.append(' '.join(segment))
+    if run:
+        runs.append(run)
+    segments = []
+    baseline = y(0)
+    for run in runs:
+        path = ' '.join(f'{x},{height}' for x, height in run)
+        area = f'{run[0][0]},{baseline} {path} {run[-1][0]},{baseline}' if len(run) > 1 else ''
+        segments.append({'path': path, 'area': area})
     ticks = [{'y': y(value), 'label': f'{value * scale:.3g}'.replace('.', ',')}
              for value in sorted({low, 0, high}, reverse=True)]
     return {'line': {'segments': segments, 'dots': dots, 'ticks': ticks,
@@ -381,7 +387,7 @@ def _pie_layout(points, fractions, finite):
     for index, (point, value) in enumerate(sectors):
         share = value / total * 100
         end = min(start + share, 100) if index + 1 < len(sectors) else 100
-        color = f'hsl({(215 + index * 137.508) % 360:.1f} 65% {47 if index % 2 == 0 else 40}%)'
+        color = f'hsl({(158 + index * 137.508) % 360:.1f} 58% {66 if index % 2 == 0 else 61}%)'
         stops.append(f'{color} {start:.8f}% {end:.8f}%')
         point.update(color=color, share=share)
         start = end

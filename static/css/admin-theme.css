@@ -1,0 +1,53 @@
+:root, :root[data-theme] {
+  --secondary: var(--primary);
+  --accent: var(--warning-soft);
+  --primary-fg: var(--on-primary);
+  --body-fg: var(--text);
+  --body-bg: var(--surface);
+  --body-quiet-color: var(--muted);
+  --body-medium-color: var(--text);
+  --body-loud-color: var(--text);
+  --header-color: var(--on-primary);
+  --header-branding-color: var(--on-primary);
+  --breadcrumbs-fg: var(--muted);
+  --breadcrumbs-link-fg: var(--primary);
+  --breadcrumbs-bg: var(--surface-muted);
+  --link-fg: var(--primary);
+  --link-hover-color: var(--primary-hover);
+  --hairline-color: var(--border);
+  --border-color: var(--border-strong);
+  --error-fg: var(--danger);
+  --message-success-bg: var(--success-soft);
+  --message-warning-bg: var(--warning-soft);
+  --message-error-bg: var(--danger-soft);
+  --darkened-bg: var(--surface-muted);
+  --selected-bg: var(--row-hover);
+  --selected-row: var(--row-selected);
+  --button-fg: var(--on-primary);
+  --button-hover-bg: var(--primary-hover);
+  --default-button-bg: var(--primary);
+  --default-button-hover-bg: var(--primary-hover);
+  --close-button-bg: var(--primary);
+  --close-button-hover-bg: var(--primary-hover);
+  --delete-button-bg: var(--danger);
+  --delete-button-hover-bg: var(--danger-hover);
+  --font-family-primary: var(--font);
+}
+
+body.login { background: var(--bg); }
+body.login #container { border-radius: var(--panel-radius); box-shadow: var(--shadow); }
+.login .theme-picker { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+#header {
+  --accent: var(--text);
+  --header-bg: var(--surface-muted);
+  --header-color: var(--text);
+  --header-link-color: var(--primary);
+  border-bottom: 1px solid var(--border);
+}
+#user-tools .theme-picker { display: inline-flex; margin-inline-start: 10px; }
+#user-tools .theme-picker[hidden] { display: none; }
+.submit-row a.deletelink:any-link { color: var(--on-danger); }
+body .calendar table { background: var(--surface); }
+body .calendar caption, body .calendarbox h2 { color: var(--warning); }
+.calendar td a:any-link:is(:hover, :focus, :active),
+.timelist a:any-link:is(:hover, :focus, :active) { color: var(--on-primary); }

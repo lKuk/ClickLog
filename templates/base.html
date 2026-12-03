@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ClickLog{% endblock %} · ClickLog</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=11">
+  {% include 'includes/theme_head.html' %}
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=12">
   {% block head %}{% endblock %}
 </head>
 <body>
 {% if user.is_authenticated %}
 <div class="layout">
   <aside class="sidebar">
-    <a class="brand" href="{% url 'home' %}"><span class="brand-mark">▦</span> ClickLog</a>
+    <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">▦</span> ClickLog</a>
     <nav>
       <a class="nav-link{% if request.resolver_match.url_name == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}>Доска</a>
       <div class="nav-title">Журналы</div>
@@ -28,6 +29,7 @@
       {% endif %}
     </nav>
     <div class="sidebar-user">
+      {% include 'includes/theme_picker.html' %}
       <div class="who">{{ user.get_full_name|default:user.username }}<small>{% if user_is_admin %}администратор{% else %}{{ user.username }}{% endif %}</small></div>
       <a href="{% url 'password_change' %}">Сменить пароль</a>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linklike">Выйти</button></form>

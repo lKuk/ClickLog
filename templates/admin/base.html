@@ -1,0 +1,6 @@
+{% extends 'admin/base.html' %}
+{% load static %}
+{% block dark-mode-vars %}
+  {% include 'includes/theme_head.html' %}
+  <link rel="stylesheet" href="{% static 'css/admin-theme.css' %}">
+{% endblock %}

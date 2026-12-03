@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}Доска{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=7">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=9">{% endblock %}
 {% block content %}
 <header class="page-head">
   <h1>Доска</h1>
@@ -17,10 +17,10 @@
       {% include 'journals/_widget_body.html' with card=card journal=card.journal only %}
     </article>
   {% empty %}
-    <p class="board-empty panel muted">Нажмите звёздочку рядом с кнопкой «Настроить» на доске журнала, чтобы добавить сюда виджет.</p>
+    <p class="board-empty panel muted">Нажмите звёздочку в заголовке виджета на доске журнала, чтобы добавить его сюда.</p>
   {% endfor %}
 </section>
 {% endblock %}
 {% block scripts %}
-  <script src="{% static 'js/board.js' %}?v=6"></script>
+  <script src="{% static 'js/board.js' %}?v=7"></script>
 {% endblock %}

@@ -1,15 +1,22 @@
 {% load l10n %}
 <figure class="board-line">
   <svg viewBox="0 0 600 200" role="img" aria-label="Линейный график · {{ card.title }}">
+    <path class="board-line-grid" d="M82 16v168 M207 16v168 M332 16v168 M457 16v168 M582 16v168" />
     {% for tick in card.line.ticks %}
       <line class="board-line-grid" x1="82" x2="582" y1="{{ tick.y|unlocalize }}" y2="{{ tick.y|unlocalize }}" />
       <text class="board-line-tick" x="72" y="{{ tick.y|unlocalize }}" text-anchor="end" dominant-baseline="middle">{{ tick.label }}</text>
     {% endfor %}
-    {% for segment in card.line.segments %}<polyline class="board-line-path" points="{{ segment }}" />{% endfor %}
+    {% for segment in card.line.segments %}
+      {% if segment.area %}<polygon class="board-line-area" points="{{ segment.area }}" />{% endif %}
+      <polyline class="board-line-path" points="{{ segment.path }}" />
+    {% endfor %}
     {% for point in card.line.dots %}
-      <circle class="board-line-dot" cx="{{ point.x|unlocalize }}" cy="{{ point.y|unlocalize }}" r="4">
+      <g class="board-line-point">
         <title>{{ point.label }} · {{ point.value }}</title>
-      </circle>
+        <line class="board-line-cursor" x1="{{ point.x|unlocalize }}" x2="{{ point.x|unlocalize }}" y1="16" y2="184" />
+        <circle class="board-line-dot" cx="{{ point.x|unlocalize }}" cy="{{ point.y|unlocalize }}" r="3" />
+        <circle class="board-line-hit" cx="{{ point.x|unlocalize }}" cy="{{ point.y|unlocalize }}" r="9" />
+      </g>
     {% endfor %}
   </svg>
   <figcaption class="board-line-labels{% if card.points|length == 1 %} board-line-single{% endif %}">

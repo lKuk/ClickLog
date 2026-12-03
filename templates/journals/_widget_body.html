@@ -1,5 +1,5 @@
 {% load l10n %}
-<div{% if card.refresh_interval %} data-widget-refresh="{{ card.refresh_interval|unlocalize }}"
+<div class="board-card-result"{% if card.refresh_interval %} data-widget-refresh="{{ card.refresh_interval|unlocalize }}"
      data-widget-url="{% url 'journal_board_widget' journal.pk card.id %}{% if base_query %}?{{ base_query }}{% endif %}"{% endif %}>
   {% include 'journals/_widget_result.html' with card=card only %}
 </div>

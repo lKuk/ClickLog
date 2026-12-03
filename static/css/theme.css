@@ -1,0 +1,93 @@
+:root, :root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f2f5fa;
+  --surface: #fff;
+  --surface-muted: #f5f7fb;
+  --border: #d7dfea;
+  --border-strong: #a4b3c8;
+  --text: #192437;
+  --muted: #566780;
+  --primary: #2456bb;
+  --primary-hover: #19459f;
+  --primary-soft: #e8efff;
+  --primary-border: #b7caf5;
+  --on-primary: #fff;
+  --danger: #a62f43;
+  --danger-hover: #8d2537;
+  --danger-soft: #fcebf0;
+  --danger-border: #e4aeb9;
+  --on-danger: #fff;
+  --success: #226b52;
+  --success-soft: #e5f5ee;
+  --success-border: #a4d5c2;
+  --warning: #815006;
+  --warning-soft: #fff3da;
+  --warning-border: #e6ca8f;
+  --violet: #6243a2;
+  --violet-soft: #f0eafa;
+  --row-hover: #ebf0f8;
+  --row-selected: #e4edff;
+  --chart-series: #167556;
+  --radius: 6px;
+  --panel-radius: 9px;
+  --font: system-ui, "Segoe UI", sans-serif;
+  --shadow: 0 1px 3px rgb(22 37 61 / 8%);
+  --shadow-lg: 0 8px 24px rgb(22 37 61 / 17%);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121823;
+  --surface: #1b2230;
+  --surface-muted: #171e2b;
+  --border: #354156;
+  --border-strong: #596a84;
+  --text: #eaf0f9;
+  --muted: #acb9ce;
+  --primary: #9dbfff;
+  --primary-hover: #bdd4ff;
+  --primary-soft: #253754;
+  --primary-border: #405c8a;
+  --on-primary: #152341;
+  --danger: #ffabb7;
+  --danger-hover: #ffc4cb;
+  --danger-soft: #3a2633;
+  --danger-border: #79515f;
+  --on-danger: #36141d;
+  --success: #8be2bc;
+  --success-soft: #1e3836;
+  --success-border: #416c61;
+  --warning: #f8cc85;
+  --warning-soft: #382e26;
+  --warning-border: #786143;
+  --violet: #d0baff;
+  --violet-soft: #32294a;
+  --row-hover: #263248;
+  --row-selected: #2a3d60;
+  --chart-series: #78ddbe;
+  --shadow: 0 1px 3px rgb(0 0 0 / 22%);
+  --shadow-lg: 0 8px 24px rgb(0 0 0 / 42%);
+}
+
+.theme-picker:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  color: var(--muted);
+  font: 12px/1.35 var(--font);
+  text-transform: none;
+}
+
+.theme-picker select {
+  max-width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.theme-picker select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

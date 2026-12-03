@@ -1,4 +1,19 @@
 (() => {
+  const openMenus = () => document.querySelectorAll('.board-card-menu[open]');
+
+  document.addEventListener('click', (event) => {
+    for (const menu of openMenus()) {
+      if (!menu.contains(event.target)) menu.open = false;
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    for (const menu of openMenus()) {
+      if (menu.contains(document.activeElement)) menu.querySelector('summary').focus();
+      menu.open = false;
+    }
+  });
+
   for (const result of document.querySelectorAll('[data-widget-refresh]')) {
     const delay = Number(result.dataset.widgetRefresh) * 1000;
     const status = result.nextElementSibling;
