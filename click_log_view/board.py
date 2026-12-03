@@ -1,5 +1,6 @@
 """Настройки виджетов и агрегаты доски журнала."""
 import re
+from decimal import Decimal
 from math import isfinite
 
 from django import forms
@@ -290,10 +291,11 @@ def fetch_widget(journal, columns, state, config):
 
     if config['kind'] in SCALAR_WIDGETS:
         value = ch.query(f'SELECT {expr} {source}', builder.params).result_rows[0][0]
-        result = {'value': _number(value, number_type), 'warnings': builder.errors}
         if config['kind'] == 'gauge':
-            result['gauge'] = _gauge_layout(value, config['gauge_min'], config['gauge_max'])
-        return result
+            gauge = _gauge_layout(value, config['gauge_min'], config['gauge_max'])
+            display = format_number(Decimal(str(value)), FieldType.DECIMAL) if gauge.get('has_value') else '—'
+            return {'value': display, 'gauge': gauge, 'warnings': builder.errors}
+        return {'value': _number(value, number_type), 'warnings': builder.errors}
 
     dimension_name, _, bucket = config['dimension'].partition(':')
     dimension = colmap[dimension_name]
