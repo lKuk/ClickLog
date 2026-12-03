@@ -9,7 +9,10 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from . import ch
-from .board import DEFAULT_WIDGETS, MAX_WIDGETS, PERIODS, WidgetForm, describe_widget_filter, fetch_widget
+from .board import (
+    DEFAULT_WIDGETS, MAX_WIDGETS, PERIODS, WIDGET_PALETTES, WidgetForm,
+    describe_widget_filter, fetch_widget, gradient_stops,
+)
 from .models import JournalBoard
 from .permissions import get_journal, visible_journals
 from .pivot import AGGREGATES
@@ -46,14 +49,24 @@ def _widget_card(journal, columns, state, config):
         'color_start': data.get('color_start'),
         'color_end': data.get('color_end'),
     }
-    if card['color_end'] and card['kind'] in ('line', 'gauge'):
-        card['gradient_id'] = f'widget-gradient-{uuid4().hex}'
+    kind = data['kind']
+    use_palette = kind == 'pie' or data.get('color_mode') == 'palette'
+    palette = WIDGET_PALETTES[data.get('palette', '')][1] if use_palette else ()
     if data['widget_filter']:
         card['filter_text'] = describe_widget_filter(data['widget_filter'], colmap)
     try:
-        card.update(fetch_widget(journal, columns, state, data))
+        card.update(fetch_widget(journal, columns, state, data, palette))
     except ch.ClickHouseError as error:
         card['error'] = str(error)
+    if kind in ('line', 'gauge', 'metric'):
+        colors = (card['color_start'], card['color_end']) if card['color_end'] else palette[:8]
+        if colors:
+            card['color_start'] = colors[0]
+            if kind == 'metric':
+                card['metric_gradient'] = ', '.join(colors)
+            else:
+                card['gradient_id'] = f'widget-gradient-{uuid4().hex}'
+                card['gradient_stops'] = gradient_stops(colors, card.get('line'))
     return card
 
 

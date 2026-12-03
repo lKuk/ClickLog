@@ -15,8 +15,8 @@
   {% if card.kind == 'metric' %}
     <p class="board-metric{% if card.value == '—' %} muted{% endif %}">
       {% if card.color_start and card.value != '—' %}
-        <span class="board-metric-color{% if card.color_end %} board-metric-gradient{% endif %}"
-              style="--widget-color:{{ card.color_start }}{% if card.color_end %}; --widget-color-end:{{ card.color_end }}{% endif %}">{{ card.value }}</span>
+        <span class="board-metric-color{% if card.metric_gradient %} board-metric-gradient{% endif %}"
+              style="--widget-color:{{ card.color_start }}{% if card.metric_gradient %}; --widget-gradient-colors:{{ card.metric_gradient }}{% endif %}">{{ card.value }}</span>
       {% else %}
         {{ card.value }}
       {% endif %}
@@ -33,7 +33,7 @@
           <span class="board-bar-label" title="{{ point.label }}">{{ point.label }}</span>
           <span class="board-bar-track" style="--axis:{{ card.axis|unlocalize }}%" aria-hidden="true">
             <span class="board-bar-fill{% if point.negative %} negative{% endif %}"
-                  style="--start:{{ point.bar_start|unlocalize }}%; --length:{{ point.bar_size|unlocalize }}%{% if card.color_end %}; --gradient-progress:{{ point.gradient_progress|unlocalize }}%{% endif %}"></span>
+                  style="--start:{{ point.bar_start|unlocalize }}%; --length:{{ point.bar_size|unlocalize }}%{% if card.color_end %}; --gradient-progress:{{ point.gradient_progress|unlocalize }}%{% endif %}{% if point.color %}; --widget-fill:{{ point.color }}{% endif %}"></span>
           </span>
           <span class="board-bar-value num">{{ point.value }}</span>
         </li>

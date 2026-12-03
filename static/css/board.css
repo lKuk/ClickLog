@@ -120,7 +120,7 @@
 .board-metric.muted { color: var(--muted); }
 .board-metric-color { color: var(--widget-color); }
 .board-metric-gradient {
-  background: linear-gradient(to right, var(--widget-color), var(--widget-color-end));
+  background: linear-gradient(to right, var(--widget-gradient-colors));
   background-clip: text;
   color: transparent;
 }
@@ -324,9 +324,6 @@
   border-radius: 50%;
   background: var(--surface);
 }
-.board-pie-custom .board-pie,
-.board-pie-custom .board-pie::after,
-.board-pie-custom .board-pie-key { box-shadow: inset 0 0 0 1px var(--border-strong); }
 .board-pie-legend {
   flex: 1 1 160px;
   min-width: 0;
@@ -378,6 +375,8 @@
   gap: 2px 12px;
 }
 .board-form-fields input[type=color] { width: 64px; height: 34px; }
+.board-palette-swatches:not([hidden]) { display: flex; gap: 3px; margin: -4px 0 9px; }
+.board-palette-swatches span { width: 15px; height: 15px; border-radius: 3px; background: var(--swatch); }
 .board-widget-filter {
   min-width: 0;
   margin: 0 0 10px;

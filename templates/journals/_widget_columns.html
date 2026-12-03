@@ -19,7 +19,7 @@
           <div class="board-column-track" aria-hidden="true">
             {% if point.value != '—' %}
               <span class="board-column-bar{% if point.negative %} negative{% elif point.zero %} zero{% endif %}"
-                    style="--start:{{ point.bar_start|unlocalize }}%; --length:{{ point.bar_size|unlocalize }}%{% if card.color_end %}; --gradient-progress:{{ point.gradient_progress|unlocalize }}%{% endif %}"></span>
+                    style="--start:{{ point.bar_start|unlocalize }}%; --length:{{ point.bar_size|unlocalize }}%{% if card.color_end %}; --gradient-progress:{{ point.gradient_progress|unlocalize }}%{% endif %}{% if point.color %}; --widget-fill:{{ point.color }}{% endif %}"></span>
             {% endif %}
           </div>
           <span class="board-column-label">{{ point.label }}</span>

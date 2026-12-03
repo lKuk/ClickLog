@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}{{ journal.name }} · Доска{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=14">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=15">{% endblock %}
 {% block content %}
 <header class="page-head">
   <div>
@@ -37,7 +37,16 @@
         <div class="board-form-fields">
           {% for field in form %}
             {% if not field.is_hidden %}
-              <div data-widget-field="{{ field.name }}">{% include 'includes/field.html' with field=field %}</div>
+              <div data-widget-field="{{ field.name }}">
+                {% include 'includes/field.html' with field=field %}
+                {% if field.name == 'palette' %}
+                  {% for key, palette in form.palettes.items %}
+                    <div class="board-palette-swatches" data-palette-id="{{ key }}" aria-hidden="true"{% if field.value != key %} hidden{% endif %}>
+                      {% for color in palette.1|slice:":8" %}<span style="--swatch:{{ color }}"></span>{% endfor %}
+                    </div>
+                  {% endfor %}
+                {% endif %}
+              </div>
             {% endif %}
           {% endfor %}
         </div>
@@ -111,5 +120,5 @@
 {% endblock %}
 {% block scripts %}
   {% if form %}<script src="{% static 'js/filter-editor.js' %}"></script>{% endif %}
-  <script src="{% static 'js/board.js' %}?v=9"></script>
+  <script src="{% static 'js/board.js' %}?v=10"></script>
 {% endblock %}

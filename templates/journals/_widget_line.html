@@ -5,9 +5,9 @@
     {% if card.gradient_id %}
       <defs>
         <linearGradient id="{{ card.gradient_id }}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="16" y2="184">
-          {% if card.line.has_positive %}<stop offset="0%" stop-color="{{ card.color_end }}" />{% endif %}
-          <stop offset="{{ card.line.gradient_zero|unlocalize }}%" stop-color="{{ card.color_start }}" />
-          {% if card.line.has_negative %}<stop offset="100%" stop-color="{{ card.color_end }}" />{% endif %}
+          {% for offset, color in card.gradient_stops %}
+            <stop offset="{{ offset|unlocalize }}%" stop-color="{{ color }}" />
+          {% endfor %}
         </linearGradient>
       </defs>
     {% endif %}

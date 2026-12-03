@@ -58,6 +58,7 @@
   const preview = document.querySelector('.board-preview');
   const measure = form.elements.measure;
   const otherFields = measure.querySelector('optgroup');
+  const palettes = form.querySelectorAll('[data-palette-id]');
   const setFieldVisible = (name, visible) => {
     const row = form.querySelector(`[data-widget-field="${name}"]`);
     row.hidden = !visible && !row.querySelector('.has-error');
@@ -76,9 +77,14 @@
     setFieldVisible('gauge_min', kind === 'gauge');
     setFieldVisible('gauge_max', kind === 'gauge');
     const colorMode = form.elements.color_mode.value;
-    setFieldVisible('color_mode', kind !== 'table');
-    setFieldVisible('color_start', kind !== 'table' && Boolean(colorMode));
-    setFieldVisible('color_end', kind !== 'table' && colorMode === 'gradient');
+    const colorOptions = kind !== 'table' && kind !== 'pie';
+    setFieldVisible('color_mode', colorOptions);
+    setFieldVisible('color_start', colorOptions && ['solid', 'gradient'].includes(colorMode));
+    setFieldVisible('color_end', colorOptions && colorMode === 'gradient');
+    setFieldVisible('palette', kind === 'pie' || (colorOptions && colorMode === 'palette'));
+    for (const swatches of palettes) {
+      swatches.hidden = swatches.dataset.paletteId !== form.elements.palette.value;
+    }
   };
 
   form.addEventListener('change', updateFields);
