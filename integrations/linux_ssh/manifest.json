@@ -1,0 +1,36 @@
+{
+  "v": 1,
+  "id": "linux_ssh",
+  "name": "Linux по SSH",
+  "description": "Периодически собирает сведения о Linux, нагрузке, памяти и корневом разделе по SSH.",
+  "version": "1.2.0",
+  "mode": "poll",
+  "entrypoints": {
+    "windows-x86_64": "dist/1.2.0/linux_ssh.exe",
+    "linux-x86_64": "dist/1.2.0/linux_ssh"
+  },
+  "settings": [
+    {"key": "host", "label": "Адрес SSH-сервера", "type": "string", "required": true, "description": "DNS-имя, IPv4 или IPv6."},
+    {"key": "port", "label": "Порт SSH", "type": "integer", "required": true, "default": 22, "min": 1, "max": 65535},
+    {"key": "username", "label": "Логин SSH", "type": "string", "required": true},
+    {"key": "password", "label": "Пароль SSH", "type": "secret", "required": true},
+    {"key": "host_key", "label": "Публичный ключ SSH-сервера", "type": "string", "required": false, "description": "Вставьте ключ в формате OpenSSH или оставьте поле пустым для проверки по ~/.ssh/known_hosts диспетчера."},
+    {"key": "interval_seconds", "label": "Интервал опроса, с", "type": "integer", "required": true, "default": 60, "min": 1, "max": 2147483647}
+  ],
+  "fields": [
+    {"key": "hostname", "label": "Имя узла", "type": "string", "nullable": false},
+    {"key": "kernel_release", "label": "Версия ядра Linux", "type": "string", "nullable": false},
+    {"key": "architecture", "label": "Архитектура", "type": "string", "nullable": false},
+    {"key": "os_id", "label": "Идентификатор дистрибутива", "type": "string", "nullable": false},
+    {"key": "uptime_seconds", "label": "Время работы, с", "type": "number", "nullable": false},
+    {"key": "cpu_count", "label": "Логические процессоры", "type": "integer", "nullable": false},
+    {"key": "load_1m", "label": "Средняя нагрузка за 1 мин", "type": "number", "nullable": false},
+    {"key": "load_5m", "label": "Средняя нагрузка за 5 мин", "type": "number", "nullable": false},
+    {"key": "load_15m", "label": "Средняя нагрузка за 15 мин", "type": "number", "nullable": false},
+    {"key": "memory_total_bytes", "label": "Общий объём оперативной памяти, байт", "type": "integer", "nullable": false},
+    {"key": "memory_available_bytes", "label": "Доступная оперативная память, байт", "type": "integer", "nullable": false},
+    {"key": "root_total_bytes", "label": "Общий объём корневой файловой системы, байт", "type": "integer", "nullable": false},
+    {"key": "root_available_bytes", "label": "Доступное место в корневой файловой системе, байт", "type": "integer", "nullable": false}
+  ],
+  "dynamic": false
+}
