@@ -1,10 +1,11 @@
-<div class="board-pie-layout">
+<div class="board-pie-layout{% if card.color_start %} board-pie-custom{% endif %}">
   <div class="board-pie" role="img" aria-label="Круговая диаграмма · {{ card.title }}"
        style="--pie-gradient:{{ card.pie_gradient }}"></div>
   <ul class="board-pie-legend" aria-label="Группы и доли">
     {% for point in card.points %}
       <li>
-        <span class="board-pie-key" aria-hidden="true"{% if point.color %} style="--sector-color:{{ point.color }}"{% endif %}></span>
+        <span class="board-pie-key" aria-hidden="true"{% if point.color %}
+              style="--sector-fill:{% if card.color_end %}linear-gradient(to right, {{ card.color_start }}, {{ point.color }}){% else %}{{ point.color }}{% endif %}"{% endif %}></span>
         <span>{{ point.label }}</span>
         <span class="num">{{ point.value }}</span>
         <span class="num muted">{% if point.color %}{% if point.share < 0.1 %}&lt; 0,1{% else %}{{ point.share|floatformat:1 }}{% endif %}&nbsp;%{% elif point.value == '—' %}—{% else %}0&nbsp;%{% endif %}</span>

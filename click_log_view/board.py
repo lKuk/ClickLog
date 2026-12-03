@@ -465,8 +465,10 @@ def _pie_layout(points, fractions, finite, color_start=None, color_end=None):
         return {'chart_notice': 'Для круговой диаграммы нужно хотя бы одно положительное значение.'}
 
     sectors = [(point, value) for point, value in zip(points, fractions) if value]
-    use_gradient = color_start and color_end and color_end.lower() != color_start.lower()
     maximum = max(value for _, value in sectors)
+    if color_start and color_end:
+        start_rgb = bytes.fromhex(color_start[1:])
+        end_rgb = bytes.fromhex(color_end[1:])
     stops = []
     start = 0.0
     for index, (point, value) in enumerate(sectors):
@@ -474,21 +476,19 @@ def _pie_layout(points, fractions, finite, color_start=None, color_end=None):
         end = min(start + share, 100) if index + 1 < len(sectors) else 100
         if not color_start:
             color = f'hsl({(158 + index * 137.508) % 360:.1f} 58% {66 if index % 2 == 0 else 61}%)'
-        elif use_gradient:
-            weight = 100 * (value / maximum)
-            color = f'color-mix(in srgb, {color_start}, {color_end} {weight:.4f}%)'
-        elif index == 0:
-            color = color_start
-        else:
-            shade = 'white' if index % 2 else 'black'
-            weight = 20 + 55 * index / (len(sectors) - 1)
-            color = f'color-mix(in srgb, {color_start}, {shade} {weight:.4f}%)'
-        # Границы остаются видны, когда сектора с одинаковыми значениями получают один цвет.
-        if use_gradient and len(sectors) > 1:
-            boundary = end - min(0.2, (end - start) / 8)
-            stops.append(f'{color} {start:.8f}% {boundary:.8f}%, var(--surface) {boundary:.8f}% {end:.8f}%')
-        else:
             stops.append(f'{color} {start:.8f}% {end:.8f}%')
+        else:
+            color = color_start
+            if color_end:
+                ratio = value / maximum
+                channels = bytes(round(low + (high - low) * ratio) for low, high in zip(start_rgb, end_rgb))
+                color = f'#{channels.hex()}'
+            # Разделитель сохраняет границы между секторами с одинаковым цветом.
+            separator = min(0.4, (end - start) / 8) if len(sectors) > 1 else 0
+            fill_end = end - separator
+            stops.append(f'{color_start} {start:.8f}%, {color} {fill_end:.8f}%')
+            if separator:
+                stops.append(f'var(--border-strong) {fill_end:.8f}% {end:.8f}%')
         point.update(color=color, share=share)
         start = end
     return {'pie_gradient': ', '.join(stops)}
