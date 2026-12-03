@@ -14,8 +14,11 @@ from .schema import parse_value
 from .templatetags.journal_tags import format_number
 
 MAX_WIDGETS = 12
+SCALAR_WIDGETS = ('metric', 'gauge')
+GAUGE_FIELDS = ('gauge_min', 'gauge_max')
 WIDGET_TYPES = (
     ('metric', 'Показатель'),
+    ('gauge', 'Спидометр'),
     ('bars', 'Горизонтальная столбчатая диаграмма'),
     ('columns', 'Вертикальная столбчатая диаграмма'),
     ('line', 'Линейный график'),
@@ -152,6 +155,8 @@ class WidgetForm(forms.Form):
     period = forms.ChoiceField(label='Период создания записей', choices=PERIODS.items(), initial='all')
     limit = forms.TypedChoiceField(label='Максимум групп', choices=[(n, n) for n in (5, 10, 20, 30)],
                                    coerce=int, initial=10, required=False, empty_value=10)
+    gauge_min = forms.FloatField(label='Минимум шкалы', initial=0, required=False)
+    gauge_max = forms.FloatField(label='Максимум шкалы', initial=100, required=False)
     size = forms.ChoiceField(label='Ширина', choices=[('normal', 'Обычная'), ('wide', 'На всю доску')],
                              initial='normal')
     refresh_interval = forms.TypedChoiceField(
@@ -167,6 +172,9 @@ class WidgetForm(forms.Form):
             initial=_normalize_widget_config(initial, columns),
         )
         self.columns = columns
+        if self.is_bound and self.data.get('kind') != 'gauge':
+            for name in GAUGE_FIELDS:
+                self.fields[name].disabled = True
         self.numeric_fields = {c.name for c in columns if c.is_numeric}
         self.fields['measure'].choices = [
             ('', 'Выберите поле'),
@@ -223,10 +231,19 @@ class WidgetForm(forms.Form):
                 data['measure'] = data['measure'] or '_id'
             elif data['measure'] not in self.numeric_fields:
                 self.add_error('measure', 'Выберите числовое поле.')
-        if data.get('kind') == 'metric':
+        if data.get('kind') in SCALAR_WIDGETS:
             data['dimension'] = ''
         elif 'dimension' in data and not data['dimension']:
             self.add_error('dimension', 'Выберите поле для группировки.')
+        if data.get('kind') != 'gauge':
+            for name in GAUGE_FIELDS:
+                data.pop(name, None)
+        elif all(name in data for name in GAUGE_FIELDS):
+            for name in GAUGE_FIELDS:
+                if data[name] is None:
+                    data[name] = self.fields[name].initial
+            if data['gauge_min'] >= data['gauge_max']:
+                self.add_error('gauge_max', 'Максимум шкалы должен быть больше минимума.')
         return data
 
 
@@ -271,9 +288,12 @@ def fetch_widget(journal, columns, state, config):
     if aggregate == 'avg' and number_type == FieldType.INT:
         number_type = FieldType.FLOAT
 
-    if config['kind'] == 'metric':
+    if config['kind'] in SCALAR_WIDGETS:
         value = ch.query(f'SELECT {expr} {source}', builder.params).result_rows[0][0]
-        return {'value': _number(value, number_type), 'warnings': builder.errors}
+        result = {'value': _number(value, number_type), 'warnings': builder.errors}
+        if config['kind'] == 'gauge':
+            result['gauge'] = _gauge_layout(value, config['gauge_min'], config['gauge_max'])
+        return result
 
     dimension_name, _, bucket = config['dimension'].partition(':')
     dimension = colmap[dimension_name]
@@ -325,6 +345,28 @@ def fetch_widget(journal, columns, state, config):
     else:
         result.update(_bar_layout(points, fractions, scale))
     return result
+
+
+def _gauge_layout(value, low, high):
+    gauge = {'minimum': format_number(float(low), FieldType.FLOAT),
+             'maximum': format_number(float(high), FieldType.FLOAT)}
+    if value is None or not isfinite(value):
+        return gauge
+
+    reading = float(value)
+    bounded = max(low, min(high, reading))
+    span = high - low
+    if isfinite(span):
+        fraction = (bounded - low) / span
+    else:
+        fraction = (bounded / 2 - low / 2) / (high / 2 - low / 2)
+    gauge.update(
+        has_value=True,
+        outside=reading < low or reading > high,
+        progress=round(100 * fraction, 2),
+        angle=round(180 * fraction - 90, 2),
+    )
+    return gauge
 
 
 def _bar_layout(points, fractions, scale):

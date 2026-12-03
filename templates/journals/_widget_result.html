@@ -14,6 +14,8 @@
   {% endif %}
   {% if card.kind == 'metric' %}
     <p class="board-metric{% if card.value == '—' %} muted{% endif %}">{{ card.value }}</p>
+  {% elif card.kind == 'gauge' %}
+    {% include 'journals/_widget_gauge.html' with card=card only %}
   {% elif not card.points %}
     <p class="board-no-data muted">Нет записей за выбранный период с текущими фильтрами.</p>
   {% elif card.kind == 'bars' %}

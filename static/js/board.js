@@ -64,7 +64,8 @@
     form.elements[name].disabled = row.hidden;
   };
   const updateFields = () => {
-    const grouped = form.elements.kind.value !== 'metric';
+    const kind = form.elements.kind.value;
+    const grouped = kind !== 'metric' && kind !== 'gauge';
     const count = form.elements.aggregate.value === 'count';
     otherFields.hidden = otherFields.disabled = !count;
     if (!count && measure.selectedOptions[0]?.parentElement === otherFields) {
@@ -72,6 +73,8 @@
     }
     setFieldVisible('dimension', grouped);
     setFieldVisible('limit', grouped);
+    setFieldVisible('gauge_min', kind === 'gauge');
+    setFieldVisible('gauge_max', kind === 'gauge');
   };
 
   form.addEventListener('change', updateFields);

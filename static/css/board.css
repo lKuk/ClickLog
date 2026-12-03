@@ -118,6 +118,36 @@
   overflow-wrap: anywhere;
 }
 .board-metric.muted { color: var(--muted); }
+.board-gauge {
+  --gauge-fill: var(--chart-series);
+  width: min(100%, 248px);
+  margin: auto;
+  text-align: center;
+}
+.board-gauge-outside { --gauge-fill: var(--warning); }
+.board-gauge svg { display: block; width: 100%; }
+.board-gauge-track, .board-gauge-progress {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+.board-gauge-track { stroke: var(--border); }
+.board-gauge-progress { stroke: var(--gauge-fill); }
+.board-gauge-ticks { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; }
+.board-gauge-needle { fill: var(--text); }
+.board-gauge-reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.board-gauge-reading span { color: var(--muted); font-size: 12px; }
+.board-gauge-reading strong { color: var(--gauge-fill); font-size: clamp(20px, 4vw, 32px); line-height: 1.1; }
+.board-gauge-reading strong.muted { color: var(--muted); }
+.board-gauge-note { margin: 5px 0 0; font-size: 12px; }
+.board-gauge-outside .board-gauge-note { color: var(--warning); }
 .board-bars { padding: 0; margin: 0; list-style: none; display: grid; }
 .board-bars li {
   display: grid;
