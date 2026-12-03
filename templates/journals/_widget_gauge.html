@@ -1,10 +1,15 @@
 {% load l10n %}
-<figure class="board-gauge{% if card.gauge.outside %} board-gauge-outside{% endif %}" aria-label="Спидометр · {{ card.title }}">
+<figure class="board-gauge{% if card.gauge.outside %} board-gauge-outside{% endif %}" aria-label="Спидометр · {{ card.title }}"{% if card.color_start and not card.gauge.outside %}
+        style="--gauge-fill:{{ card.color_start }}"{% endif %}>
   <svg viewBox="0 0 216 110" aria-hidden="true">
+    {% if card.gradient_id %}
+      {% include 'journals/_widget_gradient.html' with card=card start=18 end=198 only %}
+    {% endif %}
     <path class="board-gauge-track" d="M18 98a90 90 0 0 1 180 0" />
     {% if card.gauge.progress %}
       <path class="board-gauge-progress" d="M18 98a90 90 0 0 1 180 0" pathLength="100"
-            stroke-dasharray="{{ card.gauge.progress|unlocalize }} 100" />
+            stroke-dasharray="{{ card.gauge.progress|unlocalize }} 100"{% if card.color_start %}
+            style="--widget-paint:{% if card.gradient_id %}url(#{{ card.gradient_id }}){% else %}{{ card.color_start }}{% endif %}"{% endif %} />
     {% endif %}
     <path class="board-gauge-ticks" d="M30 98h6m17-55 4 4m51-27v6m55 17-4 4m27 51h-6" />
     {% if card.gauge.has_value %}

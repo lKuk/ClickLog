@@ -13,19 +13,27 @@
     </div>
   {% endif %}
   {% if card.kind == 'metric' %}
-    <p class="board-metric{% if card.value == '—' %} muted{% endif %}">{{ card.value }}</p>
+    <p class="board-metric{% if card.value == '—' %} muted{% endif %}">
+      {% if card.color_start and card.value != '—' %}
+        <span class="board-metric-color{% if card.color_end %} board-metric-gradient{% endif %}"
+              style="--widget-color:{{ card.color_start }}{% if card.color_end %}; --widget-color-end:{{ card.color_end }}{% endif %}">{{ card.value }}</span>
+      {% else %}
+        {{ card.value }}
+      {% endif %}
+    </p>
   {% elif card.kind == 'gauge' %}
     {% include 'journals/_widget_gauge.html' with card=card only %}
   {% elif not card.points %}
     <p class="board-no-data muted">Нет записей за выбранный период с текущими фильтрами.</p>
   {% elif card.kind == 'bars' %}
-    <ul class="board-bars" aria-label="{{ card.dimension }}">
+    <ul class="board-bars{% if card.color_end %} board-scale-gradient{% endif %}" aria-label="{{ card.dimension }}"{% if card.color_start %}
+        style="--widget-fill:{{ card.color_start }}{% if card.color_end %}; --widget-gradient-end:{{ card.color_end }}{% endif %}"{% endif %}>
       {% for point in card.points %}
         <li>
           <span class="board-bar-label" title="{{ point.label }}">{{ point.label }}</span>
           <span class="board-bar-track" style="--axis:{{ card.axis|unlocalize }}%" aria-hidden="true">
             <span class="board-bar-fill{% if point.negative %} negative{% endif %}"
-                  style="--start:{{ point.bar_start|unlocalize }}%; --length:{{ point.bar_size|unlocalize }}%"></span>
+                  style="--start:{{ point.bar_start|unlocalize }}%; --length:{{ point.bar_size|unlocalize }}%{% if card.color_end %}; --gradient-progress:{{ point.gradient_progress|unlocalize }}%{% endif %}"></span>
           </span>
           <span class="board-bar-value num">{{ point.value }}</span>
         </li>

@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}{{ journal.name }} · Доска{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=11">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=13">{% endblock %}
 {% block content %}
 <header class="page-head">
   <div>
@@ -111,5 +111,5 @@
 {% endblock %}
 {% block scripts %}
   {% if form %}<script src="{% static 'js/filter-editor.js' %}"></script>{% endif %}
-  <script src="{% static 'js/board.js' %}?v=8"></script>
+  <script src="{% static 'js/board.js' %}?v=9"></script>
 {% endblock %}

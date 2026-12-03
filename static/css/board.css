@@ -118,6 +118,12 @@
   overflow-wrap: anywhere;
 }
 .board-metric.muted { color: var(--muted); }
+.board-metric-color { color: var(--widget-color); }
+.board-metric-gradient {
+  background: linear-gradient(to right, var(--widget-color), var(--widget-color-end));
+  background-clip: text;
+  color: transparent;
+}
 .board-gauge {
   --gauge-fill: var(--chart-series);
   width: min(100%, 248px);
@@ -132,7 +138,7 @@
   stroke-linecap: round;
 }
 .board-gauge-track { stroke: var(--border); }
-.board-gauge-progress { stroke: var(--gauge-fill); }
+.board-gauge-progress { stroke: var(--widget-paint, var(--gauge-fill)); }
 .board-gauge-ticks { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; }
 .board-gauge-needle { fill: var(--text); }
 .board-gauge-reading {
@@ -174,13 +180,17 @@
   background: var(--border-strong);
 }
 .board-bar-fill {
+  --gradient-direction: to right;
   position: absolute;
   inset: 0 auto 0 var(--start);
   width: var(--length);
   border-radius: inherit;
-  background: var(--chart-series);
+  background: var(--widget-fill, var(--chart-series));
 }
-.board-bar-fill.negative { background: var(--danger); }
+.board-bar-fill.negative {
+  --gradient-direction: to left;
+  background: var(--widget-fill, var(--danger));
+}
 .board-columns {
   --plot-height: clamp(140px, 24vw, 180px);
   display: grid;
@@ -225,6 +235,7 @@
 .board-column { min-width: 0; text-align: center; }
 .board-column-track { position: relative; height: var(--plot-height); }
 .board-column-bar {
+  --gradient-direction: to top;
   position: absolute;
   inset: auto 0 var(--start);
   width: min(64%, 44px);
@@ -232,15 +243,23 @@
   min-height: 1px;
   margin-inline: auto;
   border-radius: 3px 3px 0 0;
-  background: var(--chart-series);
+  background: var(--widget-fill, var(--chart-series));
 }
-.board-column-bar.negative { border-radius: 0 0 3px 3px; background: var(--danger); }
+.board-column-bar.negative {
+  --gradient-direction: to bottom;
+  border-radius: 0 0 3px 3px;
+  background: var(--widget-fill, var(--danger));
+}
 .board-column-bar.zero {
   bottom: min(var(--start), calc(100% - 2px));
   height: 2px;
   border-radius: 0;
 }
 .board-column:hover .board-column-bar { opacity: .8; }
+.board-scale-gradient :is(.board-bar-fill, .board-column-bar) {
+  background: linear-gradient(var(--gradient-direction) in srgb, var(--widget-fill),
+    color-mix(in srgb, var(--widget-fill), var(--widget-gradient-end) var(--gradient-progress)));
+}
 .board-column-label {
   display: block;
   overflow: hidden;
@@ -252,15 +271,15 @@
 .board-line svg { display: block; width: 100%; overflow: visible; }
 .board-line-grid { fill: none; stroke: var(--border); vector-effect: non-scaling-stroke; }
 .board-line-tick { fill: var(--muted); font-size: 16px; }
-.board-line-area { fill: var(--chart-series); fill-opacity: .15; }
+.board-line-area { fill: var(--widget-paint, var(--chart-series)); fill-opacity: .15; }
 .board-line-path {
   fill: none;
-  stroke: var(--chart-series);
+  stroke: var(--widget-paint, var(--chart-series));
   stroke-width: 2;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-.board-line-dot { fill: var(--chart-series); }
+.board-line-dot { fill: var(--widget-paint, var(--chart-series)); }
 .board-line-hit { fill: transparent; }
 .board-line-cursor {
   visibility: hidden;
@@ -355,6 +374,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
   gap: 2px 12px;
 }
+.board-form-fields input[type=color] { width: 64px; height: 34px; }
 .board-widget-filter {
   min-width: 0;
   margin: 0 0 10px;

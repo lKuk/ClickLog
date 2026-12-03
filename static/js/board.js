@@ -75,6 +75,10 @@
     setFieldVisible('limit', grouped);
     setFieldVisible('gauge_min', kind === 'gauge');
     setFieldVisible('gauge_max', kind === 'gauge');
+    const colorMode = form.elements.color_mode.value;
+    setFieldVisible('color_mode', kind !== 'table');
+    setFieldVisible('color_start', kind !== 'table' && Boolean(colorMode));
+    setFieldVisible('color_end', kind !== 'table' && colorMode === 'gradient');
   };
 
   form.addEventListener('change', updateFields);

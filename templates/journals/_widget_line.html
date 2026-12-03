@@ -1,6 +1,16 @@
 {% load l10n %}
 <figure class="board-line">
-  <svg viewBox="0 0 600 200" role="img" aria-label="Линейный график · {{ card.title }}">
+  <svg viewBox="0 0 600 200" role="img" aria-label="Линейный график · {{ card.title }}"{% if card.color_start %}
+       style="--widget-paint:{% if card.gradient_id %}url(#{{ card.gradient_id }}){% else %}{{ card.color_start }}{% endif %}"{% endif %}>
+    {% if card.gradient_id %}
+      <defs>
+        <linearGradient id="{{ card.gradient_id }}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="16" y2="184">
+          {% if card.line.has_positive %}<stop offset="0%" stop-color="{{ card.color_end }}" />{% endif %}
+          <stop offset="{{ card.line.gradient_zero|unlocalize }}%" stop-color="{{ card.color_start }}" />
+          {% if card.line.has_negative %}<stop offset="100%" stop-color="{{ card.color_end }}" />{% endif %}
+        </linearGradient>
+      </defs>
+    {% endif %}
     <path class="board-line-grid" d="M82 16v168 M207 16v168 M332 16v168 M457 16v168 M582 16v168" />
     {% for tick in card.line.ticks %}
       <line class="board-line-grid" x1="82" x2="582" y1="{{ tick.y|unlocalize }}" y2="{{ tick.y|unlocalize }}" />

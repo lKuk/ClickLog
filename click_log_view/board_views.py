@@ -43,7 +43,11 @@ def _widget_card(journal, columns, state, config):
         'calculation': calculation,
         'period': PERIODS[data['period']],
         'refresh_interval': data['refresh_interval'],
+        'color_start': data.get('color_start'),
+        'color_end': data.get('color_end'),
     }
+    if card['color_end'] and card['kind'] in ('line', 'gauge'):
+        card['gradient_id'] = f'widget-gradient-{uuid4().hex}'
     if data['widget_filter']:
         card['filter_text'] = describe_widget_filter(data['widget_filter'], colmap)
     try:

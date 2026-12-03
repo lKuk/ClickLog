@@ -1,5 +1,6 @@
 {% load l10n %}
-<figure class="board-columns">
+<figure class="board-columns{% if card.color_end %} board-scale-gradient{% endif %}"{% if card.color_start %}
+        style="--widget-fill:{{ card.color_start }}{% if card.color_end %}; --widget-gradient-end:{{ card.color_end }}{% endif %}"{% endif %}>
   <div class="board-columns-scale" aria-hidden="true">
     {% for tick in card.bar_ticks %}
       <span style="--tick:{{ tick.position|unlocalize }}%">{{ tick.label }}</span>
@@ -18,7 +19,7 @@
           <div class="board-column-track" aria-hidden="true">
             {% if point.value != '—' %}
               <span class="board-column-bar{% if point.negative %} negative{% elif point.zero %} zero{% endif %}"
-                    style="--start:{{ point.bar_start|unlocalize }}%; --length:{{ point.bar_size|unlocalize }}%"></span>
+                    style="--start:{{ point.bar_start|unlocalize }}%; --length:{{ point.bar_size|unlocalize }}%{% if card.color_end %}; --gradient-progress:{{ point.gradient_progress|unlocalize }}%{% endif %}"></span>
             {% endif %}
           </div>
           <span class="board-column-label">{{ point.label }}</span>

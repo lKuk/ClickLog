@@ -158,6 +158,20 @@ class WidgetForm(forms.Form):
                                    coerce=int, initial=10, required=False, empty_value=10)
     gauge_min = forms.FloatField(label='Минимум шкалы', initial=0, required=False)
     gauge_max = forms.FloatField(label='Максимум шкалы', initial=100, required=False)
+    color_mode = forms.ChoiceField(
+        label='Цвет виджета', required=False,
+        choices=[('', 'По умолчанию'), ('solid', 'Сплошной цвет'), ('gradient', 'Градиент')],
+    )
+    color_start = forms.RegexField(
+        label='Основной цвет', regex=r'\A#[0-9a-fA-F]{6}\Z', required=False,
+        initial='#167556', widget=forms.TextInput(attrs={'type': 'color'}),
+        error_messages={'invalid': 'Укажите цвет в формате #RRGGBB.'},
+    )
+    color_end = forms.RegexField(
+        label='Конечный цвет градиента', regex=r'\A#[0-9a-fA-F]{6}\Z', required=False,
+        initial='#78ddbe', widget=forms.TextInput(attrs={'type': 'color'}),
+        error_messages={'invalid': 'Укажите цвет в формате #RRGGBB.'},
+    )
     size = forms.ChoiceField(label='Ширина', choices=[('normal', 'Обычная'), ('wide', 'На всю доску')],
                              initial='normal')
     refresh_interval = forms.TypedChoiceField(
@@ -245,6 +259,17 @@ class WidgetForm(forms.Form):
                     data[name] = self.fields[name].initial
             if data['gauge_min'] >= data['gauge_max']:
                 self.add_error('gauge_max', 'Максимум шкалы должен быть больше минимума.')
+        mode = data.get('color_mode')
+        if data.get('kind') == 'table' or not mode:
+            data.pop('color_mode', None)
+            colors = ()
+        else:
+            colors = ('color_start', 'color_end') if mode == 'gradient' else ('color_start',)
+        for name in ('color_start', 'color_end'):
+            if name not in colors:
+                data.pop(name, None)
+            elif name in data and not data[name]:
+                self.add_error(name, 'Выберите цвет.')
         return data
 
 
@@ -341,7 +366,7 @@ def fetch_widget(journal, columns, state, config):
     if config['kind'] == 'line':
         result.update(_line_layout(points, fractions, scale))
     elif config['kind'] == 'pie':
-        result.update(_pie_layout(points, fractions, finite))
+        result.update(_pie_layout(points, fractions, finite, config.get('color_start'), config.get('color_end')))
     elif config['kind'] == 'columns' and not finite:
         result['chart_notice'] = 'Нет числовых значений для построения диаграммы.'
     else:
@@ -377,9 +402,11 @@ def _bar_layout(points, fractions, scale):
     low = min([0, *fractions])
     span = high - low
     for point, numeric in zip(points, fractions):
+        bound = low if numeric < 0 else high
         point.update({
             'bar_size': round(100 * abs(numeric / span), 2) if span else 0,
             'bar_start': round(100 * ((min(numeric, 0) - low) / span), 2) if span else 0,
+            'gradient_progress': round(100 * (numeric / bound), 4) if bound else 0,
             'negative': numeric < 0,
             'zero': numeric == 0,
         })
@@ -425,10 +452,12 @@ def _line_layout(points, fractions, scale):
     ticks = [{'y': y(value), 'label': f'{value * scale:.3g}'.replace('.', ',')}
              for value in sorted({low, 0, high}, reverse=True)]
     return {'line': {'segments': segments, 'dots': dots, 'ticks': ticks,
+                     'gradient_zero': round(100 * (high / span), 4) if span else 50,
+                     'has_positive': high > 0, 'has_negative': low < 0,
                      'first': points[0]['label'], 'last': points[-1]['label']}}
 
 
-def _pie_layout(points, fractions, finite):
+def _pie_layout(points, fractions, finite, color_start=None, color_end=None):
     if any(value < 0 for value in finite):
         return {'chart_notice': 'Круговая диаграмма доступна для неотрицательных значений.'}
     total = sum(value or 0 for value in fractions)
@@ -436,13 +465,30 @@ def _pie_layout(points, fractions, finite):
         return {'chart_notice': 'Для круговой диаграммы нужно хотя бы одно положительное значение.'}
 
     sectors = [(point, value) for point, value in zip(points, fractions) if value]
+    use_gradient = color_start and color_end and color_end.lower() != color_start.lower()
+    maximum = max(value for _, value in sectors)
     stops = []
     start = 0.0
     for index, (point, value) in enumerate(sectors):
         share = value / total * 100
         end = min(start + share, 100) if index + 1 < len(sectors) else 100
-        color = f'hsl({(158 + index * 137.508) % 360:.1f} 58% {66 if index % 2 == 0 else 61}%)'
-        stops.append(f'{color} {start:.8f}% {end:.8f}%')
+        if not color_start:
+            color = f'hsl({(158 + index * 137.508) % 360:.1f} 58% {66 if index % 2 == 0 else 61}%)'
+        elif use_gradient:
+            weight = 100 * (value / maximum)
+            color = f'color-mix(in srgb, {color_start}, {color_end} {weight:.4f}%)'
+        elif index == 0:
+            color = color_start
+        else:
+            shade = 'white' if index % 2 else 'black'
+            weight = 20 + 55 * index / (len(sectors) - 1)
+            color = f'color-mix(in srgb, {color_start}, {shade} {weight:.4f}%)'
+        # Границы остаются видны, когда сектора с одинаковыми значениями получают один цвет.
+        if use_gradient and len(sectors) > 1:
+            boundary = end - min(0.2, (end - start) / 8)
+            stops.append(f'{color} {start:.8f}% {boundary:.8f}%, var(--surface) {boundary:.8f}% {end:.8f}%')
+        else:
+            stops.append(f'{color} {start:.8f}% {end:.8f}%')
         point.update(color=color, share=share)
         start = end
     return {'pie_gradient': ', '.join(stops)}
