@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <div class="page-head"><h1>{{ title }}</h1></div>
@@ -9,17 +10,17 @@
   <form method="post">{% csrf_token %}
     {% if confirm_word %}
       <div class="form-row">
-        <label for="confirm">Для подтверждения введите <code>{{ confirm_word }}</code></label>
+        <label for="confirm">{% translate 'Для подтверждения введите' %} <code>{{ confirm_word }}</code></label>
         <input id="confirm" name="confirm" autocomplete="off" required autofocus>
       </div>
     {% endif %}
     <div class="actions">
-      <button class="btn btn-danger">Удалить</button>
-      <a class="btn" href="{% url cancel_url cancel_pk %}">Отмена</a>
+      <button class="btn btn-danger">{% translate 'Удалить' %}</button>
+      <a class="btn" href="{% url cancel_url cancel_pk %}">{% translate 'Отмена' %}</a>
     </div>
   </form>
   {% else %}
-    <div class="actions"><a class="btn" href="{% url cancel_url cancel_pk %}">Назад</a></div>
+    <div class="actions"><a class="btn" href="{% url cancel_url cancel_pk %}">{% translate 'Назад' %}</a></div>
   {% endif %}
 </div>
 {% endblock %}

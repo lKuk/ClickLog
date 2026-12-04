@@ -4,6 +4,7 @@ from decimal import Decimal
 from math import isfinite
 
 from django import forms
+from django.utils.translation import gettext, gettext_lazy, gettext_noop
 from django.conf import settings
 from django.utils.formats import date_format
 
@@ -20,113 +21,113 @@ SCALAR_WIDGETS = ('metric', 'gauge')
 GAUGE_FIELDS = ('gauge_min', 'gauge_max')
 COLOR_FIELDS = ('color_mode', 'color_start', 'color_end')
 WIDGET_PALETTES = {
-    '': ('Автоматическая', tuple(
+    '': (gettext_lazy('Автоматическая'), tuple(
         f'hsl({(158 + i * 137.508) % 360:.1f} 58% {66 if i % 2 == 0 else 61}%)'
         for i in range(max(GROUP_LIMITS))
     )),
-    'contrast': ('Контрастная', (
+    'contrast': (gettext_lazy('Контрастная'), (
         '#4378cf', '#dc8544', '#4a9e80', '#b66cab', '#d2ab37', '#d26a7d', '#5aabc0', '#8e81ce',
     )),
-    'cool': ('Холодная', (
+    'cool': (gettext_lazy('Холодная'), (
         '#2c68b6', '#53b5a8', '#7770bd', '#48a4d0', '#496a91', '#86be83', '#aa87c7', '#67bfd7',
     )),
-    'warm': ('Тёплая', (
+    'warm': (gettext_lazy('Тёплая'), (
         '#bf5958', '#e6a33a', '#975f93', '#df7950', '#a97d46', '#ed998d', '#bc694c', '#d7b85b',
     )),
-    'vivid': ('Яркая', (
+    'vivid': (gettext_lazy('Яркая'), (
         '#3366dd', '#f08223', '#23a56b', '#a347ca', '#e74663', '#13a6bb', '#e1b624', '#7264e8',
     )),
-    'pastel': ('Пастельная', (
+    'pastel': (gettext_lazy('Пастельная'), (
         '#9db9ee', '#ffc49e', '#a8d7bb', '#ceb1e7', '#efaabb', '#9edadd', '#f1da86', '#b9b0ee',
     )),
-    'earth': ('Земляные тона', (
+    'earth': (gettext_lazy('Земляные тона'), (
         '#567450', '#bb6b49', '#bc9a52', '#7b5750', '#829984', '#c5947d', '#8d8349', '#a6726d',
     )),
-    'ocean': ('Океан', (
+    'ocean': (gettext_lazy('Океан'), (
         '#234b83', '#255eaa', '#2475bf', '#1d8cc4', '#16a1bf', '#32b5bc', '#67c8c3', '#a0dcd2',
     )),
-    'forest': ('Лес', (
+    'forest': (gettext_lazy('Лес'), (
         '#215447', '#2c6951', '#397e51', '#4b934f', '#65a34e', '#84b24f', '#a4bf5d', '#c6cc77',
     )),
-    'sunset': ('Закат', (
+    'sunset': (gettext_lazy('Закат'), (
         '#5a3b87', '#814392', '#ac4a8f', '#cd5780', '#e46a6a', '#f08355', '#f6a449', '#f7c867',
     )),
-    'lavender': ('Лаванда', (
+    'lavender': (gettext_lazy('Лаванда'), (
         '#493578', '#60458f', '#7556a5', '#8969b8', '#9d7dc9', '#b090d7', '#c1a6e3', '#d4bef0',
     )),
-    'coral': ('Коралловая', (
+    'coral': (gettext_lazy('Коралловая'), (
         '#9c3d56', '#b34a5c', '#ca5764', '#dc686d', '#e97c7b', '#f1918a', '#f7a799', '#fcc0ac',
     )),
-    'slate': ('Графитовая', (
+    'slate': (gettext_lazy('Графитовая'), (
         '#323e4c', '#42505e', '#536170', '#657280', '#778492', '#8996a3', '#9eabb7', '#b7c2ce',
     )),
-    'blue_orange': ('Сине-оранжевая', (
+    'blue_orange': (gettext_lazy('Сине-оранжевая'), (
         '#21588c', '#2c72a4', '#438dbb', '#63add0', '#edbd78', '#e49b4f', '#ce7737', '#ad5429',
     )),
 }
 WIDGET_TYPES = (
-    ('metric', 'Показатель'),
-    ('gauge', 'Спидометр'),
-    ('bars', 'Горизонтальная столбчатая диаграмма'),
-    ('columns', 'Вертикальная столбчатая диаграмма'),
-    ('line', 'Линейный график'),
-    ('pie', 'Круговая диаграмма'),
-    ('table', 'Таблица'),
+    ('metric', gettext_lazy('Показатель')),
+    ('gauge', gettext_lazy('Спидометр')),
+    ('bars', gettext_lazy('Горизонтальная столбчатая диаграмма')),
+    ('columns', gettext_lazy('Вертикальная столбчатая диаграмма')),
+    ('line', gettext_lazy('Линейный график')),
+    ('pie', gettext_lazy('Круговая диаграмма')),
+    ('table', gettext_lazy('Таблица')),
 )
 PERIODS = {
-    'all': 'За всё время',
-    '10s': 'Последние 10 секунд',
-    '30s': 'Последние 30 секунд',
-    '1m': 'Последнюю минуту',
-    '5m': 'Последние 5 минут',
-    '10m': 'Последние 10 минут',
-    '15m': 'Последние 15 минут',
-    '30m': 'Последние 30 минут',
-    '1h': 'Последний час',
-    '3h': 'Последние 3 часа',
-    '6h': 'Последние 6 часов',
-    '12h': 'Последние 12 часов',
-    '24h': 'Последние 24 часа',
-    '2d': 'Последние 2 дня',
-    '3d': 'Последние 3 дня',
-    '5d': 'Последние 5 дней',
-    '7d': 'Последние 7 дней',
-    '30d': 'Последние 30 дней',
-    '90d': 'Последние 90 дней',
+    'all': gettext_lazy('За всё время'),
+    '10s': gettext_lazy('Последние 10 секунд'),
+    '30s': gettext_lazy('Последние 30 секунд'),
+    '1m': gettext_lazy('Последнюю минуту'),
+    '5m': gettext_lazy('Последние 5 минут'),
+    '10m': gettext_lazy('Последние 10 минут'),
+    '15m': gettext_lazy('Последние 15 минут'),
+    '30m': gettext_lazy('Последние 30 минут'),
+    '1h': gettext_lazy('Последний час'),
+    '3h': gettext_lazy('Последние 3 часа'),
+    '6h': gettext_lazy('Последние 6 часов'),
+    '12h': gettext_lazy('Последние 12 часов'),
+    '24h': gettext_lazy('Последние 24 часа'),
+    '2d': gettext_lazy('Последние 2 дня'),
+    '3d': gettext_lazy('Последние 3 дня'),
+    '5d': gettext_lazy('Последние 5 дней'),
+    '7d': gettext_lazy('Последние 7 дней'),
+    '30d': gettext_lazy('Последние 30 дней'),
+    '90d': gettext_lazy('Последние 90 дней'),
 }
 TIME_GROUPINGS = {
-    'week': ('По неделям', '1 WEEK', 'd.m.Y'),
-    '': ('По дням', None, 'd.m.Y'),
-    'hour': ('По часам', '1 HOUR', 'd.m.Y H:i'),
-    'half_hour': ('По полчаса', '30 MINUTE', 'd.m.Y H:i'),
-    'minute': ('По минутам', '1 MINUTE', 'd.m.Y H:i'),
-    'half_minute': ('По 30 секунд', '30 SECOND', 'd.m.Y H:i:s'),
-    'second': ('По секундам', '1 SECOND', 'd.m.Y H:i:s'),
+    'week': (gettext_lazy('По неделям'), '1 WEEK', 'd.m.Y'),
+    '': (gettext_lazy('По дням'), None, 'd.m.Y'),
+    'hour': (gettext_lazy('По часам'), '1 HOUR', 'd.m.Y H:i'),
+    'half_hour': (gettext_lazy('По полчаса'), '30 MINUTE', 'd.m.Y H:i'),
+    'minute': (gettext_lazy('По минутам'), '1 MINUTE', 'd.m.Y H:i'),
+    'half_minute': (gettext_lazy('По 30 секунд'), '30 SECOND', 'd.m.Y H:i:s'),
+    'second': (gettext_lazy('По секундам'), '1 SECOND', 'd.m.Y H:i:s'),
 }
 REFRESH_INTERVALS = (
-    (0, 'Выключено'),
-    (1, '1 секунда'),
-    (3, '3 секунды'),
-    (5, '5 секунд'),
-    (10, '10 секунд'),
-    (15, '15 секунд'),
-    (30, '30 секунд'),
-    (60, '1 минута'),
-    (180, '3 минуты'),
-    (300, '5 минут'),
-    (600, '10 минут'),
-    (1800, '30 минут'),
-    (3600, '1 час'),
-    (10800, '3 часа'),
-    (21600, '6 часов'),
-    (43200, '12 часов'),
-    (86400, 'Раз в сутки'),
+    (0, gettext_lazy('Выключено')),
+    (1, gettext_lazy('1 секунда')),
+    (3, gettext_lazy('3 секунды')),
+    (5, gettext_lazy('5 секунд')),
+    (10, gettext_lazy('10 секунд')),
+    (15, gettext_lazy('15 секунд')),
+    (30, gettext_lazy('30 секунд')),
+    (60, gettext_lazy('1 минута')),
+    (180, gettext_lazy('3 минуты')),
+    (300, gettext_lazy('5 минут')),
+    (600, gettext_lazy('10 минут')),
+    (1800, gettext_lazy('30 минут')),
+    (3600, gettext_lazy('1 час')),
+    (10800, gettext_lazy('3 часа')),
+    (21600, gettext_lazy('6 часов')),
+    (43200, gettext_lazy('12 часов')),
+    (86400, gettext_lazy('Раз в сутки')),
 )
 
 DEFAULT_WIDGETS = [
-    {'id': 'total', 'title': 'Всего записей', 'kind': 'metric', 'aggregate': 'count',
+    {'id': 'total', 'title': gettext_noop('Всего записей'), 'kind': 'metric', 'aggregate': 'count',
      'measure': '', 'dimension': '', 'period': 'all', 'limit': 10, 'size': 'normal'},
-    {'id': 'activity', 'title': 'Записи по дням', 'kind': 'bars', 'aggregate': 'count',
+    {'id': 'activity', 'title': gettext_noop('Записи по дням'), 'kind': 'bars', 'aggregate': 'count',
      'measure': '', 'dimension': '_created_at', 'period': '7d', 'limit': 10, 'size': 'normal'},
 ]
 
@@ -161,12 +162,12 @@ def _normalize_widget_config(config, columns):
 
 def _filter_leaves(node, depth=0):
     if not isinstance(node, dict) or depth > MAX_DEPTH:
-        raise forms.ValidationError('Некорректная структура фильтра.')
+        raise forms.ValidationError(gettext('Некорректная структура фильтра.'))
     if 'items' in node:
         items = node['items']
         if (not isinstance(items, list) or len(items) > MAX_CONDITIONS
                 or node.get('logic') not in ('and', 'or') or not isinstance(node.get('not', False), bool)):
-            raise forms.ValidationError('Некорректная группа условий.')
+            raise forms.ValidationError(gettext('Некорректная группа условий.'))
         for item in items:
             yield from _filter_leaves(item, depth + 1)
     else:
@@ -176,10 +177,10 @@ def _filter_leaves(node, depth=0):
 def describe_widget_filter(node, columns):
     if 'items' in node:
         parts = [describe_widget_filter(item, columns) for item in node['items'] if item.get('items') != []]
-        logic = ' ИЛИ ' if node['logic'] == 'or' else ' И '
+        logic = gettext(' ИЛИ ') if node['logic'] == 'or' else gettext(' И ')
         text = logic.join(parts)
         if node.get('not'):
-            return f'НЕ ({text})'
+            return gettext('НЕ (%(text)s)') % {'text': text}
         return f'({text})' if len(parts) > 1 else text
     label = columns[node['col']].label
     op = node['op']
@@ -189,53 +190,55 @@ def describe_widget_filter(node, columns):
     if isinstance(value, list):
         value = ', '.join(value)
     if op == 'between':
-        return f'{label} от {value or "—"} до {node.get("value2") or "—"}'
+        return gettext('%(label)s от %(lower)s до %(upper)s') % {
+            'label': label, 'lower': value or '—', 'upper': node.get('value2') or '—',
+        }
     return f'{label} {OPERATORS[op]} «{value}»'
 
 
 class WidgetForm(forms.Form):
     palettes = WIDGET_PALETTES
 
-    title = forms.CharField(label='Название', max_length=100)
-    kind = forms.ChoiceField(label='Тип виджета', choices=WIDGET_TYPES, initial='metric')
-    aggregate = forms.ChoiceField(label='Расчёт', choices=[(k, v[0]) for k, v in AGGREGATES.items()],
+    title = forms.CharField(label=gettext_lazy('Название'), max_length=100)
+    kind = forms.ChoiceField(label=gettext_lazy('Тип виджета'), choices=WIDGET_TYPES, initial='metric')
+    aggregate = forms.ChoiceField(label=gettext_lazy('Расчёт'), choices=[(k, v[0]) for k, v in AGGREGATES.items()],
                                   initial='count')
-    measure = forms.ChoiceField(label='Поле для расчёта', initial='_id', required=False)
-    dimension = forms.ChoiceField(label='Группировка по полю', required=False)
-    period = forms.ChoiceField(label='Период создания записей', choices=PERIODS.items(), initial='all')
-    limit = forms.TypedChoiceField(label='Максимум групп', choices=[(n, n) for n in GROUP_LIMITS],
+    measure = forms.ChoiceField(label=gettext_lazy('Поле для расчёта'), initial='_id', required=False)
+    dimension = forms.ChoiceField(label=gettext_lazy('Группировка по полю'), required=False)
+    period = forms.ChoiceField(label=gettext_lazy('Период создания записей'), choices=PERIODS.items(), initial='all')
+    limit = forms.TypedChoiceField(label=gettext_lazy('Максимум групп'), choices=[(n, n) for n in GROUP_LIMITS],
                                    coerce=int, initial=10, required=False, empty_value=10)
-    gauge_min = forms.FloatField(label='Минимум шкалы', initial=0, required=False)
-    gauge_max = forms.FloatField(label='Максимум шкалы', initial=100, required=False)
+    gauge_min = forms.FloatField(label=gettext_lazy('Минимум шкалы'), initial=0, required=False)
+    gauge_max = forms.FloatField(label=gettext_lazy('Максимум шкалы'), initial=100, required=False)
     color_mode = forms.ChoiceField(
-        label='Цвет виджета', required=False,
-        choices=[('', 'По умолчанию'), ('solid', 'Сплошной цвет'), ('gradient', 'Градиент'),
-                 ('palette', 'Палитра')],
+        label=gettext_lazy('Цвет виджета'), required=False,
+        choices=[('', gettext_lazy('По умолчанию')), ('solid', gettext_lazy('Сплошной цвет')), ('gradient', gettext_lazy('Градиент')),
+                 ('palette', gettext_lazy('Палитра'))],
     )
     color_start = forms.RegexField(
-        label='Основной цвет', regex=r'\A#[0-9a-fA-F]{6}\Z', required=False,
+        label=gettext_lazy('Основной цвет'), regex=r'\A#[0-9a-fA-F]{6}\Z', required=False,
         initial='#167556', widget=forms.TextInput(attrs={'type': 'color'}),
-        error_messages={'invalid': 'Укажите цвет в формате #RRGGBB.'},
+        error_messages={'invalid': gettext_lazy('Укажите цвет в формате #RRGGBB.')},
     )
     color_end = forms.RegexField(
-        label='Конечный цвет градиента', regex=r'\A#[0-9a-fA-F]{6}\Z', required=False,
+        label=gettext_lazy('Конечный цвет градиента'), regex=r'\A#[0-9a-fA-F]{6}\Z', required=False,
         initial='#78ddbe', widget=forms.TextInput(attrs={'type': 'color'}),
-        error_messages={'invalid': 'Укажите цвет в формате #RRGGBB.'},
+        error_messages={'invalid': gettext_lazy('Укажите цвет в формате #RRGGBB.')},
     )
     palette = forms.ChoiceField(
-        label='Палитра', initial='', required=False, choices=[(key, name) for key, (name, _) in WIDGET_PALETTES.items()],
+        label=gettext_lazy('Палитра'), initial='', required=False, choices=[(key, name) for key, (name, _) in WIDGET_PALETTES.items()],
     )
     size = forms.ChoiceField(
-        label='Ширина', initial='normal',
-        choices=[('normal', 'Обычная'), ('third', '⅓ доски'), ('half', '½ доски'),
-                 ('two-thirds', '⅔ доски'), ('three-quarters', '¾ доски'), ('wide', 'На всю доску')],
+        label=gettext_lazy('Ширина'), initial='normal',
+        choices=[('normal', gettext_lazy('Обычная')), ('third', gettext_lazy('⅓ доски')), ('half', gettext_lazy('½ доски')),
+                 ('two-thirds', gettext_lazy('⅔ доски')), ('three-quarters', gettext_lazy('¾ доски')), ('wide', gettext_lazy('На всю доску'))],
     )
     refresh_interval = forms.TypedChoiceField(
-        label='Частота обновления данных', choices=REFRESH_INTERVALS, coerce=int,
+        label=gettext_lazy('Частота обновления данных'), choices=REFRESH_INTERVALS, coerce=int,
         initial=0, required=False, empty_value=0,
-        help_text='Данные обновляются автоматически, пока открыта доска.',
+        help_text=gettext_lazy('Данные обновляются автоматически, пока открыта доска.'),
     )
-    widget_filter = forms.JSONField(label='Фильтр виджета', widget=forms.HiddenInput, required=False)
+    widget_filter = forms.JSONField(label=gettext_lazy('Фильтр виджета'), widget=forms.HiddenInput, required=False)
 
     def __init__(self, columns, data=None, *, initial=None, allow_legacy_grouping=False):
         super().__init__(
@@ -256,13 +259,13 @@ class WidgetForm(forms.Form):
             )
         self.numeric_fields = {c.name for c in columns if c.is_numeric}
         self.fields['measure'].choices = [
-            ('', 'Выберите поле'),
+            ('', gettext('Выберите поле')),
             *((c.name, c.label) for c in columns if c.is_numeric),
-            ('Другие поля', [(c.name, c.label) for c in columns if not c.is_numeric]),
+            (gettext('Другие поля'), [(c.name, c.label) for c in columns if not c.is_numeric]),
         ]
         if self.initial.get('aggregate') == 'count' and not self.initial.get('measure'):
             self.initial = {**self.initial, 'measure': '_id'}
-        dimensions = [('', 'Выберите поле')]
+        dimensions = [('', gettext('Выберите поле'))]
         for column in columns:
             if column.name == '_updated_at' and not allow_legacy_grouping:
                 continue
@@ -285,19 +288,22 @@ class WidgetForm(forms.Form):
         builder = QueryBuilder(self.columns)
         for index, condition in enumerate(_filter_leaves(tree), start=1):
             if index > MAX_CONDITIONS:
-                raise forms.ValidationError(f'В фильтре может быть до {MAX_CONDITIONS} условий.')
+                raise forms.ValidationError(
+                    gettext('В фильтре может быть до %(MAX_CONDITIONS)s условий.')
+                    % {'MAX_CONDITIONS': MAX_CONDITIONS}
+                )
             column, op = condition.get('col'), condition.get('op')
             if not isinstance(column, str) or column not in builder.colmap:
-                raise forms.ValidationError('Выберите существующее поле для каждого условия.')
+                raise forms.ValidationError(gettext('Выберите существующее поле для каждого условия.'))
             if not isinstance(op, str) or op not in OPERATORS:
-                raise forms.ValidationError('Выберите оператор для каждого условия.')
+                raise forms.ValidationError(gettext('Выберите оператор для каждого условия.'))
             value, end = condition.get('value'), condition.get('value2')
             if op in LIST_OPS and isinstance(value, list):
                 valid_value = all(isinstance(item, str) for item in value)
             else:
                 valid_value = value is None or isinstance(value, str)
             if not valid_value or (end is not None and not isinstance(end, str)):
-                raise forms.ValidationError('Некорректное значение в условии фильтра.')
+                raise forms.ValidationError(gettext('Некорректное значение в условии фильтра.'))
         sql = builder.tree(tree)
         if builder.errors:
             raise forms.ValidationError(builder.errors)
@@ -309,11 +315,11 @@ class WidgetForm(forms.Form):
             if data['aggregate'] == 'count':
                 data['measure'] = data['measure'] or '_id'
             elif data['measure'] not in self.numeric_fields:
-                self.add_error('measure', 'Выберите числовое поле.')
+                self.add_error('measure', gettext('Выберите числовое поле.'))
         if data.get('kind') in SCALAR_WIDGETS:
             data['dimension'] = ''
         elif 'dimension' in data and not data['dimension']:
-            self.add_error('dimension', 'Выберите поле для группировки.')
+            self.add_error('dimension', gettext('Выберите поле для группировки.'))
         if data.get('kind') != 'gauge':
             for name in GAUGE_FIELDS:
                 data.pop(name, None)
@@ -322,7 +328,7 @@ class WidgetForm(forms.Form):
                 if data[name] is None:
                     data[name] = self.fields[name].initial
             if data['gauge_min'] >= data['gauge_max']:
-                self.add_error('gauge_max', 'Максимум шкалы должен быть больше минимума.')
+                self.add_error('gauge_max', gettext('Максимум шкалы должен быть больше минимума.'))
         mode = data.get('color_mode')
         if not mode:
             data.pop('color_mode', None)
@@ -333,19 +339,19 @@ class WidgetForm(forms.Form):
             if name not in colors:
                 data.pop(name, None)
             elif name in data and not data[name]:
-                self.add_error(name, 'Выберите цвет.')
+                self.add_error(name, gettext('Выберите цвет.'))
         return data
 
 
 def _group_label(value, column, temporal_format):
     if value is None:
-        return 'Нет значения'
+        return gettext('Нет значения')
     if value == '':
-        return 'Пустая строка'
+        return gettext('Пустая строка')
     if column.is_temporal:
         return date_format(value, temporal_format)
     if column.type == FieldType.BOOL:
-        return 'Да' if value else 'Нет'
+        return gettext('Да') if value else gettext('Нет')
     if column.is_numeric:
         return format_number(value, column.type)
     return str(value)
@@ -432,7 +438,7 @@ def fetch_widget(journal, columns, state, config, palette=()):
     elif config['kind'] == 'pie':
         result.update(_pie_layout(points, fractions, finite, palette))
     elif config['kind'] == 'columns' and not finite:
-        result['chart_notice'] = 'Нет числовых значений для построения диаграммы.'
+        result['chart_notice'] = gettext('Нет числовых значений для построения диаграммы.')
     else:
         result.update(_bar_layout(points, fractions, scale))
         if palette:
@@ -489,7 +495,7 @@ def _bar_layout(points, fractions, scale):
 def _line_layout(points, fractions, scale):
     finite = [value for value in fractions if value is not None]
     if not finite:
-        return {'chart_notice': 'Нет числовых значений для построения графика.'}
+        return {'chart_notice': gettext('Нет числовых значений для построения графика.')}
     low, high = min(0, *finite), max(0, *finite)
     span = high - low
     left, right, top, bottom = 82, 582, 16, 184
@@ -526,10 +532,10 @@ def _line_layout(points, fractions, scale):
 
 def _pie_layout(points, fractions, finite, palette=()):
     if any(value < 0 for value in finite):
-        return {'chart_notice': 'Круговая диаграмма доступна для неотрицательных значений.'}
+        return {'chart_notice': gettext('Круговая диаграмма доступна для неотрицательных значений.')}
     total = sum(value or 0 for value in fractions)
     if not total:
-        return {'chart_notice': 'Для круговой диаграммы нужно хотя бы одно положительное значение.'}
+        return {'chart_notice': gettext('Для круговой диаграммы нужно хотя бы одно положительное значение.')}
 
     sectors = [(point, value) for point, value in zip(points, fractions) if value]
     colors = palette or WIDGET_PALETTES[''][1]

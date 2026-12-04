@@ -3,6 +3,7 @@ from itertools import groupby
 from math import isnan
 
 from django import forms
+from django.utils.translation import gettext, gettext_lazy
 from django.conf import settings
 
 from . import ch
@@ -10,11 +11,11 @@ from .models import FieldType
 from .query import QueryBuilder
 
 AGGREGATES = {
-    'count': ('Количество', 'count({field})'),
-    'sum': ('Сумма', 'sumOrNull({field})'),
-    'avg': ('Среднее', 'avgOrNull({field})'),
-    'min': ('Минимум', 'minOrNull({field})'),
-    'max': ('Максимум', 'maxOrNull({field})'),
+    'count': (gettext_lazy('Количество'), 'count({field})'),
+    'sum': (gettext_lazy('Сумма'), 'sumOrNull({field})'),
+    'avg': (gettext_lazy('Среднее'), 'avgOrNull({field})'),
+    'min': (gettext_lazy('Минимум'), 'minOrNull({field})'),
+    'max': (gettext_lazy('Максимум'), 'maxOrNull({field})'),
 }
 MAX_ROWS = 100
 MAX_COLUMNS = 30
@@ -40,20 +41,20 @@ class PivotLimitError(ValueError):
 
 
 class PivotForm(forms.Form):
-    row = forms.MultipleChoiceField(label='Строки', required=False)
-    column = forms.MultipleChoiceField(label='Столбцы', required=False)
-    aggregate = forms.ChoiceField(label='Расчёт', choices=[(k, v[0]) for k, v in AGGREGATES.items()])
-    measure = forms.ChoiceField(label='Числовое поле', required=False)
+    row = forms.MultipleChoiceField(label=gettext_lazy('Строки'), required=False)
+    column = forms.MultipleChoiceField(label=gettext_lazy('Столбцы'), required=False)
+    aggregate = forms.ChoiceField(label=gettext_lazy('Расчёт'), choices=[(k, v[0]) for k, v in AGGREGATES.items()])
+    measure = forms.ChoiceField(label=gettext_lazy('Числовое поле'), required=False)
 
     def __init__(self, data, columns):
         super().__init__(data)
         dimensions = [
-            (c.name, f'{c.label} (по дням)' if c.type == FieldType.DATETIME else c.label)
+            (c.name, gettext('%(label)s (по дням)') % {'label': c.label} if c.type == FieldType.DATETIME else c.label)
             for c in columns if c.type not in (FieldType.TEXT, FieldType.UUID)
         ]
-        self.fields['row'].choices = [('', 'Без группировки'), *dimensions]
+        self.fields['row'].choices = [('', gettext('Без группировки')), *dimensions]
         self.fields['column'].choices = self.fields['row'].choices
-        self.fields['measure'].choices = [('', 'Выберите для числового расчёта'),
+        self.fields['measure'].choices = [('', gettext('Выберите для числового расчёта')),
                                           *((c.name, c.label) for c in columns if c.is_numeric)]
 
     def clean(self):
@@ -64,13 +65,13 @@ class PivotForm(forms.Form):
             names = [name for name in data[axis] if name]
             data[axis] = names
             if len(names) > MAX_LEVELS:
-                self.add_error(axis, f'Выберите не более {MAX_LEVELS} полей.')
+                self.add_error(axis, gettext('Выберите не более %(MAX_LEVELS)s полей.') % {'MAX_LEVELS': MAX_LEVELS})
             elif len(names) != len(set(names)):
-                self.add_error(axis, 'Каждое поле можно выбрать только один раз.')
+                self.add_error(axis, gettext('Каждое поле можно выбрать только один раз.'))
         if set(data.get('row', ())) & set(data.get('column', ())):
-            self.add_error('column', 'Выберите разные поля для строк и столбцов.')
+            self.add_error('column', gettext('Выберите разные поля для строк и столбцов.'))
         if data.get('aggregate') in ('sum', 'avg', 'min', 'max') and not data.get('measure'):
-            self.add_error('measure', 'Выберите числовое поле.')
+            self.add_error('measure', gettext('Выберите числовое поле.'))
         return data
 
 
@@ -134,8 +135,10 @@ def fetch_pivot(journal, columns, state, *, row, column, aggregate, measure):
         values[row_key, column_key] = result_row[-1]
     if len(result.result_rows) > limit or len(rows) > MAX_ROWS + 1 or len(headers) > MAX_COLUMNS + 1:
         raise PivotLimitError(
-            f'В сводной таблице слишком много групп. Уточните фильтр или выберите другие поля '
-            f'(до {MAX_ROWS} строк и {MAX_COLUMNS} столбцов).'
+            gettext(
+                'В сводной таблице слишком много групп. Уточните фильтр или выберите другие поля (до '
+                '%(MAX_ROWS)s строк и %(MAX_COLUMNS)s столбцов).'
+            ) % {'MAX_ROWS': MAX_ROWS, 'MAX_COLUMNS': MAX_COLUMNS}
         )
 
     row_keys, header_keys = sort_axis(rows), sort_axis(headers)
@@ -146,7 +149,7 @@ def fetch_pivot(journal, columns, state, *, row, column, aggregate, measure):
     missing = 0 if aggregate == 'count' else None
     return {
         'column_bands': list(axis_headers(header_keys, len(column))),
-        'row_labels': [dimensions[name].label for name in row] or ['Группа'],
+        'row_labels': [dimensions[name].label for name in row] or [gettext('Группа')],
         'rows': [{'headers': cells, 'subtotal': len(key) < max(1, row_depth),
                   'values': [(values.get((key, header), missing), len(header) < max(1, len(column)))
                              for header in header_keys]}

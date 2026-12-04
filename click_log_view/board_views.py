@@ -1,6 +1,7 @@
 from uuid import uuid4
 
 from django.contrib import messages
+from django.utils.translation import gettext
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
@@ -32,23 +33,31 @@ def _board_widgets(board):
     return list(board.widgets if board else DEFAULT_WIDGETS)
 
 
+def _widget_title(config):
+    title = config['title']
+    if any((config.get('id'), title) == (widget['id'], widget['title']) for widget in DEFAULT_WIDGETS):
+        return gettext(title)
+    return title
+
+
 def _widget_card(journal, columns, state, config):
     form = WidgetForm(columns, config, allow_legacy_grouping=True)
+    card = {**config, 'title': _widget_title(config)}
     if not form.is_valid():
-        return {**config, 'error': 'Поля журнала изменились. Откройте настройки виджета и выберите поля заново.'}
+        card['error'] = gettext('Поля журнала изменились. Откройте настройки виджета и выберите поля заново.')
+        return card
     data = form.cleaned_data
     colmap = {column.name: column for column in columns}
     calculation = AGGREGATES[data['aggregate']][0]
     if data['measure']:
         calculation += f' · {colmap[data["measure"]].label}'
-    card = {
-        **config,
+    card.update({
         'calculation': calculation,
         'period': PERIODS[data['period']],
         'refresh_interval': data['refresh_interval'],
         'color_start': data.get('color_start'),
         'color_end': data.get('color_end'),
-    }
+    })
     kind = data['kind']
     use_palette = kind == 'pie' or data.get('color_mode') == 'palette'
     palette = WIDGET_PALETTES[data.get('palette', '')][1] if use_palette else ()
@@ -75,7 +84,7 @@ def _move_dashboard_widget(request, layouts, layout, order, revision):
     key = request.POST.get('widget')
     if action not in ('up', 'down') or not key:
         return HttpResponseBadRequest()
-    conflict = 'Порядок виджетов уже изменился. Повторите действие.'
+    conflict = gettext('Порядок виджетов уже изменился. Повторите действие.')
     if request.POST.get('revision') != str(revision):
         messages.error(request, conflict)
         return redirect('dashboard')
@@ -164,7 +173,7 @@ def journal_board(request, pk):
 
     if request.method == 'POST':
         if request.POST.get('revision') != str(revision):
-            messages.error(request, 'Доска уже изменилась. Откройте настройки виджета и повторите действие.')
+            messages.error(request, gettext('Доска уже изменилась. Откройте настройки виджета и повторите действие.'))
             return redirect(board_url)
         action = request.POST.get('action')
         widget_id = request.POST.get('widget')
@@ -176,11 +185,13 @@ def journal_board(request, pk):
                 if action == 'preview':
                     preview = _widget_card(journal, columns, state, form.cleaned_data)
                 elif index is not None:
+                    if form.cleaned_data['title'] == _widget_title(selected):
+                        form.cleaned_data['title'] = selected['title']
                     widgets[index] = {'id': widget_id, 'pinned': selected.get('pinned', False), **form.cleaned_data}
                 elif len(widgets) < MAX_WIDGETS:
                     widgets.append({'id': uuid4().hex, **form.cleaned_data})
                 else:
-                    form.add_error(None, f'На доске может быть до {MAX_WIDGETS} виджетов.')
+                    form.add_error(None, gettext('На доске может быть до %(MAX_WIDGETS)s виджетов.') % {'MAX_WIDGETS': MAX_WIDGETS})
             save = action == 'save' and not form.errors
         elif action in ('pin', 'unpin') and index is not None:
             widgets[index] = {**widgets[index], 'pinned': action == 'pin'}
@@ -205,11 +216,11 @@ def journal_board(request, pk):
             else:
                 saved = boards.filter(revision=revision).update(widgets=widgets, revision=revision + 1)
             if not saved:
-                messages.error(request, 'Доска уже изменилась. Откройте настройки виджета и повторите действие.')
+                messages.error(request, gettext('Доска уже изменилась. Откройте настройки виджета и повторите действие.'))
             return redirect(board_url)
     elif 'widget' in request.GET:
         selected = widgets[_widget_index(widgets, request.GET['widget'])]
-        form = WidgetForm(columns, initial=selected)
+        form = WidgetForm(columns, initial={**selected, 'title': _widget_title(selected)})
     elif 'new' in request.GET and len(widgets) < MAX_WIDGETS:
         form = WidgetForm(columns)
 

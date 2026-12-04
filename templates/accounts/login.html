@@ -1,17 +1,19 @@
 {% extends 'base.html' %}
-{% block title %}Вход{% endblock %}
+{% load i18n %}
+{% block title %}{% translate 'Вход' %}{% endblock %}
 {% block anon %}
 <div class="login-wrap">
   <form method="post" class="card login-card">{% csrf_token %}
     <div class="brand login-brand">
       <span class="brand-mark" aria-hidden="true">▦</span> ClickLog
       {% include 'includes/theme_picker.html' %}
+      {% include 'includes/language_picker.html' %}
     </div>
-    {% if form.errors %}<div class="msg msg-error">Неверный логин или пароль, либо учётная запись заблокирована.</div>{% endif %}
-    <div class="form-row"><label for="id_username">Логин</label>{{ form.username }}</div>
-    <div class="form-row"><label for="id_password">Пароль</label>{{ form.password }}</div>
+    {% if form.errors %}<div class="msg msg-error">{% translate 'Неверный логин или пароль, либо учётная запись заблокирована.' %}</div>{% endif %}
+    <div class="form-row"><label for="id_username">{% translate 'Логин' %}</label>{{ form.username }}</div>
+    <div class="form-row"><label for="id_password">{% translate 'Пароль' %}</label>{{ form.password }}</div>
     <input type="hidden" name="next" value="{{ next }}">
-    <button class="btn btn-primary btn-block">Войти</button>
+    <button class="btn btn-primary btn-block">{% translate 'Войти' %}</button>
   </form>
 </div>
 {% endblock %}

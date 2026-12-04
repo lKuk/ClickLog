@@ -1,34 +1,35 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% load journal_tags %}
-{% block title %}Импорт · {{ journal.name }}{% endblock %}
+{% block title %}{% blocktranslate with name=journal.name %}Импорт · {{ name }}{% endblocktranslate %}{% endblock %}
 {% block content %}
 <div class="page-head"><div>
   <a class="back" href="{% url 'journal_data' journal.pk %}">← {{ journal.name }}</a>
-  <h1>Импорт из CSV</h1>
+  <h1>{% translate 'Импорт из CSV' %}</h1>
 </div></div>
 <div class="cols-2">
   <form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
     {% if errors %}
-      <div class="msg msg-error"><b>Данные не загружены.</b> Исправьте ошибки и повторите — файл загружается только целиком.
+      <div class="msg msg-error"><b>{% translate 'Данные не загружены.' %}</b> {% translate 'Исправьте ошибки и повторите — файл загружается только целиком.' %}
         <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
     {% endif %}
     {% for field in form %}{% include 'includes/field.html' %}{% endfor %}
-    <div class="actions"><button class="btn btn-primary">Загрузить</button>
-      <a class="btn btn-ghost" href="{% url 'journal_data' journal.pk %}">Отмена</a></div>
+    <div class="actions"><button class="btn btn-primary">{% translate 'Загрузить' %}</button>
+      <a class="btn btn-ghost" href="{% url 'journal_data' journal.pk %}">{% translate 'Отмена' %}</a></div>
   </form>
   <div class="card">
-    <h2>Формат файла</h2>
-    <p>Первая строка — заголовки. Столбцы сопоставляются по <b>имени</b> или <b>заголовку</b> (без учёта регистра), лишние столбцы пропускаются. Файл, выгруженный из журнала, можно загрузить обратно.</p>
+    <h2>{% translate 'Формат файла' %}</h2>
+    <p>{% translate 'Первая строка — заголовки. Столбцы сопоставляются по' %} <b>{% translate 'имени' %}</b> {% translate 'или' %} <b>{% translate 'заголовку' %}</b> {% translate '(без учёта регистра), лишние столбцы пропускаются. Файл, выгруженный из журнала, можно загрузить обратно.' %}</p>
     <table class="grid compact">
-      <thead><tr><th>Заголовок</th><th>Имя</th><th>Тип</th></tr></thead>
+      <thead><tr><th>{% translate 'Заголовок' %}</th><th>{% translate 'Имя' %}</th><th>{% translate 'Тип' %}</th></tr></thead>
       <tbody>
       {% for c in importable %}
         <tr><td>{{ c.label }}{% if c.name in required %} <span class="req">*</span>{% endif %}</td><td><code>{{ c.name }}</code></td>
-            <td>{% if c.system %}служебное, {% endif %}{{ c.type|type_label|lower }}{% if c.choices %}: {{ c.choices|join:', ' }}{% endif %}</td></tr>
+            <td>{% if c.system %}{% translate 'служебное,' %} {% endif %}{{ c.type|type_label|lower }}{% if c.choices %}: {{ c.choices|join:', ' }}{% endif %}</td></tr>
       {% endfor %}
       </tbody>
     </table>
-    <p class="help">Даты: ДД.ММ.ГГГГ или ГГГГ-ММ-ДД, время — ЧЧ:ММ[:СС]. Логические: да/нет, 1/0, true/false. Дробная часть — через точку или запятую. Если нет столбца «Создано», подставляется текущее время.</p>
+    <p class="help">{% translate 'Даты: ДД.ММ.ГГГГ или ГГГГ-ММ-ДД, время — ЧЧ:ММ[:СС]. Логические: да/нет, 1/0, true/false. Дробная часть — через точку или запятую. Если нет столбца «Создано», подставляется текущее время.' %}</p>
   </div>
 </div>
 {% endblock %}

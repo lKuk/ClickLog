@@ -1,0 +1,2815 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ClickLog\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: click_log_bind/forms.py
+msgid " · ожидает подтверждения"
+msgstr " · awaiting confirmation"
+
+#: click_log_view/board.py
+msgid " И "
+msgstr " AND "
+
+#: click_log_view/board.py
+msgid " ИЛИ "
+msgstr " OR "
+
+#: click_log_view/views.py
+#, python-format
+msgid " Пропущены столбцы: %(value)s."
+msgstr " Skipped columns: %(value)s."
+
+#: click_log_view/ch.py
+#, python-format
+msgid "%(count)s знач. нельзя без потерь преобразовать в тип «%(type)s», например: %(examples)s"
+msgstr "%(count)s values cannot be converted to “%(type)s” without data loss, for example: %(examples)s"
+
+#: click_log_view/pivot.py
+#, python-format
+msgid "%(label)s (по дням)"
+msgstr "%(label)s (by day)"
+
+#: click_log_bind/forms.py
+#, python-format
+msgid "%(label)s · недоступно"
+msgstr "%(label)s · unavailable"
+
+#: templates/journals/pivot.html
+#, python-format
+msgid "%(label)s · уровень %(counter)s"
+msgstr "%(label)s · level %(counter)s"
+
+#: click_log_view/board.py
+#, python-format
+msgid "%(label)s от %(lower)s до %(upper)s"
+msgstr "%(label)s from %(lower)s to %(upper)s"
+
+#: click_log_view/forms.py
+#, python-format
+msgid "%(label)s — по возрастанию"
+msgstr "%(label)s · ascending"
+
+#: click_log_view/forms.py
+#, python-format
+msgid "%(label)s — по убыванию"
+msgstr "%(label)s · descending"
+
+#: templates/journals/manage/list.html
+#, python-format
+msgid "%(n_access)s польз."
+msgstr "%(n_access)s with access"
+
+#: templates/journals/board.html
+#, python-format
+msgid "%(name)s · Доска"
+msgstr "%(name)s · Dashboard"
+
+#: templates/integrations/detail.html
+#, python-format
+msgid "%(name)s · Интеграции"
+msgstr "%(name)s · Integrations"
+
+#: templates/journals/pivot.html
+#, python-format
+msgid "%(name)s · Статистика"
+msgstr "%(name)s · Statistics"
+
+#: templates/journals/_views_forms.html
+#, python-format
+msgid "%(view_help)s Представление с тем же названием будет перезаписано."
+msgstr "%(view_help)s Any view with the same name will be overwritten."
+
+#: templates/journals/manage/fields.html
+msgid "(UUID записи),"
+msgstr "(record UUID),"
+
+#: templates/journals/manage/fields.html
+msgid "(автор),"
+msgstr "(author),"
+
+#: templates/journals/import.html
+msgid "(без учёта регистра), лишние столбцы пропускаются. Файл, выгруженный из журнала, можно загрузить обратно."
+msgstr "(case-insensitive). Extra columns are skipped. You can import a CSV exported from the journal."
+
+#: templates/journals/manage/fields.html
+msgid "(изменено). По ним тоже можно искать, фильтровать и сортировать."
+msgstr "(updated). You can also search, filter, and sort these columns."
+
+#: templates/journals/manage/fields.html
+msgid "(создано),"
+msgstr "(created),"
+
+#: templates/journals/board.html
+msgid "+ Добавить виджет"
+msgstr "+ Add widget"
+
+#: templates/journals/pivot.html
+msgid "+ Добавить поле"
+msgstr "+ Add field"
+
+#: templates/journals/manage/fields.html
+msgid "+ Добавить столбец"
+msgstr "+ Add column"
+
+#: templates/journals/data.html
+msgid "+ Запись"
+msgstr "+ Record"
+
+#: templates/journals/home.html templates/journals/manage/list.html
+msgid "+ Новый журнал"
+msgstr "+ New journal"
+
+#: templates/accounts/user_list.html
+msgid "+ Новый пользователь"
+msgstr "+ New user"
+
+#: templates/journals/data.html
+msgid ", перетаскивание заголовка — перемещение столбца"
+msgstr ", drag the header to move the column"
+
+#: click_log_view/board.py
+msgid "1 минута"
+msgstr "1 minute"
+
+#: click_log_view/board.py
+msgid "1 секунда"
+msgstr "1 second"
+
+#: click_log_view/board.py
+msgid "1 час"
+msgstr "1 hour"
+
+#: click_log_view/board.py
+msgid "10 минут"
+msgstr "10 minutes"
+
+#: click_log_view/board.py
+msgid "10 секунд"
+msgstr "10 seconds"
+
+#: click_log_view/board.py
+msgid "12 часов"
+msgstr "12 hours"
+
+#: click_log_view/board.py
+msgid "15 секунд"
+msgstr "15 seconds"
+
+#: click_log_view/board.py
+msgid "3 минуты"
+msgstr "3 minutes"
+
+#: click_log_view/board.py
+msgid "3 секунды"
+msgstr "3 seconds"
+
+#: click_log_view/board.py
+msgid "3 часа"
+msgstr "3 hours"
+
+#: click_log_view/board.py
+msgid "30 минут"
+msgstr "30 minutes"
+
+#: click_log_view/board.py
+msgid "30 секунд"
+msgstr "30 seconds"
+
+#: click_log_view/board.py
+msgid "5 минут"
+msgstr "5 minutes"
+
+#: click_log_view/board.py
+msgid "5 секунд"
+msgstr "5 seconds"
+
+#: click_log_view/board.py
+msgid "6 часов"
+msgstr "6 hours"
+
+#: templates/journals/data.html
+msgid "CSV — видимые столбцы"
+msgstr "CSV · visible columns"
+
+#: templates/journals/data.html
+msgid "CSV — все столбцы"
+msgstr "CSV · all columns"
+
+#: click_log_bind/runner.py
+msgid "ClickHouse не принял запись. Проверьте подключение и схему журнала."
+msgstr "ClickHouse rejected the record. Check the connection and journal schema."
+
+#: click_log_view/manage_views.py
+#, python-format
+msgid "ClickHouse не смог изменить столбец: %(e)s"
+msgstr "ClickHouse could not alter the column: %(e)s"
+
+#: integrations/linux_ssh/manifest.json
+msgid "DNS-имя, IPv4 или IPv6."
+msgstr "DNS name, IPv4, or IPv6."
+
+#: click_log_view/schema.py
+msgid "ID записи"
+msgstr "Record ID"
+
+#: integrations/text_udp/manifest.json
+msgid "IP-адрес прослушивания"
+msgstr "Listen address"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Linux по SSH"
+msgstr "Linux over SSH"
+
+#: integrations/text_udp/manifest.json
+msgid "UDP-порт"
+msgstr "UDP port"
+
+#: click_log_view/query.py
+#, python-format
+msgid "«%(label)s»: оператор «%(operator)s» не подходит для этого типа"
+msgstr "“%(label)s”: the operator “%(operator)s” is invalid for this type"
+
+#: click_log_view/schema.py
+#, python-format
+msgid "«%(s)s» — не UUID"
+msgstr "“%(s)s” is not a UUID"
+
+#: click_log_view/schema.py
+#, python-format
+msgid "«%(s)s» — не дата (ожидается ДД.ММ.ГГГГ или ГГГГ-ММ-ДД)"
+msgstr "“%(s)s” is not a valid date (expected DD.MM.YYYY or YYYY-MM-DD)"
+
+#: click_log_view/schema.py
+#, python-format
+msgid "«%(s)s» — не дата и время (ожидается ДД.ММ.ГГГГ ЧЧ:ММ)"
+msgstr "“%(s)s” is not a valid date and time (expected DD.MM.YYYY HH:MM)"
+
+#: click_log_view/schema.py
+#, python-format
+msgid "«%(s)s» — не целое число"
+msgstr "“%(s)s” is not an integer"
+
+#: click_log_view/schema.py
+#, python-format
+msgid "«%(s)s» — не число"
+msgstr "“%(s)s” is not a number"
+
+#: click_log_view/schema.py
+#, python-format
+msgid "«%(s)s» — нет в списке вариантов"
+msgstr "“%(s)s” is not in the list of choices"
+
+#: click_log_view/schema.py
+#, python-format
+msgid "«%(s)s» — ожидается Да/Нет"
+msgstr "“%(s)s” must be Yes or No"
+
+#: templates/integrations/detail.html
+msgid "· ожидает подтверждения"
+msgstr "· awaiting confirmation"
+
+#: templates/journals/data.html
+msgid "· щелчок — сортировка, Shift+щелчок — добавить к сортировке"
+msgstr "· click to sort, Shift+click to add to the sort order"
+
+#: click_log_view/board.py
+msgid "½ доски"
+msgstr "½ of dashboard"
+
+#: click_log_view/board.py
+msgid "¾ доски"
+msgstr "¾ of dashboard"
+
+#: click_log_view/board.py
+msgid "Автоматическая"
+msgstr "Automatic"
+
+#: click_log_view/schema.py
+msgid "Автор"
+msgstr "Author"
+
+#: accounts/forms.py templates/accounts/user_list.html
+msgid "Администратор"
+msgstr "Administrator"
+
+#: templates/accounts/user_form.html
+msgid "Администратор имеет полный доступ ко всем журналам — настройки ниже для него не применяются."
+msgstr "Administrators have full access to every journal. The settings below do not apply to them."
+
+#: templates/accounts/user_list.html
+msgid "Администраторы"
+msgstr "Administrators"
+
+#: templates/journals/manage/journal_form.html
+msgid "Администраторы имеют полный доступ ко всем журналам и в списке не показаны."
+msgstr "Administrators have full access to all journals and are omitted from this list."
+
+#: templates/base.html
+msgid "Администрирование"
+msgstr "Administration"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Адрес SSH-сервера"
+msgstr "SSH server address"
+
+#: templates/accounts/user_list.html
+msgid "Активен"
+msgstr "Active"
+
+#: accounts/forms.py
+msgid "Активен (может входить в систему)"
+msgstr "Active (can sign in)"
+
+#: templates/accounts/user_list.html
+msgid "Активные"
+msgstr "Active"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Архитектура"
+msgstr "Architecture"
+
+#: click_log_view/templatetags/journal_tags.py
+msgid "Б"
+msgstr "B"
+
+#: templates/journals/manage/field_form.html
+msgid "Без NULL пустые значения хранятся как 0, пустая строка или 01.01.1970, и фильтры «пусто / не пусто» для чисел и дат их не различают."
+msgstr "When NULL is disabled, missing values are stored as 0, an empty string, or 01.01.1970. Empty and nonempty filters cannot distinguish these from actual numbers or dates."
+
+#: click_log_view/pivot.py
+msgid "Без группировки"
+msgstr "No grouping"
+
+#: click_log_bind/forms.py templates/integrations/list.html
+msgid "Без журнала"
+msgstr "No journal"
+
+#: click_log_view/manage_views.py
+msgid "Будут безвозвратно удалены журнал, его таблица в ClickHouse со всеми данными, сохранённые представления и права доступа."
+msgstr "This permanently deletes the journal, its ClickHouse table and all its data, saved views, and access permissions."
+
+#: click_log_bind/views.py
+msgid "Будут удалены настройки экземпляра и его привязка к журналу. Если экземпляр работает, диспетчер его остановит."
+msgstr "The instance settings and journal binding will be deleted. If the instance is running, the integration manager will stop it."
+
+#: accounts/views.py
+msgid "Будут удалены учётная запись, её права доступа к журналам и личные сохранённые представления. Записи в журналах, созданные пользователем, останутся. Если нужно лишь запретить вход — снимите флажок «Активен»."
+msgstr "The account, its journal access, and its personal saved views will be deleted. Records created by the user will remain. To disable sign-in, clear the Active checkbox."
+
+#: accounts/forms.py
+msgid "Буквы, цифры и символы @ . + - _"
+msgstr "Letters, digits, and the symbols @ . + - _"
+
+#: templates/journals/record_form.html
+msgid "В журнале нет столбцов."
+msgstr "This journal has no columns."
+
+#: templates/journals/data.html
+msgid "В журнале пока нет записей."
+msgstr "This journal has no records yet."
+
+#: templates/integrations/detail.html
+msgid "В журнале пока нет столбцов."
+msgstr "This journal has no columns yet."
+
+#: templates/integrations/list.html
+msgid "В каталоге"
+msgstr "The"
+
+#: click_log_view/views.py
+msgid "В первой строке файла не найдено ни одного столбца журнала (сопоставление идёт по имени столбца или его заголовку)."
+msgstr "No journal columns were found in the first row. Headers are matched by column name or label."
+
+#: click_log_view/pivot.py
+#, python-format
+msgid "В сводной таблице слишком много групп. Уточните фильтр или выберите другие поля (до %(MAX_ROWS)s строк и %(MAX_COLUMNS)s столбцов)."
+msgstr "The pivot table has too many groups. Refine the filter or select other fields (up to %(MAX_ROWS)s rows and %(MAX_COLUMNS)s columns)."
+
+#: click_log_view/views.py
+msgid "В файле нет обязательных столбцов: "
+msgstr "The file is missing required columns: "
+
+#: click_log_view/views.py
+msgid "В файле нет строк с данными."
+msgstr "The file contains no data rows."
+
+#: click_log_view/board.py
+#, python-format
+msgid "В фильтре может быть до %(MAX_CONDITIONS)s условий."
+msgstr "The filter can have up to %(MAX_CONDITIONS)s conditions."
+
+#: click_log_view/models.py
+msgid "Варианты выбора"
+msgstr "Choices"
+
+#: templates/integrations/list.html
+msgid "Версия"
+msgstr "Version"
+
+#: click_log_bind/catalog.py
+msgid "Версия манифеста не поддерживается."
+msgstr "Unsupported manifest version."
+
+#: integrations/linux_ssh/manifest.json
+msgid "Версия ядра Linux"
+msgstr "Linux kernel release"
+
+#: click_log_view/board.py
+msgid "Вертикальная столбчатая диаграмма"
+msgstr "Vertical bar chart"
+
+#: click_log_view/forms.py
+msgid "Вертикальная черта ( | )"
+msgstr "Pipe ( | )"
+
+#: templates/journals/board.html
+msgid "Виджеты доски"
+msgstr "Dashboard widgets"
+
+#: templates/accounts/login.html
+msgid "Войти"
+msgstr "Sign in"
+
+#: templates/accounts/user_list.html
+msgid "Вперёд ›"
+msgstr "Next ›"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Время работы, с"
+msgstr "Uptime, seconds"
+
+#: templates/journals/data.html
+msgid "Все"
+msgstr "All"
+
+#: templates/accounts/user_list.html
+msgid "Все роли"
+msgstr "All roles"
+
+#: click_log_view/board.py
+msgid "Всего записей"
+msgstr "Total records"
+
+#: templates/accounts/user_form.html templates/journals/manage/journal_form.html
+msgid "Всем:"
+msgstr "Set all to:"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Вставьте ключ в формате OpenSSH или оставьте поле пустым для проверки по ~/.ssh/known_hosts диспетчера."
+msgstr "Paste the key in OpenSSH format, or leave this blank to use the integration manager’s ~/.ssh/known_hosts file."
+
+#: templates/accounts/login.html
+msgid "Вход"
+msgstr "Sign in"
+
+#: click_log_view/pivot.py
+msgid "Выберите для числового расчёта"
+msgstr "Select a field for numeric calculations"
+
+#: click_log_view/pivot.py
+#, python-format
+msgid "Выберите не более %(MAX_LEVELS)s полей."
+msgstr "Select up to %(MAX_LEVELS)s fields."
+
+#: click_log_view/board.py
+msgid "Выберите оператор для каждого условия."
+msgstr "Select an operator for each condition."
+
+#: templates/integrations/list.html
+msgid "Выберите пакет ниже, чтобы создать экземпляр."
+msgstr "Select a package below to create an instance."
+
+#: click_log_view/board.py
+msgid "Выберите поле"
+msgstr "Select a field"
+
+#: click_log_view/board.py
+msgid "Выберите поле для группировки."
+msgstr "Select a field to group by."
+
+#: click_log_view/pivot.py
+msgid "Выберите разные поля для строк и столбцов."
+msgstr "Select different fields for rows and columns."
+
+#: click_log_bind/forms.py
+msgid "Выберите совместимое поле интеграции."
+msgstr "Select a compatible integration field."
+
+#: click_log_view/board.py
+msgid "Выберите существующее поле для каждого условия."
+msgstr "Select an existing field for each condition."
+
+#: click_log_view/board.py
+msgid "Выберите цвет."
+msgstr "Select a color."
+
+#: click_log_view/board.py click_log_view/pivot.py
+msgid "Выберите числовое поле."
+msgstr "Select a numeric field."
+
+#: click_log_view/models.py
+msgid "Выбор из списка"
+msgstr "Choice list"
+
+#: templates/journals/data.html
+msgid "Выбрано:"
+msgstr "Selected:"
+
+#: templates/journals/data.html
+msgid "Выделить все на странице"
+msgstr "Select all on this page"
+
+#: templates/base.html
+msgid "Выйти"
+msgstr "Sign out"
+
+#: click_log_view/board.py
+msgid "Выключено"
+msgstr "Off"
+
+#: templates/integrations/detail.html
+msgid "Выходные поля"
+msgstr "Output fields"
+
+#: templates/journals/manage/fields.html
+msgid "Выше"
+msgstr "Move up"
+
+#: click_log_view/templatetags/journal_tags.py
+msgid "ГБ"
+msgstr "GB"
+
+#: click_log_view/board.py
+msgid "Горизонтальная столбчатая диаграмма"
+msgstr "Horizontal bar chart"
+
+#: click_log_view/board.py
+msgid "Градиент"
+msgstr "Gradient"
+
+#: click_log_view/board.py
+msgid "Графитовая"
+msgstr "Slate"
+
+#: click_log_view/pivot.py
+msgid "Группа"
+msgstr "Group"
+
+#: click_log_view/board.py
+msgid "Группировка по полю"
+msgstr "Group by field"
+
+#: templates/journals/_widget_pie.html
+msgid "Группы и доли"
+msgstr "Groups and shares"
+
+#: click_log_bind/forms.py click_log_view/board.py click_log_view/forms.py click_log_view/templatetags/journal_tags.py click_log_view/views.py
+msgid "Да"
+msgstr "Yes"
+
+#: click_log_view/models.py
+msgid "Да / Нет"
+msgstr "Yes / No"
+
+#: templates/journals/import.html
+msgid "Данные не загружены."
+msgstr "No data was imported."
+
+#: click_log_view/board.py
+msgid "Данные обновляются автоматически, пока открыта доска."
+msgstr "Data refreshes automatically while the dashboard is open."
+
+#: templates/journals/manage/list.html
+msgid "Данные →"
+msgstr "Data →"
+
+#: click_log_view/models.py
+msgid "Дата"
+msgstr "Date"
+
+#: click_log_view/manage_views.py
+msgid "Дата без времени (Date32)."
+msgstr "Date without time (Date32)."
+
+#: click_log_view/models.py
+msgid "Дата и время"
+msgstr "Date and time"
+
+#: click_log_view/manage_views.py
+msgid "Дата и время с точностью до секунды (DateTime)."
+msgstr "Date and time to the nearest second (DateTime)."
+
+#: templates/journals/import.html
+msgid "Даты: ДД.ММ.ГГГГ или ГГГГ-ММ-ДД, время — ЧЧ:ММ[:СС]. Логические: да/нет, 1/0, true/false. Дробная часть — через точку или запятую. Если нет столбца «Создано», подставляется текущее время."
+msgstr "Dates: DD.MM.YYYY or YYYY-MM-DD. Times: HH:MM[:SS]. Booleans: yes/no, да/нет, 1/0, true/false. Use a period or comma as the decimal separator. If the “Created” column is missing, the current time is used."
+
+#: templates/journals/_widget_menu.html
+msgid "Действия виджета"
+msgstr "Widget actions"
+
+#: templates/journals/_widget_menu.html
+#, python-format
+msgid "Действия для «%(title)s»"
+msgstr "Actions for “%(title)s”"
+
+#: templates/journals/board.html
+msgid "Действуют поиск или фильтры журнала"
+msgstr "Journal search or filters are active"
+
+#: click_log_view/models.py
+msgid "Денежное (2 знака)"
+msgstr "Currency (2 decimal places)"
+
+#: templates/integrations/worker_status.html
+msgid "Диспетчер интеграций пока недоступен. Если статус сохраняется, проверьте журнал запуска ClickLog."
+msgstr "The integration manager is currently unavailable. If this persists, check the ClickLog startup logs."
+
+#: templates/integrations/status_badge.html
+msgid "Диспетчер недоступен"
+msgstr "Integration manager unavailable"
+
+#: click_log_view/manage_views.py
+msgid "Длинный текст, сообщение, стек ошибки."
+msgstr "Long text such as a message or a stack trace."
+
+#: click_log_view/models.py
+msgid "Для дат можно указать today / now."
+msgstr "For dates, you can enter today or now."
+
+#: click_log_view/board.py
+msgid "Для круговой диаграммы нужно хотя бы одно положительное значение."
+msgstr "A pie chart requires at least one positive value."
+
+#: click_log_bind/catalog.py
+msgid "Для опроса требуется обязательная настройка interval_seconds."
+msgstr "Polling requires a mandatory interval_seconds setting."
+
+#: templates/confirm_delete.html
+msgid "Для подтверждения введите"
+msgstr "To confirm, enter"
+
+#: click_log_bind/catalog.py
+msgid "Для этой платформы отсутствует точка входа пакета."
+msgstr "This package has no entry point for the current platform."
+
+#: templates/journals/board.html
+msgid "Добавить на доску"
+msgstr "Pin to dashboard"
+
+#: templates/journals/manage/fields.html
+msgid "Добавить первый столбец"
+msgstr "Add the first column"
+
+#: templates/journals/_widget_result.html
+msgid "Доли рассчитаны среди показанных групп."
+msgstr "Shares are calculated from the groups shown."
+
+#: templates/base.html templates/journals/_data_tabs.html templates/journals/dashboard.html
+msgid "Доска"
+msgstr "Dashboard"
+
+#: click_log_view/board_views.py
+msgid "Доска уже изменилась. Откройте настройки виджета и повторите действие."
+msgstr "The dashboard has already changed. Open the widget settings and try again."
+
+#: templates/journals/manage/list.html
+msgid "Доступ"
+msgstr "Access"
+
+#: templates/accounts/user_list.html
+#, python-format
+msgid "Доступ к «%(name)s»"
+msgstr "Access to “%(name)s”"
+
+#: templates/accounts/user_form.html
+msgid "Доступ к журналам"
+msgstr "Journal access"
+
+#: templates/journals/manage/journal_form.html
+msgid "Доступ пользователей"
+msgstr "User access"
+
+#: click_log_view/models.py
+msgid "Доступен всем пользователям на просмотр"
+msgstr "All users can view"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Доступная оперативная память, байт"
+msgstr "Available RAM, bytes"
+
+#: click_log_view/models.py
+msgid "Доступно всем пользователям журнала"
+msgstr "Available to all users of the journal"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Доступное место в корневой файловой системе, байт"
+msgstr "Free root filesystem space, bytes"
+
+#: templates/integrations/journal.html
+msgid "Доступны для привязки"
+msgstr "Available to bind"
+
+#: click_log_view/manage_views.py
+msgid "Дробное (Float64): длительность, координаты, метрики."
+msgstr "Floating-point number (Float64), for example a duration, coordinate, or metric."
+
+#: click_log_view/models.py
+msgid "Дробное число"
+msgstr "Floating-point number"
+
+#: click_log_view/board.py
+msgid "Другие поля"
+msgstr "Other fields"
+
+#: click_log_bind/forms.py click_log_view/models.py templates/accounts/user_form.html templates/integrations/list.html templates/journals/manage/list.html
+msgid "Журнал"
+msgstr "Journal"
+
+#: click_log_view/manage_views.py
+#, python-format
+msgid "Журнал «%(journal)s» и все его данные удалены."
+msgstr "Journal “%(journal)s” and all its data were deleted."
+
+#: click_log_view/manage_views.py
+#, python-format
+msgid "Журнал «%(journal)s» создан. Теперь добавьте столбцы."
+msgstr "Journal “%(journal)s” was created. Add its columns next."
+
+#: click_log_view/forms.py
+msgid "Журнал с такой таблицей уже есть."
+msgstr "A journal already uses this table name."
+
+#: templates/accounts/user_form.html templates/journals/manage/list.html
+msgid "Журналов пока нет."
+msgstr "No journals yet."
+
+#: accounts/views.py click_log_view/models.py templates/base.html templates/journals/home.html templates/journals/manage/list.html
+msgid "Журналы"
+msgstr "Journals"
+
+#: click_log_view/board.py
+msgid "За всё время"
+msgstr "All time"
+
+#: templates/accounts/user_list.html
+msgid "Заблокирован"
+msgstr "Disabled"
+
+#: templates/accounts/user_list.html
+msgid "Заблокированные"
+msgstr "Disabled"
+
+#: click_log_view/models.py templates/journals/import.html templates/journals/manage/fields.html
+msgid "Заголовок"
+msgstr "Label"
+
+#: click_log_view/views.py
+#, python-format
+msgid "Загружено записей: %(value)s."
+msgstr "Records imported: %(value)s."
+
+#: templates/journals/import.html
+msgid "Загрузить"
+msgstr "Upload"
+
+#: templates/accounts/user_form.html
+msgid "Задать пароль"
+msgstr "Set password"
+
+#: click_log_view/board.py
+msgid "Закат"
+msgstr "Sunset"
+
+#: templates/journals/board.html
+#, python-format
+msgid "Закрепить «%(title)s» на вкладке «Доска»"
+msgstr "Pin “%(title)s” to the Dashboard tab"
+
+#: templates/journals/dashboard.html
+msgid "Закреплённые виджеты"
+msgstr "Pinned widgets"
+
+#: templates/base.html
+msgid "Закрыть"
+msgstr "Close"
+
+#: templates/journals/manage/list.html
+msgid "Записей"
+msgstr "Records"
+
+#: templates/journals/data.html
+msgid "Записей: 0"
+msgstr "Records: 0"
+
+#: click_log_view/models.py templates/journals/_data_tabs.html
+msgid "Записи"
+msgstr "Records"
+
+#: click_log_view/board.py
+msgid "Записи по дням"
+msgstr "Records by day"
+
+#: templates/journals/record_form.html
+msgid "Запись"
+msgstr "Record"
+
+#: click_log_view/views.py
+msgid "Запись добавлена."
+msgstr "Record added."
+
+#: click_log_view/views.py
+msgid "Запись не найдена"
+msgstr "Record not found"
+
+#: click_log_bind/runner.py
+msgid "Запись пропущена. Ожидается объект values."
+msgstr "Record skipped. Expected a values object."
+
+#: click_log_view/views.py
+msgid "Запись сохранена."
+msgstr "Record saved."
+
+#: click_log_bind/catalog.py
+#, python-format
+msgid "Заполните настройку «%(label)s»."
+msgstr "Enter a value for the “%(label)s” setting."
+
+#: click_log_bind/models.py
+msgid "Запускается"
+msgstr "Starting"
+
+#: templates/integrations/detail.html
+msgid "Запустить"
+msgstr "Start"
+
+#: click_log_view/forms.py
+msgid "Запятая ( , )"
+msgstr "Comma ( , )"
+
+#: click_log_view/board.py
+msgid "Земляные тона"
+msgstr "Earth tones"
+
+#: templates/journals/_widget_gauge.html
+msgid "Значение вне шкалы"
+msgstr "Value outside the scale"
+
+#: click_log_view/manage_views.py
+msgid "Значение из заданного списка (LowCardinality). Удобно для уровней, статусов, категорий."
+msgstr "Value from a predefined list (LowCardinality), for example a level, status, or category."
+
+#: click_log_view/models.py
+msgid "Значение по умолчанию"
+msgstr "Default value"
+
+#: templates/journals/_widget_chart_data.html
+msgid "Значения графика"
+msgstr "Chart values"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Идентификатор дистрибутива"
+msgstr "Distribution ID"
+
+#: click_log_bind/catalog.py
+msgid "Идентификатор манифеста должен совпадать с именем каталога."
+msgstr "The manifest ID must match the directory name."
+
+#: click_log_view/views.py
+msgid "Изменений нет."
+msgstr "No changes."
+
+#: click_log_view/schema.py
+msgid "Изменено"
+msgstr "Updated"
+
+#: templates/journals/manage/fields.html
+msgid "Изменить"
+msgstr "Edit"
+
+#: templates/journals/board.html templates/journals/pivot.html
+msgid "Изменить в записях"
+msgstr "Edit in Records"
+
+#: templates/journals/data.html
+msgid "Импорт CSV"
+msgstr "Import CSV"
+
+#: templates/journals/import.html
+#, python-format
+msgid "Импорт · %(name)s"
+msgstr "Import · %(name)s"
+
+#: templates/journals/import.html
+msgid "Импорт из CSV"
+msgstr "Import from CSV"
+
+#: templates/journals/import.html
+msgid "Имя"
+msgstr "Name"
+
+#: click_log_view/models.py templates/journals/manage/fields.html
+msgid "Имя столбца"
+msgstr "Column name"
+
+#: click_log_view/models.py
+msgid "Имя таблицы в ClickHouse"
+msgstr "ClickHouse table name"
+
+#: click_log_view/manage_views.py
+msgid "Имя таблицы введено неверно."
+msgstr "The table name is incorrect."
+
+#: integrations/linux_ssh/manifest.json
+msgid "Имя узла"
+msgstr "Hostname"
+
+#: templates/base.html templates/integrations/list.html templates/journals/manage/_tabs.html
+msgid "Интеграции"
+msgstr "Integrations"
+
+#: templates/integrations/journal.html
+#, python-format
+msgid "Интеграции · %(name)s"
+msgstr "Integrations · %(name)s"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Интервал опроса, с"
+msgstr "Polling interval, seconds"
+
+#: click_log_bind/catalog.py
+msgid "Исполняемый файл пакета не найден."
+msgstr "Package executable not found."
+
+#: templates/journals/import.html
+msgid "Исправьте ошибки и повторите — файл загружается только целиком."
+msgstr "Correct the errors and try again. The entire file must pass validation."
+
+#: templates/journals/pivot.html
+msgid "Итого"
+msgstr "Total"
+
+#: click_log_view/templatetags/journal_tags.py
+msgid "КБ"
+msgstr "KB"
+
+#: click_log_view/pivot.py
+msgid "Каждое поле можно выбрать только один раз."
+msgstr "Select each field only once."
+
+#: templates/journals/data.html
+msgid "Каждое слово должно встретиться. Для поиска фразы используйте кавычки."
+msgstr "Every word must match. Use quotation marks to search for a phrase."
+
+#: click_log_bind/views.py
+msgid "Каталог пакета не найден."
+msgstr "Package directory not found."
+
+#: click_log_view/forms.py
+msgid "Кодировка"
+msgstr "Encoding"
+
+#: click_log_view/pivot.py
+msgid "Количество"
+msgstr "Count"
+
+#: click_log_view/board.py
+msgid "Конечный цвет градиента"
+msgstr "Gradient end color"
+
+#: click_log_view/board.py
+msgid "Контрастная"
+msgstr "High contrast"
+
+#: click_log_view/board.py
+msgid "Коралловая"
+msgstr "Coral"
+
+#: click_log_view/manage_views.py
+msgid "Короткий текст: имя, код, статус. Поиск по подстроке."
+msgstr "Short text such as a name, code, or status. Supports substring search."
+
+#: click_log_view/board.py
+msgid "Круговая диаграмма"
+msgstr "Pie chart"
+
+#: templates/journals/_widget_pie.html
+#, python-format
+msgid "Круговая диаграмма · %(title)s"
+msgstr "Pie chart · %(title)s"
+
+#: click_log_view/board.py
+msgid "Круговая диаграмма доступна для неотрицательных значений."
+msgstr "A pie chart requires nonnegative values."
+
+#: click_log_view/board.py
+msgid "Лаванда"
+msgstr "Lavender"
+
+#: click_log_view/models.py
+msgid "Латиница, цифры и «_». Если не заполнить, будет сформировано из заголовка."
+msgstr "Use Latin letters, digits, and underscores. Leave blank to generate from the label."
+
+#: click_log_view/models.py
+msgid "Латиница, цифры и «_». Если не заполнить, будет сформировано из названия."
+msgstr "Use Latin letters, digits, and underscores. Leave blank to generate from the journal name."
+
+#: click_log_view/board.py
+msgid "Лес"
+msgstr "Forest"
+
+#: click_log_view/board.py
+msgid "Линейный график"
+msgstr "Line chart"
+
+#: templates/journals/_widget_line.html
+#, python-format
+msgid "Линейный график · %(title)s"
+msgstr "Line chart · %(title)s"
+
+#: templates/journals/board.html
+#, python-format
+msgid "Личная доска · %(cards)s / %(max_widgets)s виджетов"
+msgstr "Personal dashboard · %(cards)s / %(max_widgets)s widgets"
+
+#: accounts/forms.py accounts/views.py templates/accounts/login.html
+msgid "Логин"
+msgstr "Username"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Логин SSH"
+msgstr "SSH username"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Логические процессоры"
+msgstr "Logical CPUs"
+
+#: click_log_view/manage_views.py
+msgid "Логическое значение: Да / Нет."
+msgstr "Boolean value: Yes / No."
+
+#: integrations/text_udp/manifest.json
+msgid "Локальный IPv4- или IPv6-адрес для приёма датаграмм."
+msgstr "Local IPv4 or IPv6 address on which to receive datagrams."
+
+#: templates/accounts/user_list.html
+msgid "Любой статус"
+msgstr "All statuses"
+
+#: click_log_view/templatetags/journal_tags.py
+msgid "МБ"
+msgstr "MB"
+
+#: click_log_view/pivot.py
+msgid "Максимум"
+msgstr "Maximum"
+
+#: click_log_view/board.py
+msgid "Максимум групп"
+msgstr "Maximum groups"
+
+#: click_log_view/board.py templates/journals/_widget_gauge.html
+msgid "Максимум шкалы"
+msgstr "Scale maximum"
+
+#: click_log_view/board.py
+msgid "Максимум шкалы должен быть больше минимума."
+msgstr "The scale maximum must be greater than the minimum."
+
+#: click_log_bind/catalog.py
+msgid "Манифест находится вне каталога интеграций."
+msgstr "The manifest is outside the integrations directory."
+
+#: templates/journals/data.html
+msgid "Меню столбца"
+msgstr "Column menu"
+
+#: click_log_view/pivot.py
+msgid "Минимум"
+msgstr "Minimum"
+
+#: click_log_bind/catalog.py
+msgid "Минимум настройки превышает максимум."
+msgstr "The setting minimum exceeds its maximum."
+
+#: click_log_view/board.py templates/journals/_widget_gauge.html
+msgid "Минимум шкалы"
+msgstr "Scale minimum"
+
+#: click_log_view/models.py
+msgid "Многострочный текст"
+msgstr "Multiline text"
+
+#: click_log_view/models.py
+msgid "Может быть пустым (NULL)"
+msgstr "Allow empty values (NULL)"
+
+#: click_log_view/board.py
+#, python-format
+msgid "НЕ (%(text)s)"
+msgstr "NOT (%(text)s)"
+
+#: click_log_view/board.py
+msgid "На всю доску"
+msgstr "Full width"
+
+#: click_log_view/board_views.py
+#, python-format
+msgid "На доске может быть до %(MAX_WIDGETS)s виджетов."
+msgstr "The dashboard can have up to %(MAX_WIDGETS)s widgets."
+
+#: templates/journals/board.html
+msgid "На доске пока нет виджетов."
+msgstr "No widgets on this dashboard yet."
+
+#: templates/journals/dashboard.html
+msgid "Нажмите звёздочку в заголовке виджета на доске журнала, чтобы добавить его сюда."
+msgstr "Click the star in a widget’s header on a journal dashboard to pin it here."
+
+#: templates/confirm_delete.html
+msgid "Назад"
+msgstr "Back"
+
+#: click_log_view/board.py click_log_view/models.py templates/integrations/list.html
+msgid "Название"
+msgstr "Name"
+
+#: templates/journals/_views_forms.html
+msgid "Название представления"
+msgstr "View name"
+
+#: click_log_bind/forms.py
+msgid "Название экземпляра"
+msgstr "Instance name"
+
+#: templates/accounts/user_list.html templates/journals/data.html
+msgid "Найти"
+msgstr "Search"
+
+#: templates/integrations/list.html templates/journals/_widget_menu.html
+msgid "Настроить"
+msgstr "Configure"
+
+#: templates/integrations/detail.html templates/journals/record_form.html
+msgid "Настроить столбцы"
+msgstr "Configure columns"
+
+#: templates/journals/data.html
+msgid "Настройка журнала"
+msgstr "Journal settings"
+
+#: templates/journals/manage/list.html
+msgid "Настройки"
+msgstr "Settings"
+
+#: templates/journals/manage/journal_form.html
+#, python-format
+msgid "Настройки · %(name)s"
+msgstr "Settings · %(name)s"
+
+#: templates/journals/board.html
+msgid "Настройки виджета"
+msgstr "Widget settings"
+
+#: click_log_view/manage_views.py
+msgid "Настройки журнала сохранены."
+msgstr "Journal settings saved."
+
+#: templates/journals/manage/_tabs.html
+msgid "Настройки и доступ"
+msgstr "Settings and access"
+
+#: click_log_bind/views.py
+msgid "Настройки сохранены."
+msgstr "Settings saved."
+
+#: templates/integrations/detail.html
+msgid "Настройки экземпляра"
+msgstr "Instance settings"
+
+#: click_log_view/views.py
+msgid "Не выбрано ни одной записи."
+msgstr "Select at least one record."
+
+#: click_log_view/views.py
+#, python-format
+msgid "Не удалось выгрузить данные: %(e)s"
+msgstr "Could not export data: %(e)s"
+
+#: click_log_view/manage_views.py
+#, python-format
+msgid "Не удалось переименовать таблицу: %(e)s"
+msgstr "Could not rename table: %(e)s"
+
+#: click_log_view/views.py
+msgid "Не удалось прочитать файл в выбранной кодировке."
+msgstr "Could not read the file with the selected encoding."
+
+#: click_log_view/manage_views.py
+#, python-format
+msgid "Не удалось создать таблицу: %(e)s"
+msgstr "Could not create table: %(e)s"
+
+#: click_log_bind/runner.py
+msgid "Не удалось сохранить состояние интеграции."
+msgstr "Could not save the integration state."
+
+#: click_log_view/manage_views.py
+#, python-format
+msgid "Не удалось удалить столбец: %(e)s"
+msgstr "Could not delete column: %(e)s"
+
+#: click_log_view/manage_views.py
+#, python-format
+msgid "Не удалось удалить таблицу: %(e)s"
+msgstr "Could not delete table: %(e)s"
+
+#: click_log_view/views.py
+#, python-format
+msgid "Не удалось удалить: %(e)s"
+msgstr "Could not delete: %(e)s"
+
+#: templates/accounts/login.html
+msgid "Неверный логин или пароль, либо учётная запись заблокирована."
+msgstr "Incorrect username or password, or the account is disabled."
+
+#: click_log_view/ch.py
+#, python-format
+msgid "Недопустимое имя: %(name)s"
+msgstr "Invalid name: %(name)s"
+
+#: templates/integrations/list.html
+msgid "Недоступен"
+msgstr "Unavailable"
+
+#: click_log_bind/catalog.py
+msgid "Неконечное число JSON."
+msgstr "Non-finite JSON number."
+
+#: click_log_view/board.py
+msgid "Некорректная группа условий."
+msgstr "Invalid condition group."
+
+#: click_log_view/board.py
+msgid "Некорректная структура фильтра."
+msgstr "Invalid filter structure."
+
+#: click_log_bind/catalog.py
+msgid "Некорректная числовая граница настройки."
+msgstr "Invalid numeric bound for a setting."
+
+#: click_log_view/board.py
+msgid "Некорректное значение в условии фильтра."
+msgstr "Invalid value in a filter condition."
+
+#: click_log_bind/catalog.py
+#, python-format
+msgid "Некорректное значение настройки «%(label)s»."
+msgstr "Invalid value for the “%(label)s” setting."
+
+#: click_log_bind/catalog.py
+msgid "Некорректное описание поля или настройки."
+msgstr "Invalid field or setting descriptor."
+
+#: click_log_bind/catalog.py
+msgid "Некорректный режим интеграции или значение dynamic."
+msgstr "Invalid integration mode or dynamic flag."
+
+#: click_log_bind/catalog.py
+msgid "Некорректный список вариантов настройки."
+msgstr "Invalid setting choices."
+
+#: click_log_bind/catalog.py
+msgid "Некорректный список точек входа."
+msgstr "Invalid entry point list."
+
+#: accounts/forms.py
+msgid "Нельзя заблокировать самого себя."
+msgstr "You cannot disable your own account."
+
+#: accounts/forms.py
+msgid "Нельзя снять права администратора с самого себя."
+msgstr "You cannot remove your own administrator privileges."
+
+#: accounts/views.py
+msgid "Нельзя удалить самого себя."
+msgstr "You cannot delete your own account."
+
+#: integrations/text_udp/manifest.json
+msgid "Непустая строка между заголовком поля и его значением."
+msgstr "Nonempty string between the field header and its value."
+
+#: integrations/text_udp/manifest.json
+msgid "Непустая строка, по которой разбивается текст датаграммы."
+msgstr "Nonempty string used to split the datagram text."
+
+#: click_log_bind/forms.py click_log_view/board.py click_log_view/forms.py click_log_view/templatetags/journal_tags.py click_log_view/views.py
+msgid "Нет"
+msgstr "No"
+
+#: templates/includes/access_select.html
+msgid "Нет доступа"
+msgstr "No access"
+
+#: templates/base.html
+msgid "Нет доступных журналов"
+msgstr "No journals available"
+
+#: templates/journals/home.html
+msgid "Нет доступных журналов."
+msgstr "No journals available."
+
+#: templates/journals/_widget_result.html
+msgid "Нет записей за выбранный период с текущими фильтрами."
+msgstr "No records match the current filters in the selected period."
+
+#: click_log_view/board.py templates/journals/pivot.html
+msgid "Нет значения"
+msgstr "No value"
+
+#: click_log_view/ch.py
+#, python-format
+msgid "Нет подключения к ClickHouse: %(e)s"
+msgstr "Could not connect to ClickHouse: %(e)s"
+
+#: templates/journals/_widget_gauge.html
+msgid "Нет числового значения"
+msgstr "No numeric value"
+
+#: click_log_view/board.py
+msgid "Нет числовых значений для построения графика."
+msgstr "No numeric values to plot."
+
+#: click_log_view/board.py
+msgid "Нет числовых значений для построения диаграммы."
+msgstr "No numeric values to chart."
+
+#: templates/journals/manage/fields.html
+msgid "Ниже"
+msgstr "Move down"
+
+#: templates/journals/data.html
+msgid "Ничего не найдено. Измените условия поиска."
+msgstr "No matches. Change your search criteria."
+
+#: templates/journals/record_form.html
+msgid "Новая запись"
+msgstr "New record"
+
+#: templates/journals/board.html
+msgid "Новый виджет"
+msgstr "New widget"
+
+#: templates/journals/manage/journal_form.html
+msgid "Новый журнал"
+msgstr "New journal"
+
+#: templates/accounts/password_form.html
+#, python-format
+msgid "Новый пароль для %(username)s"
+msgstr "New password for %(username)s"
+
+#: templates/accounts/user_form.html
+msgid "Новый пользователь"
+msgstr "New user"
+
+#: templates/journals/manage/field_form.html
+msgid "Новый столбец"
+msgstr "New column"
+
+#: templates/integrations/create.html
+msgid "Новый экземпляр"
+msgstr "New instance"
+
+#: templates/journals/home.html
+msgid "Обратитесь к администратору, чтобы получить доступ."
+msgstr "Contact your administrator for access."
+
+#: integrations/linux_ssh/manifest.json
+msgid "Общий объём корневой файловой системы, байт"
+msgstr "Total root filesystem size, bytes"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Общий объём оперативной памяти, байт"
+msgstr "Total RAM, bytes"
+
+#: templates/journals/manage/list.html
+msgid "Объём"
+msgstr "Size"
+
+#: click_log_view/board.py
+msgid "Обычная"
+msgstr "Standard"
+
+#: templates/journals/manage/journal_form.html
+msgid "Обычных пользователей пока нет."
+msgstr "No regular users yet."
+
+#: click_log_view/models.py
+msgid "Обязательно для заполнения"
+msgstr "Required"
+
+#: click_log_view/board.py
+msgid "Океан"
+msgstr "Ocean"
+
+#: click_log_view/models.py
+msgid "Описание"
+msgstr "Description"
+
+#: click_log_bind/catalog.py
+msgid "Описания должны быть массивом."
+msgstr "Descriptors must be an array."
+
+#: click_log_view/forms.py
+msgid "Определить автоматически"
+msgstr "Detect automatically"
+
+#: templates/integrations/list.html
+msgid "Опрос"
+msgstr "Poll"
+
+#: templates/journals/pivot.html
+msgid "Опустить поле"
+msgstr "Move field down"
+
+#: templates/journals/manage/journal_form.html
+msgid "Основное"
+msgstr "General"
+
+#: click_log_view/board.py
+msgid "Основной цвет"
+msgstr "Base color"
+
+#: click_log_bind/forms.py
+msgid "Оставьте пустым, чтобы сохранить текущее значение."
+msgstr "Leave blank to keep the current value."
+
+#: click_log_bind/models.py
+msgid "Останавливается"
+msgstr "Stopping"
+
+#: templates/integrations/detail.html
+msgid "Остановить"
+msgstr "Stop"
+
+#: click_log_bind/models.py
+msgid "Остановлена"
+msgstr "Stopped"
+
+#: templates/journals/manage/_tabs.html
+msgid "Открыть журнал →"
+msgstr "Open journal →"
+
+#: templates/journals/data.html
+msgid "Открыть запись"
+msgstr "Open record"
+
+#: templates/accounts/password_form.html templates/accounts/user_form.html templates/confirm_delete.html templates/journals/_views_forms.html templates/journals/board.html templates/journals/import.html templates/journals/manage/field_form.html templates/journals/manage/journal_form.html templates/journals/record_form.html
+msgid "Отмена"
+msgstr "Cancel"
+
+#: templates/journals/data.html
+msgid "Отметьте нужные столбцы и перетащите их, чтобы изменить порядок."
+msgstr "Select the columns you want and drag them to reorder."
+
+#: templates/journals/data.html
+msgid "Очистить"
+msgstr "Clear"
+
+#: click_log_bind/models.py
+msgid "Ошибка"
+msgstr "Error"
+
+#: click_log_view/manage_views.py click_log_view/views.py
+#, python-format
+msgid "Ошибка ClickHouse: %(e)s"
+msgstr "ClickHouse error: %(e)s"
+
+#: templates/journals/data.html
+msgid "Ошибка запроса к ClickHouse."
+msgstr "ClickHouse query failed."
+
+#: click_log_bind/runner.py
+msgid "Ошибка интеграции."
+msgstr "Integration error."
+
+#: click_log_bind/runner.py
+msgid "Ошибка процесса интеграции."
+msgstr "Integration process error."
+
+#: templates/integrations/journal.html templates/integrations/list.html
+msgid "Пакет"
+msgstr "Package"
+
+#: click_log_bind/runner.py
+msgid "Пакет интеграции недоступен."
+msgstr "The integration package is unavailable."
+
+#: templates/integrations/list.html
+msgid "Пакеты"
+msgstr "Packages"
+
+#: click_log_view/board.py
+msgid "Палитра"
+msgstr "Palette"
+
+#: accounts/forms.py
+msgid "Пароли не совпадают."
+msgstr "The passwords do not match."
+
+#: accounts/forms.py templates/accounts/login.html
+msgid "Пароль"
+msgstr "Password"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Пароль SSH"
+msgstr "SSH password"
+
+#: accounts/forms.py
+msgid "Пароль ещё раз"
+msgstr "Confirm password"
+
+#: accounts/views.py
+msgid "Пароль изменён."
+msgstr "Password changed."
+
+#: accounts/views.py
+#, python-format
+msgid "Пароль пользователя %(username)s изменён."
+msgstr "Password changed for %(username)s."
+
+#: click_log_view/board.py
+msgid "Пастельная"
+msgstr "Pastel"
+
+#: templates/journals/import.html
+msgid "Первая строка — заголовки. Столбцы сопоставляются по"
+msgstr "The first row contains headers. Columns are matched by"
+
+#: templates/journals/manage/journal_form.html
+msgid "Переименование таблицы затронет внешние системы, которые пишут в неё напрямую."
+msgstr "Renaming the table affects external systems that write to it directly."
+
+#: templates/includes/language_picker.html
+msgid "Переключить на английский"
+msgstr "Switch to English"
+
+#: templates/includes/language_picker.html
+msgid "Переключить на русский"
+msgstr "Switch to Russian"
+
+#: templates/includes/theme_picker.html
+msgid "Переключить тему"
+msgstr "Switch theme"
+
+#: templates/journals/_widget_menu.html
+msgid "Переместить позже"
+msgstr "Move later"
+
+#: templates/journals/_widget_menu.html
+msgid "Переместить раньше"
+msgstr "Move earlier"
+
+#: templates/journals/manage/fields.html
+msgid "Перетащите, чтобы изменить порядок"
+msgstr "Drag to reorder"
+
+#: click_log_view/board.py
+msgid "Период создания записей"
+msgstr "Record creation period"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Периодически собирает сведения о Linux, нагрузке, памяти и корневом разделе по SSH."
+msgstr "Periodically collects Linux system information, load, memory, and root filesystem statistics over SSH."
+
+#: click_log_view/board.py
+msgid "По 30 секунд"
+msgstr "By 30-second interval"
+
+#: click_log_view/board.py
+msgid "По дням"
+msgstr "By day"
+
+#: click_log_view/board.py
+msgid "По минутам"
+msgstr "By minute"
+
+#: click_log_view/board.py
+msgid "По неделям"
+msgstr "By week"
+
+#: click_log_view/models.py
+msgid "По одному варианту в строке."
+msgstr "One option per line."
+
+#: click_log_view/board.py
+msgid "По полчаса"
+msgstr "By half hour"
+
+#: click_log_view/board.py
+msgid "По секундам"
+msgstr "By second"
+
+#: click_log_view/board.py templates/journals/data.html
+msgid "По умолчанию"
+msgstr "Default"
+
+#: click_log_view/board.py
+msgid "По часам"
+msgstr "By hour"
+
+#: click_log_bind/catalog.py
+msgid "Повторяющийся ключ JSON."
+msgstr "Duplicate JSON key."
+
+#: templates/journals/pivot.html
+msgid "Поднять поле"
+msgstr "Move field up"
+
+#: click_log_view/models.py
+msgid "Подсказка"
+msgstr "Help text"
+
+#: templates/journals/board.html
+msgid "Подтвердить удаление"
+msgstr "Confirm deletion"
+
+#: templates/journals/data.html
+msgid "Поиск по всем полям"
+msgstr "Search all fields"
+
+#: templates/accounts/user_list.html
+msgid "Поиск: логин, имя, e-mail"
+msgstr "Search by username, name, or email"
+
+#: templates/journals/_widget_result.html
+#, python-format
+msgid "Показано %(points)s"
+msgstr "Showing %(points)s"
+
+#: templates/journals/data.html
+#, python-format
+msgid "Показано %(start)s–%(end)s из"
+msgstr "Showing %(start)s–%(end)s of"
+
+#: click_log_view/board.py
+msgid "Показатель"
+msgstr "Metric"
+
+#: templates/integrations/detail.html
+msgid "Показать столбцы"
+msgstr "Show columns"
+
+#: click_log_view/models.py
+msgid "Показывать в таблице"
+msgstr "Show in table"
+
+#: click_log_view/models.py templates/integrations/detail.html
+msgid "Поле"
+msgstr "Field"
+
+#: click_log_view/board.py
+msgid "Поле для расчёта"
+msgstr "Field to calculate"
+
+#: click_log_bind/forms.py
+msgid "Поле интеграции"
+msgstr "Integration field"
+
+#: templates/accounts/user_list.html templates/base.html
+msgid "Пользователи"
+msgstr "Users"
+
+#: templates/accounts/user_list.html
+msgid "Пользователи не найдены"
+msgstr "No users found"
+
+#: templates/accounts/user_list.html templates/journals/manage/journal_form.html
+msgid "Пользователь"
+msgstr "User"
+
+#: templates/accounts/user_form.html
+#, python-format
+msgid "Пользователь %(username)s"
+msgstr "User %(username)s"
+
+#: accounts/views.py
+#, python-format
+msgid "Пользователь %(username)s создан."
+msgstr "User %(username)s was created."
+
+#: accounts/views.py
+#, python-format
+msgid "Пользователь %(username)s сохранён."
+msgstr "User %(username)s was saved."
+
+#: accounts/views.py
+#, python-format
+msgid "Пользователь %(username)s удалён."
+msgstr "User %(username)s was deleted."
+
+#: click_log_view/models.py
+msgid "Поля"
+msgstr "Fields"
+
+#: click_log_view/board_views.py
+msgid "Поля журнала изменились. Откройте настройки виджета и выберите поля заново."
+msgstr "The journal fields have changed. Open the widget settings and select the fields again."
+
+#: templates/integrations/detail.html
+msgid "Поля появятся после получения данных."
+msgstr "Fields will appear after data is received."
+
+#: integrations/linux_ssh/manifest.json
+msgid "Порт SSH"
+msgstr "SSH port"
+
+#: click_log_view/models.py
+msgid "Порядок"
+msgstr "Order"
+
+#: click_log_view/board_views.py
+msgid "Порядок виджетов уже изменился. Повторите действие."
+msgstr "The widget order has already changed. Try again."
+
+#: templates/journals/manage/fields.html
+msgid "Порядок можно менять перетаскиванием строк — он определяет порядок полей в форме и столбцов в таблице по умолчанию."
+msgstr "Drag rows to set the order of fields in the form and the default order of columns in the table."
+
+#: templates/integrations/detail.html
+msgid "Последнее значение"
+msgstr "Latest value"
+
+#: click_log_view/board.py
+msgid "Последние 10 минут"
+msgstr "Last 10 minutes"
+
+#: click_log_view/board.py
+msgid "Последние 10 секунд"
+msgstr "Last 10 seconds"
+
+#: click_log_view/board.py
+msgid "Последние 12 часов"
+msgstr "Last 12 hours"
+
+#: click_log_view/board.py
+msgid "Последние 15 минут"
+msgstr "Last 15 minutes"
+
+#: click_log_view/board.py
+msgid "Последние 2 дня"
+msgstr "Last 2 days"
+
+#: click_log_view/board.py
+msgid "Последние 24 часа"
+msgstr "Last 24 hours"
+
+#: click_log_view/board.py
+msgid "Последние 3 дня"
+msgstr "Last 3 days"
+
+#: click_log_view/board.py
+msgid "Последние 3 часа"
+msgstr "Last 3 hours"
+
+#: click_log_view/board.py
+msgid "Последние 30 дней"
+msgstr "Last 30 days"
+
+#: click_log_view/board.py
+msgid "Последние 30 минут"
+msgstr "Last 30 minutes"
+
+#: click_log_view/board.py
+msgid "Последние 30 секунд"
+msgstr "Last 30 seconds"
+
+#: click_log_view/board.py
+msgid "Последние 5 дней"
+msgstr "Last 5 days"
+
+#: click_log_view/board.py
+msgid "Последние 5 минут"
+msgstr "Last 5 minutes"
+
+#: click_log_view/board.py
+msgid "Последние 6 часов"
+msgstr "Last 6 hours"
+
+#: click_log_view/board.py
+msgid "Последние 7 дней"
+msgstr "Last 7 days"
+
+#: click_log_view/board.py
+msgid "Последние 90 дней"
+msgstr "Last 90 days"
+
+#: accounts/views.py
+msgid "Последний вход"
+msgstr "Last login"
+
+#: templates/accounts/user_form.html
+#, python-format
+msgid "Последний вход: %(last_login)s · создан %(date_joined)s"
+msgstr "Last login: %(last_login)s · joined %(date_joined)s"
+
+#: click_log_view/board.py
+msgid "Последний час"
+msgstr "Last hour"
+
+#: click_log_view/board.py
+msgid "Последнюю минуту"
+msgstr "Last minute"
+
+#: templates/journals/pivot.html
+msgid "Построить"
+msgstr "Generate"
+
+#: templates/journals/board.html
+msgid "Предпросмотр"
+msgstr "Preview"
+
+#: click_log_view/views.py
+#, python-format
+msgid "Представление «%(name)s» сохранено."
+msgstr "View “%(name)s” was saved."
+
+#: click_log_view/views.py
+#, python-format
+msgid "Представление «%(name)s» удалено."
+msgstr "View “%(name)s” was deleted."
+
+#: templates/journals/_views_menu.html
+msgid "Представления ▾"
+msgstr "Views ▾"
+
+#: templates/integrations/detail.html
+msgid "Привязка к журналу"
+msgstr "Journal binding"
+
+#: click_log_bind/views.py
+msgid "Привязка снята."
+msgstr "Binding removed."
+
+#: click_log_bind/views.py
+msgid "Привязка сохранена."
+msgstr "Binding saved."
+
+#: templates/journals/pivot.html
+msgid "Применены поиск или фильтры журнала."
+msgstr "Journal search or filters are active."
+
+#: templates/journals/data.html
+msgid "Применить"
+msgstr "Apply"
+
+#: integrations/text_udp/manifest.json
+msgid "Принимает текстовые UDP-датаграммы и разбивает их на поля по заданному разделителю."
+msgstr "Receives text UDP datagrams and splits them into fields using a delimiter."
+
+#: templates/integrations/list.html
+msgid "Приём данных"
+msgstr "Listen"
+
+#: click_log_view/models.py
+msgid "Просмотр"
+msgstr "View"
+
+#: click_log_view/models.py
+msgid "Просмотр и редактирование"
+msgstr "View and edit"
+
+#: click_log_bind/runner.py
+msgid "Процесс не подтвердил готовность вовремя."
+msgstr "The process did not confirm readiness in time."
+
+#: templates/accounts/user_form.html
+msgid "Публичный журнал: просмотр доступен всем"
+msgstr "Public journal: anyone can view"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Публичный ключ SSH-сервера"
+msgstr "SSH server public key"
+
+#: click_log_view/board.py templates/journals/pivot.html
+msgid "Пустая строка"
+msgstr "Empty string"
+
+#: click_log_bind/models.py
+msgid "Работает"
+msgstr "Running"
+
+#: click_log_view/board.py
+msgid "Раз в сутки"
+msgstr "Daily"
+
+#: click_log_view/models.py
+msgid "Раздел"
+msgstr "Section"
+
+#: click_log_view/forms.py
+msgid "Разделитель"
+msgstr "Delimiter"
+
+#: integrations/text_udp/manifest.json
+msgid "Разделитель заголовков"
+msgstr "Header delimiter"
+
+#: integrations/text_udp/manifest.json
+msgid "Разделитель полей"
+msgstr "Field delimiter"
+
+#: click_log_view/board.py click_log_view/pivot.py
+msgid "Расчёт"
+msgstr "Calculation"
+
+#: templates/journals/record_form.html
+msgid "Редактирование записи"
+msgstr "Edit record"
+
+#: templates/integrations/list.html
+msgid "Режим"
+msgstr "Mode"
+
+#: templates/journals/_data_tabs.html
+msgid "Режим просмотра журнала"
+msgstr "Journal view mode"
+
+#: accounts/views.py
+msgid "Роль"
+msgstr "Role"
+
+#: templates/accounts/user_list.html
+msgid "С доступом к любому журналу"
+msgstr "With access to any journal"
+
+#: templates/accounts/user_list.html templates/journals/board.html templates/journals/data.html
+msgid "Сбросить"
+msgstr "Reset"
+
+#: templates/journals/data.html
+msgid "Сбросить поиск, фильтры, сортировку и столбцы"
+msgstr "Reset search, filters, sorting, and columns"
+
+#: templates/integrations/journal.html
+msgid "Свободных экземпляров нет."
+msgstr "No unbound instances."
+
+#: templates/journals/pivot.html
+msgid "Сводные данные"
+msgstr "Summary"
+
+#: templates/journals/manage/field_form.html templates/journals/manage/fields.html
+msgid "Свойства"
+msgstr "Properties"
+
+#: templates/journals/_views_menu.html
+#, python-format
+msgid "Сделать «%(name)s» представлением по умолчанию"
+msgstr "Set “%(name)s” as the default view"
+
+#: templates/journals/_views_menu.html
+msgid "Сделать представлением по умолчанию"
+msgstr "Set as default view"
+
+#: click_log_bind/catalog.py
+msgid "Секрет не может иметь значение по умолчанию или список вариантов."
+msgstr "A secret cannot have a default value or a list of choices."
+
+#: click_log_view/board.py
+msgid "Сине-оранжевая"
+msgstr "Blue and orange"
+
+#: templates/journals/record_form.html
+msgid "Служебные поля"
+msgstr "System fields"
+
+#: templates/journals/manage/fields.html
+msgid "Служебные столбцы есть в каждом журнале:"
+msgstr "Every journal has system columns:"
+
+#: templates/accounts/password_form.html
+msgid "Смена пароля"
+msgstr "Change password"
+
+#: templates/journals/manage/field_form.html
+msgid "Смена типа преобразует существующие данные в ClickHouse. Если какое-то значение не удастся преобразовать, изменение будет отклонено."
+msgstr "Changing the type converts existing data in ClickHouse. The change is rejected if any value cannot be converted."
+
+#: templates/base.html
+msgid "Сменить пароль"
+msgstr "Change password"
+
+#: templates/journals/data.html
+msgid "Снять выделение"
+msgstr "Clear selection"
+
+#: templates/journals/_views_menu.html
+msgid "Снять отметку по умолчанию"
+msgstr "Clear default"
+
+#: templates/journals/_views_menu.html
+#, python-format
+msgid "Снять отметку по умолчанию для «%(name)s»"
+msgstr "Clear default for “%(name)s”"
+
+#: templates/integrations/detail.html
+msgid "Снять привязку"
+msgstr "Unbind"
+
+#: templates/journals/data.html
+msgid "Совет: щёлкните правой кнопкой по ячейке таблицы, чтобы отфильтровать по её значению."
+msgstr "Tip: Right-click a table cell to filter by its value."
+
+#: accounts/views.py templates/journals/manage/list.html
+msgid "Создан"
+msgstr "Created"
+
+#: click_log_view/schema.py
+msgid "Создано"
+msgstr "Created"
+
+#: templates/journals/manage/journal_form.html
+msgid "Создать"
+msgstr "Create"
+
+#: templates/journals/manage/journal_form.html templates/journals/manage/list.html
+msgid "Создать журнал"
+msgstr "Create journal"
+
+#: templates/journals/home.html
+msgid "Создать первый журнал"
+msgstr "Create the first journal"
+
+#: templates/integrations/create.html templates/integrations/list.html
+msgid "Создать экземпляр"
+msgstr "Create instance"
+
+#: templates/integrations/journal.html
+msgid "Сопоставить поля"
+msgstr "Map fields"
+
+#: templates/journals/data.html
+msgid "Сортировка по убыванию,Сортировка по возрастанию"
+msgstr "Sort descending,Sort ascending"
+
+#: click_log_view/forms.py click_log_view/models.py
+msgid "Сортировка по умолчанию"
+msgstr "Default sort order"
+
+#: click_log_bind/views.py
+msgid "Состояние экземпляра изменилось. Повторите сохранение."
+msgstr "The instance state has changed. Save again."
+
+#: templates/accounts/user_form.html templates/journals/_views_forms.html templates/journals/board.html templates/journals/manage/field_form.html templates/journals/manage/journal_form.html templates/journals/record_form.html
+msgid "Сохранить"
+msgstr "Save"
+
+#: templates/journals/manage/field_form.html templates/journals/record_form.html
+msgid "Сохранить и добавить ещё"
+msgstr "Save and add another"
+
+#: templates/integrations/detail.html
+msgid "Сохранить настройки"
+msgstr "Save settings"
+
+#: templates/accounts/password_form.html
+msgid "Сохранить пароль"
+msgstr "Save password"
+
+#: templates/integrations/detail.html
+msgid "Сохранить привязку"
+msgstr "Save binding"
+
+#: templates/journals/_views_menu.html
+msgid "Сохранить текущее…"
+msgstr "Save current view…"
+
+#: templates/journals/data.html
+msgid "Сохраняются поиск, фильтры, сортировка, набор и порядок столбцов, размер страницы."
+msgstr "Saves the search, filters, sorting, selected columns and their order, and page size."
+
+#: templates/journals/pivot.html
+msgid "Сохраняются поля и порядок группировки строк и столбцов, расчёт, числовое поле, поиск и фильтры."
+msgstr "Saves the grouping fields and their order for rows and columns, the calculation, the numeric field, the search, and the filters."
+
+#: templates/journals/_views_menu.html
+msgid "Сохранённых представлений нет"
+msgstr "No saved views"
+
+#: click_log_view/board.py
+msgid "Спидометр"
+msgstr "Gauge"
+
+#: templates/journals/_widget_gauge.html
+#, python-format
+msgid "Спидометр · %(title)s"
+msgstr "Gauge · %(title)s"
+
+#: click_log_view/board.py
+msgid "Сплошной цвет"
+msgstr "Solid color"
+
+#: click_log_view/pivot.py
+msgid "Среднее"
+msgstr "Average"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Средняя нагрузка за 1 мин"
+msgstr "1-minute load average"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Средняя нагрузка за 15 мин"
+msgstr "15-minute load average"
+
+#: integrations/linux_ssh/manifest.json
+msgid "Средняя нагрузка за 5 мин"
+msgstr "5-minute load average"
+
+#: click_log_view/models.py
+msgid "Ссылка (URL)"
+msgstr "Link (URL)"
+
+#: click_log_view/models.py templates/journals/_data_tabs.html
+msgid "Статистика"
+msgstr "Statistics"
+
+#: accounts/views.py templates/integrations/journal.html templates/integrations/list.html
+msgid "Статус"
+msgstr "Status"
+
+#: templates/journals/manage/field_form.html
+msgid "Столбец"
+msgstr "Column"
+
+#: click_log_view/manage_views.py
+#, python-format
+msgid "Столбец %(name)s и все его значения в журнале «%(journal)s» будут удалены безвозвратно."
+msgstr "The column %(name)s and all its values in “%(journal)s” will be permanently deleted."
+
+#: templates/journals/manage/field_form.html
+#, python-format
+msgid "Столбец «%(label)s»"
+msgstr "Column “%(label)s”"
+
+#: click_log_view/manage_views.py
+#, python-format
+msgid "Столбец «%(label)s» добавлен."
+msgstr "Column “%(label)s” was added."
+
+#: click_log_view/manage_views.py
+#, python-format
+msgid "Столбец «%(label)s» сохранён."
+msgstr "Column “%(label)s” was saved."
+
+#: click_log_view/manage_views.py
+#, python-format
+msgid "Столбец «%(label)s» удалён."
+msgstr "Column “%(label)s” was deleted."
+
+#: click_log_view/forms.py
+msgid "Столбец с таким именем уже есть."
+msgstr "A column with this name already exists."
+
+#: templates/journals/manage/list.html
+msgid "Столбцов"
+msgstr "Columns"
+
+#: templates/journals/manage/fields.html
+msgid "Столбцов пока нет."
+msgstr "No columns yet."
+
+#: click_log_view/pivot.py templates/journals/data.html templates/journals/manage/_tabs.html templates/journals/manage/list.html
+msgid "Столбцы"
+msgstr "Columns"
+
+#: templates/journals/manage/fields.html
+#, python-format
+msgid "Столбцы · %(name)s"
+msgstr "Columns · %(name)s"
+
+#: templates/integrations/detail.html
+#, python-format
+msgid "Столбцы журнала «%(name)s»"
+msgstr "Columns in “%(name)s”"
+
+#: templates/journals/_widget_columns.html
+#, python-format
+msgid "Столбчатая диаграмма · %(title)s"
+msgstr "Bar chart · %(title)s"
+
+#: templates/accounts/user_list.html
+#, python-format
+msgid "Страница %(number)s из %(num_pages)s"
+msgstr "Page %(number)s of %(num_pages)s"
+
+#: click_log_view/models.py
+msgid "Строк на странице по умолчанию"
+msgstr "Default rows per page"
+
+#: templates/journals/data.html
+msgid "Строк:"
+msgstr "Rows:"
+
+#: click_log_view/models.py
+msgid "Строка"
+msgstr "String"
+
+#: click_log_view/views.py
+#, python-format
+msgid "Строка %(lineno)s, «%(label)s»: %(e)s"
+msgstr "Row %(lineno)s, “%(label)s”: %(e)s"
+
+#: click_log_view/views.py
+#, python-format
+msgid "Строка %(lineno)s, «%(label)s»: обязательное поле не заполнено"
+msgstr "Row %(lineno)s, “%(label)s”: required field is empty"
+
+#: click_log_view/manage_views.py
+msgid "Строка с проверкой формата e-mail."
+msgstr "Text validated as an email address."
+
+#: click_log_view/manage_views.py
+msgid "Строка с проверкой формата ссылки; в таблице отображается ссылкой."
+msgstr "Text validated as a URL and displayed as a link in the table."
+
+#: click_log_view/pivot.py
+msgid "Строки"
+msgstr "Rows"
+
+#: click_log_view/pivot.py
+msgid "Сумма"
+msgstr "Sum"
+
+#: click_log_view/templatetags/journal_tags.py
+msgid "ТБ"
+msgstr "TB"
+
+#: click_log_view/board.py
+msgid "Таблица"
+msgstr "Table"
+
+#: templates/journals/manage/list.html
+msgid "Таблица ClickHouse"
+msgstr "ClickHouse table"
+
+#: templates/journals/manage/list.html
+msgid "Таблица не найдена в ClickHouse"
+msgstr "Table not found in ClickHouse"
+
+#: click_log_view/forms.py
+msgid "Табуляция"
+msgstr "Tab"
+
+#: integrations/text_udp/manifest.json
+msgid "Текст по UDP"
+msgstr "Text over UDP"
+
+#: templates/includes/theme_picker.html
+msgid "Текущая тема — светлая. Следующая — тёмная."
+msgstr "Current theme: light. Next: dark."
+
+#: templates/includes/theme_picker.html
+msgid "Текущая тема — системная. Следующая — светлая."
+msgstr "Current theme: system. Next: light."
+
+#: templates/includes/theme_picker.html
+msgid "Текущая тема — тёмная. Следующая — системная."
+msgstr "Current theme: dark. Next: system."
+
+#: templates/journals/import.html
+msgid "Тип"
+msgstr "Type"
+
+#: templates/journals/manage/fields.html
+msgid "Тип ClickHouse"
+msgstr "ClickHouse type"
+
+#: click_log_view/board.py
+msgid "Тип виджета"
+msgstr "Widget type"
+
+#: click_log_view/models.py templates/journals/manage/fields.html
+msgid "Тип данных"
+msgstr "Data type"
+
+#: click_log_view/models.py
+msgid "Только латинские буквы, цифры и «_», первый символ — буква, не длиннее 63 символов."
+msgstr "Use Latin letters, digits, and underscores. Start with a letter and use up to 63 characters."
+
+#: click_log_view/forms.py
+msgid "Точка с запятой ( ; )"
+msgstr "Semicolon ( ; )"
+
+#: click_log_view/manage_views.py
+msgid "Точное число с 2 знаками (Decimal(18,2)): суммы, цены."
+msgstr "Exact number with two decimal places (Decimal(18,2)), for example an amount or price."
+
+#: click_log_view/board.py
+msgid "Тёплая"
+msgstr "Warm"
+
+#: templates/integrations/journal.html
+msgid "У журнала пока нет интеграций."
+msgstr "This journal has no integrations yet."
+
+#: templates/journals/pivot.html
+msgid "Убрать поле"
+msgstr "Remove field"
+
+#: templates/journals/board.html
+msgid "Убрать с доски"
+msgstr "Unpin from dashboard"
+
+#: click_log_view/manage_views.py
+#, python-format
+msgid "Удаление журнала «%(journal)s»"
+msgstr "Delete journal “%(journal)s”"
+
+#: accounts/views.py
+#, python-format
+msgid "Удаление пользователя %(username)s"
+msgstr "Delete user %(username)s"
+
+#: click_log_view/manage_views.py
+#, python-format
+msgid "Удаление столбца «%(label)s»"
+msgstr "Delete column “%(label)s”"
+
+#: click_log_bind/views.py
+#, python-format
+msgid "Удаление экземпляра «%(name)s»"
+msgstr "Delete instance “%(name)s”"
+
+#: click_log_view/views.py
+#, python-format
+msgid "Удалено записей: %(value)s."
+msgstr "Records deleted: %(value)s."
+
+#: templates/accounts/user_form.html templates/confirm_delete.html templates/journals/_views_menu.html templates/journals/data.html templates/journals/manage/fields.html templates/journals/record_form.html
+msgid "Удалить"
+msgstr "Delete"
+
+#: templates/journals/board.html
+msgid "Удалить виджет"
+msgstr "Delete widget"
+
+#: templates/journals/data.html
+msgid "Удалить выбранные записи? Действие необратимо."
+msgstr "Delete the selected records? This cannot be undone."
+
+#: templates/journals/manage/journal_form.html
+msgid "Удалить журнал"
+msgstr "Delete journal"
+
+#: templates/journals/record_form.html
+msgid "Удалить запись? Действие необратимо."
+msgstr "Delete this record? This cannot be undone."
+
+#: templates/journals/_views_menu.html
+#, python-format
+msgid "Удалить представление «%(name)s»?"
+msgstr "Delete the view “%(name)s”?"
+
+#: templates/integrations/detail.html
+msgid "Удалить экземпляр"
+msgstr "Delete instance"
+
+#: click_log_view/views.py
+msgid "Укажите название представления."
+msgstr "Enter a view name."
+
+#: click_log_bind/catalog.py
+msgid "Укажите название, описание и версию пакета."
+msgstr "Provide the package name, description, and version."
+
+#: click_log_view/forms.py
+msgid "Укажите хотя бы один вариант."
+msgstr "Enter at least one option."
+
+#: click_log_view/board.py
+msgid "Укажите цвет в формате #RRGGBB."
+msgstr "Enter a color in #RRGGBB format."
+
+#: click_log_view/manage_views.py
+msgid "Уникальный идентификатор (UUID)."
+msgstr "Universally unique identifier (UUID)."
+
+#: templates/integrations/journal.html
+msgid "Управление интеграциями"
+msgstr "Manage integrations"
+
+#: accounts/forms.py
+msgid "Управляет пользователями и журналами, имеет полный доступ ко всем журналам."
+msgstr "Manages users and journals and has full access to every journal."
+
+#: templates/accounts/user_form.html templates/journals/manage/journal_form.html
+msgid "Уровень доступа"
+msgstr "Access level"
+
+#: click_log_view/models.py
+msgid "Участвует в быстром поиске"
+msgstr "Include in quick search"
+
+#: templates/accounts/user_form.html
+msgid "Учётная запись"
+msgstr "Account"
+
+#: accounts/views.py
+msgid "ФИО"
+msgstr "Full name"
+
+#: click_log_view/forms.py
+msgid "Файл CSV"
+msgstr "CSV file"
+
+#: click_log_view/board.py templates/journals/board.html
+msgid "Фильтр виджета"
+msgstr "Widget filter"
+
+#: templates/journals/data.html
+msgid "Фильтр применён"
+msgstr "Filter applied"
+
+#: templates/journals/data.html
+msgid "Фильтры"
+msgstr "Filters"
+
+#: templates/journals/import.html
+msgid "Формат файла"
+msgstr "File format"
+
+#: click_log_view/board.py
+msgid "Холодная"
+msgstr "Cool"
+
+#: click_log_view/board.py
+msgid "Цвет виджета"
+msgstr "Widget color"
+
+#: click_log_view/manage_views.py
+msgid "Целое со знаком (Int64): количество, код ответа, размер."
+msgstr "Signed integer (Int64), for example a count, response code, or size."
+
+#: click_log_view/models.py
+msgid "Целое число"
+msgstr "Integer"
+
+#: click_log_view/board.py
+msgid "Частота обновления данных"
+msgstr "Refresh interval"
+
+#: templates/journals/data.html templates/journals/pivot.html
+msgid "Часть условий не применена:"
+msgstr "Some conditions were skipped:"
+
+#: templates/journals/_widget_result.html
+msgid "Часть условий фильтра пропущена."
+msgstr "Some filter conditions were skipped."
+
+#: click_log_view/pivot.py
+msgid "Числовое поле"
+msgstr "Numeric field"
+
+#: click_log_view/board.py
+msgid "Ширина"
+msgstr "Width"
+
+#: templates/integrations/journal.html
+msgid "Экземпляр"
+msgstr "Instance"
+
+#: click_log_bind/views.py
+#, python-format
+msgid "Экземпляр «%(name)s» удалён."
+msgstr "Instance “%(name)s” was deleted."
+
+#: click_log_bind/views.py
+msgid "Экземпляр создан."
+msgstr "Instance created."
+
+#: templates/integrations/list.html
+msgid "Экземпляры"
+msgstr "Instances"
+
+#: templates/journals/data.html
+msgid "Экспорт ▾"
+msgstr "Export ▾"
+
+#: click_log_view/forms.py
+msgid "Это имя зарезервировано системой."
+msgstr "This name is reserved."
+
+#: click_log_view/board.py
+msgid "Яркая"
+msgstr "Vivid"
+
+#: templates/base.html
+msgid "администратор"
+msgstr "administrator"
+
+#: click_log_view/query.py
+msgid "больше"
+msgstr "greater than"
+
+#: click_log_view/query.py
+msgid "больше или равно"
+msgstr "greater than or equal to"
+
+#: templates/journals/manage/fields.html
+msgid "в поиске"
+msgstr "searchable"
+
+#: click_log_view/ch.py
+#, python-format
+msgid "в столбце %(n)s пустых (NULL) значений — заполните их или разрешите NULL"
+msgstr "The column contains %(n)s NULL values. Fill them in or allow NULL."
+
+#: templates/journals/manage/fields.html
+msgid "в таблице"
+msgstr "in table"
+
+#: templates/accounts/user_list.html
+msgid "все"
+msgstr "all"
+
+#: templates/journals/manage/list.html
+msgid "все на просмотр"
+msgstr "anyone can view"
+
+#: click_log_view/query.py
+msgid "вчера"
+msgstr "yesterday"
+
+#: templates/accounts/user_list.html
+msgid "вы"
+msgstr "you"
+
+#: templates/journals/_widget_result.html
+msgid "групп с наибольшим значением"
+msgstr "groups with the highest values"
+
+#: click_log_view/query.py
+msgid "да"
+msgstr "yes"
+
+#: click_log_view/query.py
+msgid "за последние N дней"
+msgstr "in the last N days"
+
+#: templates/journals/manage/journal_form.html
+msgid "заблокирован"
+msgstr "disabled"
+
+#: templates/journals/import.html
+msgid "заголовку"
+msgstr "label"
+
+#: click_log_view/query.py
+msgid "заканчивается на"
+msgstr "ends with"
+
+#: templates/journals/home.html
+msgid "записей"
+msgstr "records"
+
+#: templates/accounts/user_list.html
+#, python-format
+msgid "из %(total)s"
+msgstr "of %(total)s"
+
+#: templates/journals/import.html
+msgid "или"
+msgstr "or"
+
+#: templates/journals/import.html
+msgid "имени"
+msgstr "name"
+
+#: click_log_view/query.py
+msgid "количество дней вне диапазона"
+msgstr "the number of days is out of range"
+
+#: click_log_view/query.py
+msgid "между"
+msgstr "between"
+
+#: click_log_view/query.py
+msgid "меньше"
+msgstr "less than"
+
+#: click_log_view/query.py
+msgid "меньше или равно"
+msgstr "less than or equal to"
+
+#: click_log_view/query.py
+msgid "начинается с"
+msgstr "starts with"
+
+#: click_log_view/query.py
+msgid "не позже"
+msgstr "on or before"
+
+#: click_log_view/query.py
+msgid "не пусто"
+msgstr "not empty"
+
+#: click_log_view/query.py
+msgid "не равно"
+msgstr "does not equal"
+
+#: click_log_view/query.py
+msgid "не раньше"
+msgstr "on or after"
+
+#: click_log_view/query.py
+msgid "не содержит"
+msgstr "does not contain"
+
+#: click_log_view/query.py
+msgid "не указано значение"
+msgstr "enter a value"
+
+#: click_log_view/query.py
+msgid "не указаны границы диапазона"
+msgstr "enter the range boundaries"
+
+#: click_log_view/query.py
+msgid "не указаны границы периода"
+msgstr "enter the date range boundaries"
+
+#: click_log_view/query.py
+msgid "нет"
+msgstr "no"
+
+#: templates/accounts/user_form.html templates/journals/manage/journal_form.html
+msgid "нет доступа"
+msgstr "no access"
+
+#: templates/integrations/list.html
+msgid "нет пакетов."
+msgstr "directory contains no packages."
+
+#: templates/journals/manage/list.html
+msgid "нет таблицы"
+msgstr "table missing"
+
+#: click_log_view/query.py
+msgid "ни одно из"
+msgstr "is none of"
+
+#: templates/accounts/user_form.html templates/accounts/user_list.html
+msgid "никогда"
+msgstr "never"
+
+#: templates/journals/_views_menu.html
+msgid "общее"
+msgstr "shared"
+
+#: templates/journals/_views_forms.html
+msgid "общее для всех пользователей журнала"
+msgstr "shared with all users of the journal"
+
+#: templates/journals/manage/fields.html
+msgid "обязательное"
+msgstr "required"
+
+#: click_log_view/query.py
+msgid "одно из"
+msgstr "is one of"
+
+#: templates/journals/_widget_result.html
+msgid "первых групп по порядку значений поля"
+msgstr "groups in ascending field-value order"
+
+#: templates/journals/manage/fields.html
+#, python-format
+msgid "по умолч.: %(default_value)s"
+msgstr "default: %(default_value)s"
+
+#: click_log_view/query.py
+msgid "позже"
+msgstr "after"
+
+#: templates/journals/_widget_result.html
+msgid "последних групп по дате"
+msgstr "most recent groups by date"
+
+#: templates/accounts/user_form.html templates/journals/manage/journal_form.html
+msgid "просмотр"
+msgstr "view"
+
+#: click_log_view/query.py
+msgid "прошлый месяц"
+msgstr "last month"
+
+#: templates/accounts/user_form.html
+msgid "публичный"
+msgstr "public"
+
+#: click_log_view/query.py
+msgid "пусто"
+msgstr "empty"
+
+#: click_log_view/query.py
+msgid "равно"
+msgstr "equals"
+
+#: click_log_view/query.py
+msgid "раньше"
+msgstr "before"
+
+#: click_log_view/query.py
+msgid "рег. выражение"
+msgstr "matches regular expression"
+
+#: templates/accounts/user_form.html templates/journals/manage/journal_form.html
+msgid "редактирование"
+msgstr "edit"
+
+#: click_log_view/query.py
+msgid "сегодня"
+msgstr "today"
+
+#: templates/journals/import.html
+msgid "служебное,"
+msgstr "system,"
+
+#: click_log_view/query.py
+msgid "содержит"
+msgstr "contains"
+
+#: click_log_view/query.py
+msgid "список значений пуст"
+msgstr "the list of values is empty"
+
+#: templates/journals/home.html
+msgid "столбцов"
+msgstr "columns"
+
+#: click_log_view/forms.py
+msgid "сформируется из заголовка"
+msgstr "Generated from the label"
+
+#: click_log_view/manage_views.py
+#, python-format
+msgid "таблица %(table_name)s уже существует в ClickHouse"
+msgstr "Table %(table_name)s already exists in ClickHouse"
+
+#: click_log_view/query.py
+msgid "текущая неделя"
+msgstr "this week"
+
+#: click_log_view/query.py
+msgid "текущий год"
+msgstr "this year"
+
+#: click_log_view/query.py
+msgid "текущий месяц"
+msgstr "this month"
+
+#: templates/journals/manage/list.html
+msgid "только админы"
+msgstr "administrators only"
+
+#: click_log_view/query.py
+msgid "укажите количество дней целым числом"
+msgstr "enter a whole number of days"
+
+#: click_log_view/views.py
+msgid "… проверка остановлена, слишком много ошибок."
+msgstr "… validation stopped because there were too many errors."
+
+#: templates/accounts/user_list.html
+msgid "‹ Назад"
+msgstr "‹ Previous"
+
+#: click_log_view/board.py
+msgid "⅓ доски"
+msgstr "⅓ of dashboard"
+
+#: click_log_view/board.py
+msgid "⅔ доски"
+msgstr "⅔ of dashboard"
+
+#: templates/journals/manage/_tabs.html templates/journals/manage/journal_form.html
+msgid "← Журналы"
+msgstr "← Journals"
+
+#: templates/integrations/create.html templates/integrations/detail.html
+msgid "← Интеграции"
+msgstr "← Integrations"
+
+#: templates/accounts/user_form.html
+msgid "← Пользователи"
+msgstr "← Users"
+
+#: templates/journals/manage/field_form.html
+#, python-format
+msgid "← Столбцы журнала «%(name)s»"
+msgstr "← Columns in “%(name)s”"

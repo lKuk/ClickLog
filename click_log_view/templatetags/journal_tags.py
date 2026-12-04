@@ -4,6 +4,7 @@ from decimal import Decimal
 from django import template
 from django.utils.html import format_html
 from django.utils.http import urlencode
+from django.utils.translation import get_language, gettext
 
 from ..models import FieldType
 
@@ -13,19 +14,23 @@ NBSP = ' '
 
 
 def _group(s):
-    return s.replace(',', NBSP)
+    return s if get_language() == 'en' else s.replace(',', NBSP)
+
+
+def _decimal(s):
+    return s if get_language() == 'en' else s.replace('.', ',')
 
 
 def format_number(v, ftype):
     if ftype == FieldType.INT:
         return _group(f'{v:,}')
     if ftype == FieldType.DECIMAL:
-        return _group(f'{v:,.2f}').replace('.', ',')
+        return _decimal(_group(f'{v:,.2f}'))
     if isinstance(v, float):
         if v != 0 and (abs(v) >= 1e15 or abs(v) < 1e-4):
-            return f'{v:g}'.replace('.', ',')
+            return _decimal(f'{v:g}')
         s = f'{v:,.6f}'.rstrip('0').rstrip('.')
-        return _group(s).replace('.', ',')
+        return _decimal(_group(s))
     return str(v)
 
 
@@ -36,7 +41,7 @@ def cell(value, col):
         return format_html('<span class="null">—</span>')
     t = col.type
     if t == FieldType.BOOL:
-        return format_html('<span class="badge {}">{}</span>', 'yes' if value else 'no', 'Да' if value else 'Нет')
+        return format_html('<span class="badge {}">{}</span>', 'yes' if value else 'no', gettext('Да') if value else gettext('Нет'))
     if t == FieldType.DATETIME and isinstance(value, datetime):
         return format_html('<span class="nowrap">{}</span>', value.strftime('%d.%m.%Y %H:%M:%S'))
     if t == FieldType.DATE and isinstance(value, date):
@@ -88,9 +93,10 @@ def is_numeric_col(col):
 def filesize(n):
     if n is None:
         return '—'
-    for unit in ('Б', 'КБ', 'МБ', 'ГБ', 'ТБ'):
-        if n < 1024 or unit == 'ТБ':
-            return f'{n:.0f} {unit}' if unit == 'Б' else f'{n:.1f} {unit}'.replace('.', ',')
+    units = (gettext('Б'), gettext('КБ'), gettext('МБ'), gettext('ГБ'), gettext('ТБ'))
+    for index, unit in enumerate(units):
+        if n < 1024 or index == len(units) - 1:
+            return f'{n:.0f} {unit}' if index == 0 else f'{_decimal(f"{n:.1f}")} {unit}'
         n /= 1024
 
 

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% load journal_tags %}
 {% block title %}{{ journal.name }}{% endblock %}
 {% block main_class %} journal-main{% endblock %}
@@ -10,17 +11,17 @@
   </div>
   <div class="head-actions">
     {% if can_edit %}
-      <a class="btn btn-primary" href="{% url 'record_create' journal.pk %}?next={{ request.get_full_path|urlencode }}">+ Запись</a>
-      <a class="btn" href="{% url 'journal_import' journal.pk %}">Импорт CSV</a>
+      <a class="btn btn-primary" href="{% url 'record_create' journal.pk %}?next={{ request.get_full_path|urlencode }}">{% translate '+ Запись' %}</a>
+      <a class="btn" href="{% url 'journal_import' journal.pk %}">{% translate 'Импорт CSV' %}</a>
     {% endif %}
     <div class="dropdown">
-      <button type="button" class="btn" data-toggle="dropdown">Экспорт ▾</button>
+      <button type="button" class="btn" data-toggle="dropdown">{% translate 'Экспорт ▾' %}</button>
       <div class="dropdown-menu right">
-        <a href="{% url 'journal_export' journal.pk %}?{{ export_query }}">CSV — видимые столбцы</a>
-        <a href="{% url 'journal_export' journal.pk %}?{{ export_query }}&all_cols=1">CSV — все столбцы</a>
+        <a href="{% url 'journal_export' journal.pk %}?{{ export_query }}">{% translate 'CSV — видимые столбцы' %}</a>
+        <a href="{% url 'journal_export' journal.pk %}?{{ export_query }}&all_cols=1">{% translate 'CSV — все столбцы' %}</a>
       </div>
     </div>
-    {% if user_is_admin %}<a class="btn btn-ghost" href="{% url 'manage_fields' journal.pk %}" title="Настройка журнала">⚙</a>{% endif %}
+    {% if user_is_admin %}<a class="btn btn-ghost" href="{% url 'manage_fields' journal.pk %}" title="{% translate 'Настройка журнала' %}">⚙</a>{% endif %}
   </div>
 </div>
 
@@ -29,79 +30,79 @@
 
   <form id="view-form" method="get" class="toolbar journal-toolbar">
     <div class="search-box grow">
-      <input type="search" name="q" value="{{ state.q }}" placeholder="Поиск по всем полям" title="Каждое слово должно встретиться. Для поиска фразы используйте кавычки." aria-label="Поиск по всем полям" autocomplete="off">
-      <button type="submit" class="btn btn-primary">Найти</button>
+      <input type="search" name="q" value="{{ state.q }}" placeholder="{% translate 'Поиск по всем полям' %}" title="{% translate 'Каждое слово должно встретиться. Для поиска фразы используйте кавычки.' %}" aria-label="{% translate 'Поиск по всем полям' %}" autocomplete="off">
+      <button type="submit" class="btn btn-primary">{% translate 'Найти' %}</button>
     </div>
     <input type="hidden" name="filter" value="">
     <input type="hidden" name="sort" value="{{ state.sort_param }}">
     <input type="hidden" name="cols" value="{{ state.cols|join:',' }}">
     <input type="hidden" name="per" value="{{ state.per }}">
     <div class="toolbar-actions">
-      <button type="button" class="btn{% if state.has_filter %} btn-active{% endif %}" data-panel="filter-panel">Фильтры<span class="count" id="filter-count"></span></button>
-      <button type="button" class="btn" data-panel="cols-panel">Столбцы</button>
+      <button type="button" class="btn{% if state.has_filter %} btn-active{% endif %}" data-panel="filter-panel">{% translate 'Фильтры' %}<span class="count" id="filter-count"></span></button>
+      <button type="button" class="btn" data-panel="cols-panel">{% translate 'Столбцы' %}</button>
       {% include 'journals/_views_menu.html' %}
       {% if state.q or state.has_filter or request.GET.sort or request.GET.cols %}
-        <a class="btn btn-ghost" href="{% url 'journal_data' journal.pk %}?reset=1" title="Сбросить поиск, фильтры, сортировку и столбцы">Сбросить</a>
+        <a class="btn btn-ghost" href="{% url 'journal_data' journal.pk %}?reset=1" title="{% translate 'Сбросить поиск, фильтры, сортировку и столбцы' %}">{% translate 'Сбросить' %}</a>
       {% endif %}
     </div>
   </form>
 </div>
 
-{% include 'journals/_views_forms.html' with view_help='Сохраняются поиск, фильтры, сортировка, набор и порядок столбцов, размер страницы.' %}
+{% include 'journals/_views_forms.html' with view_help=_('Сохраняются поиск, фильтры, сортировка, набор и порядок столбцов, размер страницы.') %}
 
 <div id="filter-panel" class="panel"{% if not page.errors %} hidden{% endif %}>
   <div id="filter-builder"></div>
   {% if page.errors %}
-    <div class="msg msg-warning">Часть условий не применена:<ul>{% for e in page.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+    <div class="msg msg-warning">{% translate 'Часть условий не применена:' %}<ul>{% for e in page.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
   {% endif %}
   <div class="panel-actions">
-    <button type="button" class="btn btn-primary" id="filter-apply">Применить</button>
-    <button type="button" class="btn" id="filter-clear">Очистить</button>
-    <span class="help">Совет: щёлкните правой кнопкой по ячейке таблицы, чтобы отфильтровать по её значению.</span>
+    <button type="button" class="btn btn-primary" id="filter-apply">{% translate 'Применить' %}</button>
+    <button type="button" class="btn" id="filter-clear">{% translate 'Очистить' %}</button>
+    <span class="help">{% translate 'Совет: щёлкните правой кнопкой по ячейке таблицы, чтобы отфильтровать по её значению.' %}</span>
   </div>
 </div>
 
 <div id="cols-panel" class="panel" hidden>
-  <div class="help">Отметьте нужные столбцы и перетащите их, чтобы изменить порядок.</div>
+  <div class="help">{% translate 'Отметьте нужные столбцы и перетащите их, чтобы изменить порядок.' %}</div>
   <ul id="cols-list" class="cols-list"></ul>
   <div class="panel-actions">
-    <button type="button" class="btn btn-primary" id="cols-apply">Применить</button>
-    <button type="button" class="btn" id="cols-all">Все</button>
-    <button type="button" class="btn" id="cols-default">По умолчанию</button>
+    <button type="button" class="btn btn-primary" id="cols-apply">{% translate 'Применить' %}</button>
+    <button type="button" class="btn" id="cols-all">{% translate 'Все' %}</button>
+    <button type="button" class="btn" id="cols-default">{% translate 'По умолчанию' %}</button>
   </div>
 </div>
 
 <div id="filter-chips" class="chips-line"></div>
 
 {% if error %}
-  <div class="msg msg-error"><b>Ошибка запроса к ClickHouse.</b> {{ error }}</div>
+  <div class="msg msg-error"><b>{% translate 'Ошибка запроса к ClickHouse.' %}</b> {{ error }}</div>
 {% endif %}
 
 {% if page %}
 <form id="rows-form" method="post" action="{% url 'records_delete' journal.pk %}">{% csrf_token %}
 <input type="hidden" name="next" value="{{ request.get_full_path }}">
 <div class="bulk-bar" id="bulk-bar" hidden>
-  Выбрано: <b id="bulk-count">0</b>
-  <button class="btn btn-danger btn-sm" data-confirm="Удалить выбранные записи? Действие необратимо.">Удалить</button>
-  <button type="button" class="btn btn-ghost btn-sm" id="bulk-clear">Снять выделение</button>
+  {% translate 'Выбрано:' %} <b id="bulk-count">0</b>
+  <button class="btn btn-danger btn-sm" data-confirm="{% translate 'Удалить выбранные записи? Действие необратимо.' %}">{% translate 'Удалить' %}</button>
+  <button type="button" class="btn btn-ghost btn-sm" id="bulk-clear">{% translate 'Снять выделение' %}</button>
 </div>
 <div class="table-wrap data-wrap">
 <table class="grid data-grid" id="data-grid">
   <thead><tr>
-    <th class="sel">{% if can_edit %}<input type="checkbox" id="check-all" title="Выделить все на странице">{% endif %}</th>
+    <th class="sel">{% if can_edit %}<input type="checkbox" id="check-all" title="{% translate 'Выделить все на странице' %}">{% endif %}</th>
     {% for h in headers %}
-      <th class="sortable{% if h.sort %}{% if h.sort.1 %} desc{% else %} asc{% endif %}{% endif %}{% if h.col|is_numeric_col %} num{% endif %}" data-col="{{ h.col.name }}" title="{{ h.col.label }}{% if h.col.label != h.col.name %} ({{ h.col.name }}){% endif %} · щелчок — сортировка, Shift+щелчок — добавить к сортировке{% if headers|length > 1 %}, перетаскивание заголовка — перемещение столбца{% endif %}">
+      <th class="sortable{% if h.sort %}{% if h.sort.1 %} desc{% else %} asc{% endif %}{% endif %}{% if h.col|is_numeric_col %} num{% endif %}" data-col="{{ h.col.name }}" title="{{ h.col.label }}{% if h.col.label != h.col.name %} ({{ h.col.name }}){% endif %} {% translate '· щелчок — сортировка, Shift+щелчок — добавить к сортировке' %}{% if headers|length > 1 %}{% translate ', перетаскивание заголовка — перемещение столбца' %}{% endif %}">
         <div class="th-content">
           <div class="th-caption">
             <span class="th-label" title="{{ h.col.label }}">{{ h.col.label }}</span>
-            {% if h.filtered %}<span class="th-filter" role="img" aria-label="Фильтр применён" title="Фильтр применён"></span>{% endif %}
-            {% if h.sort %}{% with sort_title=h.sort.1|yesno:'Сортировка по убыванию,Сортировка по возрастанию' %}
+            {% if h.filtered %}<span class="th-filter" role="img" aria-label="{% translate 'Фильтр применён' %}" title="{% translate 'Фильтр применён' %}"></span>{% endif %}
+            {% if h.sort %}{% with sort_title=h.sort.1|yesno:_('Сортировка по убыванию,Сортировка по возрастанию') %}
               <span class="th-sort-status" role="img" aria-label="{{ sort_title }}{% if state.sort|length > 1 %} ({{ h.sort.0 }}){% endif %}" title="{{ sort_title }}{% if state.sort|length > 1 %} ({{ h.sort.0 }}){% endif %}"><span class="sort-ind"></span>{% if state.sort|length > 1 %}<sup class="sort-n">{{ h.sort.0 }}</sup>{% endif %}</span>
             {% endwith %}{% endif %}
           </div>
           <div class="th-actions">
             {% if not h.sort %}<span class="th-sort-hint" aria-hidden="true">⇅</span>{% endif %}
-            <button type="button" class="th-menu" title="Меню столбца">▾</button>
+            <button type="button" class="th-menu" title="{% translate 'Меню столбца' %}">▾</button>
           </div>
         </div>
       </th>
@@ -110,11 +111,11 @@
   <tbody>
   {% for r in rows %}
     <tr data-id="{{ r.id }}">
-      <td class="sel">{% if can_edit %}<input type="checkbox" name="ids" value="{{ r.id }}">{% endif %}<a class="open" href="{% url 'record_edit' journal.pk r.id %}?next={{ request.get_full_path|urlencode }}" title="Открыть запись">↗</a></td>
+      <td class="sel">{% if can_edit %}<input type="checkbox" name="ids" value="{{ r.id }}">{% endif %}<a class="open" href="{% url 'record_edit' journal.pk r.id %}?next={{ request.get_full_path|urlencode }}" title="{% translate 'Открыть запись' %}">↗</a></td>
       {% for col, v in r.cells %}<td data-col="{{ col.name }}" data-v="{{ v|raw_value }}"{% if v is None %} data-null="1"{% endif %}{% if col|is_numeric_col %} class="num"{% endif %}>{{ v|cell:col }}</td>{% endfor %}
     </tr>
   {% empty %}
-    <tr><td colspan="{{ headers|length|add:1 }}" class="empty">{% if state.q or state.has_filter %}Ничего не найдено. Измените условия поиска.{% else %}В журнале пока нет записей.{% endif %}</td></tr>
+    <tr><td colspan="{{ headers|length|add:1 }}" class="empty">{% if state.q or state.has_filter %}{% translate 'Ничего не найдено. Измените условия поиска.' %}{% else %}{% translate 'В журнале пока нет записей.' %}{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 </table>
@@ -122,7 +123,7 @@
 </form>
 
 <div class="table-footer">
-  <div class="muted">{% if page.total %}Показано {{ page.start|thousands }}–{{ page.end|thousands }} из <b>{{ page.total|thousands }}</b>{% else %}Записей: 0{% endif %}</div>
+  <div class="muted">{% if page.total %}{% blocktranslate with start=page.start|thousands end=page.end|thousands %}Показано {{ start }}–{{ end }} из{% endblocktranslate %} <b>{{ page.total|thousands }}</b>{% else %}{% translate 'Записей: 0' %}{% endif %}</div>
   {% if page.pages > 1 %}
   <nav class="pages">
     {% if page.page > 1 %}<a href="{% page_qs base_query page.page|add:-1 %}">‹</a>{% endif %}
@@ -134,7 +135,7 @@
     {% if page.page < page.pages %}<a href="{% page_qs base_query page.page|add:1 %}">›</a>{% endif %}
   </nav>
   {% endif %}
-  <label class="per-page">Строк:
+  <label class="per-page">{% translate 'Строк:' %}
     <select id="per-select">{% for n in page_sizes %}<option value="{{ n }}"{% if n == state.per %} selected{% endif %}>{{ n }}</option>{% endfor %}</select>
   </label>
 </div>
@@ -144,6 +145,6 @@
 {{ client|json_script:'journal-client' }}
 {% endblock %}
 {% block scripts %}{% load static %}
-  <script src="{% static 'js/filter-editor.js' %}"></script>
-  <script src="{% static 'js/journal.js' %}?v=6"></script>
+  <script src="{% static 'js/filter-editor.js' %}?v=2"></script>
+  <script src="{% static 'js/journal.js' %}?v=7"></script>
 {% endblock %}

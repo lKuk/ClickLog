@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model, password_validation
+from django.utils.translation import gettext, gettext_lazy
 
 User = get_user_model()
 
@@ -9,14 +10,14 @@ class UserForm(forms.ModelForm):
         model = User
         fields = ['username', 'last_name', 'first_name', 'email', 'is_active', 'is_superuser']
         labels = {
-            'username': 'Логин',
-            'is_active': 'Активен (может входить в систему)',
-            'is_superuser': 'Администратор',
+            'username': gettext_lazy('Логин'),
+            'is_active': gettext_lazy('Активен (может входить в систему)'),
+            'is_superuser': gettext_lazy('Администратор'),
         }
         help_texts = {
-            'username': 'Буквы, цифры и символы @ . + - _',
+            'username': gettext_lazy('Буквы, цифры и символы @ . + - _'),
             'is_active': '',
-            'is_superuser': 'Управляет пользователями и журналами, имеет полный доступ ко всем журналам.',
+            'is_superuser': gettext_lazy('Управляет пользователями и журналами, имеет полный доступ ко всем журналам.'),
         }
 
     def __init__(self, *args, current_user=None, **kwargs):
@@ -27,9 +28,9 @@ class UserForm(forms.ModelForm):
         data = super().clean()
         if self.instance.pk and self.instance.pk == getattr(self.current_user, 'pk', None):
             if not data.get('is_active'):
-                self.add_error('is_active', 'Нельзя заблокировать самого себя.')
+                self.add_error('is_active', gettext('Нельзя заблокировать самого себя.'))
             if not data.get('is_superuser'):
-                self.add_error('is_superuser', 'Нельзя снять права администратора с самого себя.')
+                self.add_error('is_superuser', gettext('Нельзя снять права администратора с самого себя.'))
         return data
 
     def save(self, commit=True):
@@ -41,13 +42,18 @@ class UserForm(forms.ModelForm):
 
 
 class UserCreateForm(UserForm):
-    password1 = forms.CharField(label='Пароль', strip=False, widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}))
-    password2 = forms.CharField(label='Пароль ещё раз', strip=False, widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}))
+    password1 = forms.CharField(
+        label=gettext_lazy('Пароль'), strip=False, widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+    )
+    password2 = forms.CharField(
+        label=gettext_lazy('Пароль ещё раз'), strip=False,
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+    )
 
     def clean_password2(self):
         p1, p2 = self.cleaned_data.get('password1'), self.cleaned_data.get('password2')
         if p1 and p2 and p1 != p2:
-            raise forms.ValidationError('Пароли не совпадают.')
+            raise forms.ValidationError(gettext('Пароли не совпадают.'))
         return p2
 
     def _post_clean(self):

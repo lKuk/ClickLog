@@ -1,4 +1,4 @@
-<select name="access_{{ pk }}" class="access-select">
-  <option value="">Нет доступа</option>
+{% load i18n %}<select name="access_{{ pk }}" class="access-select">
+  <option value="">{% translate 'Нет доступа' %}</option>
   {% for value, label in levels %}<option value="{{ value }}"{% if value == level %} selected{% endif %}>{{ label }}</option>{% endfor %}
 </select>

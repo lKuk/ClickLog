@@ -1,0 +1,13 @@
+{% load i18n %}
+{% get_current_language as language %}
+{% if language == 'en' %}
+  <button type="submit" form="language-form" name="language" value="ru" class="language-picker"
+          title="{% translate 'Переключить на русский' %}" aria-label="{% translate 'Переключить на русский' %}">
+    <span aria-hidden="true">EN</span>
+  </button>
+{% else %}
+  <button type="submit" form="language-form" name="language" value="en" class="language-picker"
+          title="{% translate 'Переключить на английский' %}" aria-label="{% translate 'Переключить на английский' %}">
+    <span aria-hidden="true">RU</span>
+  </button>
+{% endif %}

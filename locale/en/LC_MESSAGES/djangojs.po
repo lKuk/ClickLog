@@ -1,0 +1,280 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ClickLog\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: static/js/integrations.js
+msgid " · ожидает подтверждения"
+msgstr " · awaiting confirmation"
+
+#: static/js/pivot.js
+msgid " · уровень "
+msgstr " · level "
+
+#: static/js/filter-editor.js
+msgid " НЕ"
+msgstr " NOT"
+
+#: static/js/filter-editor.js
+msgid " дн."
+msgstr " days"
+
+#: static/js/filter-editor.js
+msgid " за последние "
+msgstr " in the last "
+
+#: static/js/filter-editor.js
+msgid " и "
+msgstr " and "
+
+#: static/js/filter-editor.js
+msgid " или "
+msgstr " or "
+
+#: static/js/filter-editor.js
+msgid " по "
+msgstr " to "
+
+#: static/js/filter-editor.js
+msgid " с "
+msgstr " from "
+
+#: static/js/filter-editor.js
+msgid "+ Группа"
+msgstr "+ Group"
+
+#: static/js/journal.js
+msgid "+ Добавить к сортировке ↑"
+msgstr "+ Add to sort order ↑"
+
+#: static/js/journal.js
+msgid "+ Добавить к сортировке ↓"
+msgstr "+ Add to sort order ↓"
+
+#: static/js/filter-editor.js
+msgid "+ Условие"
+msgstr "+ Condition"
+
+#: static/js/journal.js
+msgid ": пусто"
+msgstr ": empty"
+
+#: static/js/journal.js
+msgid "= Равно этому значению"
+msgstr "= Equal to this value"
+
+#: static/js/board.js
+msgid "Автообновление остановлено. Перезагрузите страницу."
+msgstr "Automatic refresh stopped. Reload the page."
+
+#: static/js/journal.js
+msgid "В тот же день"
+msgstr "On the same day"
+
+#: static/js/filter-editor.js
+msgid "Все условия (И)"
+msgstr "Match all conditions (AND)"
+
+#: static/js/filter-editor.js
+msgid "Выберите оператор"
+msgstr "Select an operator"
+
+#: static/js/filter-editor.js
+msgid "Выберите поле"
+msgstr "Select a field"
+
+#: static/js/journal.js
+msgid "Выберите хотя бы один столбец."
+msgstr "Select at least one column."
+
+#: static/js/filter-editor.js
+msgid "Да"
+msgstr "Yes"
+
+#: static/js/integrations.js
+msgid "Диспетчер недоступен"
+msgstr "Integration manager unavailable"
+
+#: static/js/integrations.js
+msgid "Запустить"
+msgstr "Start"
+
+#: static/js/filter-editor.js
+msgid "Инвертировать группу"
+msgstr "Negate the group"
+
+#: static/js/journal.js
+msgid "Копировать значение"
+msgstr "Copy value"
+
+#: static/js/filter-editor.js
+msgid "Логика группы"
+msgstr "Group logic"
+
+#: static/js/filter-editor.js
+msgid "Любое из условий (ИЛИ)"
+msgstr "Match any condition (OR)"
+
+#: static/js/filter-editor.js
+msgid "НЕ "
+msgstr "NOT "
+
+#: static/js/journal.js
+msgid "Не позже"
+msgstr "On or before"
+
+#: static/js/journal.js
+msgid "Не раньше"
+msgstr "On or after"
+
+#: static/js/board.js
+msgid "Не удалось обновить данные."
+msgstr "Could not refresh data."
+
+#: static/js/journal.js
+msgid "Непустые значения"
+msgstr "Nonempty values"
+
+#: static/js/filter-editor.js
+msgid "Нет"
+msgstr "No"
+
+#: static/js/filter-editor.js
+msgid "Оператор условия"
+msgstr "Condition operator"
+
+#: static/js/integrations.js
+msgid "Остановить"
+msgstr "Stop"
+
+#: static/js/filter-editor.js
+msgid "По одному значению в строке"
+msgstr "One value per line"
+
+#: static/js/filter-editor.js
+msgid "Поле условия"
+msgstr "Condition field"
+
+#: static/js/filter-editor.js
+msgid "Поля"
+msgstr "Fields"
+
+#: static/js/column-resize.js
+msgid "Потяните, чтобы изменить ширину столбца. Двойной щелчок — подобрать ширину по содержимому"
+msgstr "Drag to resize the column. Double-click to fit the contents."
+
+#: static/js/filter-editor.js
+msgid "Пустая группа"
+msgstr "Empty group"
+
+#: static/js/journal.js
+msgid "Пустые значения"
+msgstr "Empty values"
+
+#: static/js/journal.js
+msgid "Скрыть столбец"
+msgstr "Hide column"
+
+#: static/js/filter-editor.js
+msgid "Служебные"
+msgstr "System fields"
+
+#: static/js/journal.js
+msgid "Содержит «"
+msgstr "Contains “"
+
+#: static/js/filter-editor.js
+msgid "Сравнивать по дням"
+msgstr "Compare by day"
+
+#: static/js/journal.js
+msgid "Только непустые"
+msgstr "Only nonempty"
+
+#: static/js/journal.js
+msgid "Только пустые"
+msgstr "Only empty"
+
+#: static/js/journal.js
+msgid "Убрать условие"
+msgstr "Remove condition"
+
+#: static/js/filter-editor.js
+msgid "Удалить группу"
+msgstr "Delete group"
+
+#: static/js/filter-editor.js
+msgid "Удалить условие"
+msgstr "Delete condition"
+
+#: static/js/filter-editor.js
+msgid "Указать время"
+msgstr "Include time"
+
+#: static/js/filter-editor.js
+msgid "Условий нет — показаны все записи."
+msgstr "No conditions. Showing all records."
+
+#: static/js/board.js
+msgid "Условия для виджета не заданы."
+msgstr "No widget filter conditions yet."
+
+#: static/js/journal.js
+msgid "Фильтр по столбцу…"
+msgstr "Filter by column…"
+
+#: static/js/column-resize.js
+msgid "Ширина столбца «"
+msgstr "Width of column “"
+
+#: static/js/filter-editor.js
+msgid "до"
+msgstr "to"
+
+#: static/js/filter-editor.js
+msgid "значение"
+msgstr "value"
+
+#: static/js/filter-editor.js
+msgid "от"
+msgstr "from"
+
+#: static/js/journal.js
+msgid "очистить все"
+msgstr "clear all"
+
+#: static/js/filter-editor.js
+msgid "по"
+msgstr "to"
+
+#: static/js/filter-editor.js
+msgid "с"
+msgstr "from"
+
+#: static/js/journal.js
+msgid "служебное"
+msgstr "system"
+
+#: static/js/journal.js
+msgid "↑ Сортировать по возрастанию"
+msgstr "↑ Sort ascending"
+
+#: static/js/journal.js
+msgid "↓ Сортировать по убыванию"
+msgstr "↓ Sort descending"
+
+#: static/js/journal.js
+msgid "≠ Не равно"
+msgstr "≠ Not equal"
+
+#: static/js/journal.js
+msgid "≤ Меньше или равно"
+msgstr "≤ Less than or equal to"
+
+#: static/js/journal.js
+msgid "≥ Больше или равно"
+msgstr "≥ Greater than or equal to"

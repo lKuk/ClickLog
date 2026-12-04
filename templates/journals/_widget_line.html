@@ -1,6 +1,6 @@
-{% load l10n %}
+{% load i18n %}{% load l10n %}
 <figure class="board-line">
-  <svg viewBox="0 0 600 200" role="img" aria-label="Линейный график · {{ card.title }}"{% if card.color_start %}
+  <svg viewBox="0 0 600 200" role="img" aria-label="{% blocktranslate with title=card.title %}Линейный график · {{ title }}{% endblocktranslate %}"{% if card.color_start %}
        style="--widget-paint:{% if card.gradient_id %}url(#{{ card.gradient_id }}){% else %}{{ card.color_start }}{% endif %}"{% endif %}>
     {% if card.gradient_id %}
       <defs>

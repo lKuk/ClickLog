@@ -69,7 +69,7 @@
   --shadow-lg: 0 8px 24px rgb(0 0 0 / 42%);
 }
 
-.theme-picker:not([hidden]) {
+.theme-picker:not([hidden]), .language-picker {
   display: inline-grid;
   flex: none;
   place-items: center;
@@ -84,12 +84,17 @@
   vertical-align: middle;
 }
 
-.theme-picker:hover, .theme-picker:focus-visible {
+.theme-picker:hover, .theme-picker:focus-visible,
+.language-picker:hover, .language-picker:focus-visible {
   background: var(--row-hover);
   color: var(--text);
 }
 
-.theme-picker:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.theme-picker:focus-visible, .language-picker:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.language-picker { font: 600 10px/1 var(--font); }
 .theme-picker svg {
   display: none;
   width: 15px;

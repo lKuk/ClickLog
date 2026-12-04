@@ -14,6 +14,7 @@ from django.http import Http404, JsonResponse, QueryDict, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import get_language, gettext, override
 from django.views.decorators.http import require_POST
 
 from . import ch
@@ -195,11 +196,11 @@ def filter_value(v):
     return str(v)
 
 
-def display_text(col, v):
+def display_text(col, v, *, boolean_labels=None):
     if v is None:
         return ''
     if isinstance(v, bool):
-        return 'Да' if v else 'Нет'
+        return boolean_labels[v] if boolean_labels is not None else (gettext('Да') if v else gettext('Нет'))
     if isinstance(v, datetime):
         return v.strftime('%d.%m.%Y %H:%M:%S')
     if isinstance(v, date):
@@ -220,14 +221,17 @@ def journal_export(request, pk):
     if request.GET.get('all_cols'):
         state.cols = [c.name for c in columns]
     cols = [colmap[n] for n in state.cols]
+    headers = [str(c.label) for c in cols]
+    boolean_labels = {True: gettext('Да'), False: gettext('Нет')}
 
     def generate():
         buf = io.StringIO()
         w = csv.writer(buf, delimiter=';')
         buf.write('﻿')
-        w.writerow([c.label for c in cols])
+        w.writerow(headers)
         for row in iter_rows(journal, columns, state, state.cols, settings.EXPORT_MAX_ROWS):
-            w.writerow([display_text(c, normalize_ch_value(v)) for c, v in zip(cols, row)])
+            w.writerow([display_text(c, normalize_ch_value(v), boolean_labels=boolean_labels)
+                        for c, v in zip(cols, row)])
             if buf.tell() > 65536:
                 yield buf.getvalue()
                 buf.seek(0)
@@ -238,7 +242,7 @@ def journal_export(request, pk):
     try:
         first = next(stream)
     except ch.ClickHouseError as e:
-        messages.error(request, f'Не удалось выгрузить данные: {e}')
+        messages.error(request, gettext('Не удалось выгрузить данные: %(e)s') % {'e': e})
         return redirect(reverse('journal_data', args=[pk]) + '?' + state.querystring())
 
     def chained():
@@ -273,9 +277,9 @@ def record_create(request, pk):
             try:
                 ch.insert(journal, [values + [request.user.username]], [f.name for f in fields] + ['_created_by'])
             except ch.ClickHouseError as e:
-                form.add_error(None, f'Ошибка ClickHouse: {e}')
+                form.add_error(None, gettext('Ошибка ClickHouse: %(e)s') % {'e': e})
             else:
-                messages.success(request, 'Запись добавлена.')
+                messages.success(request, gettext('Запись добавлена.'))
                 if 'add_another' in request.POST:
                     return redirect(reverse('record_create', args=[pk]) + '?' + urlencode({'next': back}))
                 return redirect(back)
@@ -300,7 +304,7 @@ def record_edit(request, pk, rid):
         messages.error(request, str(e))
         return redirect(back)
     if not res.result_rows:
-        raise Http404('Запись не найдена')
+        raise Http404(gettext('Запись не найдена'))
     record = {c.name: normalize_ch_value(v) for c, v in zip(columns, res.result_rows[0])}
     initial = {}
     for f in fields:
@@ -316,14 +320,14 @@ def record_edit(request, pk, rid):
             changes = [(colmap[f.name], _to_ch(f, form.cleaned_data[f.name])) for f in fields
                        if f.name in form.changed_data]
             if not changes:
-                messages.info(request, 'Изменений нет.')
+                messages.info(request, gettext('Изменений нет.'))
                 return redirect(back)
             try:
                 ch.update_row(journal, rid, changes)
             except ch.ClickHouseError as e:
-                form.add_error(None, f'Ошибка ClickHouse: {e}')
+                form.add_error(None, gettext('Ошибка ClickHouse: %(e)s') % {'e': e})
             else:
-                messages.success(request, 'Запись сохранена.')
+                messages.success(request, gettext('Запись сохранена.'))
                 return redirect(back)
     else:
         form = RecordForm(journal_fields=fields, initial=initial)
@@ -350,14 +354,14 @@ def records_delete(request, pk):
         except ValueError:
             pass
     if not ids:
-        messages.warning(request, 'Не выбрано ни одной записи.')
+        messages.warning(request, gettext('Не выбрано ни одной записи.'))
         return redirect(back)
     try:
         ch.delete_rows(journal, ids)
     except ch.ClickHouseError as e:
-        messages.error(request, f'Не удалось удалить: {e}')
+        messages.error(request, gettext('Не удалось удалить: %(e)s') % {'e': e})
     else:
-        messages.success(request, f'Удалено записей: {len(ids)}.')
+        messages.success(request, gettext('Удалено записей: %(value)s.') % {'value': len(ids)})
     return redirect(back)
 
 
@@ -388,7 +392,7 @@ def journal_import(request, pk):
                 text = _decode(form.cleaned_data['file'].read(), form.cleaned_data['encoding'])
             except (UnicodeDecodeError, LookupError):
                 text = None
-                errors.append('Не удалось прочитать файл в выбранной кодировке.')
+                errors.append(gettext('Не удалось прочитать файл в выбранной кодировке.'))
             if text is not None:
                 delimiter = form.cleaned_data['delimiter']
                 if delimiter == 'auto':
@@ -402,6 +406,12 @@ def journal_import(request, pk):
                 for c in importable:
                     lookup.setdefault(c.name.lower(), c)
                     lookup.setdefault(c.label.strip().lower(), c)
+                for language, _ in settings.LANGUAGES:
+                    if language != get_language():
+                        with override(language):
+                            for c in importable:
+                                if c.system:
+                                    lookup.setdefault(c.label.strip().lower(), c)
                 used = set()
                 for i, h in enumerate(header):
                     c = lookup.get(h.strip().lower())
@@ -412,10 +422,12 @@ def journal_import(request, pk):
                         ignored.append(h.strip())
                 missing = [f.label for f in fields if f.name in required and f.name not in used]
                 if not mapping:
-                    errors.append('В первой строке файла не найдено ни одного столбца журнала '
-                                  '(сопоставление идёт по имени столбца или его заголовку).')
+                    errors.append(gettext(
+                        'В первой строке файла не найдено ни одного столбца журнала '
+                        '(сопоставление идёт по имени столбца или его заголовку).'
+                    ))
                 elif missing:
-                    errors.append('В файле нет обязательных столбцов: ' + ', '.join(missing))
+                    errors.append(gettext('В файле нет обязательных столбцов: ') + ', '.join(missing))
                 else:
                     rows = []
                     for lineno, rec in enumerate(reader, start=2):
@@ -426,17 +438,23 @@ def journal_import(request, pk):
                             raw = rec[i].strip() if i < len(rec) else ''
                             if not raw:
                                 if c.name in required:
-                                    errors.append(f'Строка {lineno}, «{c.label}»: обязательное поле не заполнено')
+                                    errors.append(
+                                        gettext('Строка %(lineno)s, «%(label)s»: обязательное поле не заполнено')
+                                        % {'lineno': lineno, 'label': c.label}
+                                    )
                                     row_ok = False
                                 values.append(empty_value(c.type, c.nullable))
                                 continue
                             try:
                                 values.append(parse_value(c.type, raw, c.choices, strict=True))
                             except ValueError as e:
-                                errors.append(f'Строка {lineno}, «{c.label}»: {e}')
+                                errors.append(
+                                    gettext('Строка %(lineno)s, «%(label)s»: %(e)s')
+                                    % {'lineno': lineno, 'label': c.label, 'e': e}
+                                )
                                 row_ok = False
                         if len(errors) >= IMPORT_MAX_ERRORS:
-                            errors.append('… проверка остановлена, слишком много ошибок.')
+                            errors.append(gettext('… проверка остановлена, слишком много ошибок.'))
                             break
                         if row_ok:
                             rows.append(values)
@@ -445,16 +463,16 @@ def journal_import(request, pk):
                         names.append('_created_by')
                         rows = [r + [request.user.username] for r in rows]
                     if not errors and not rows:
-                        errors.append('В файле нет строк с данными.')
+                        errors.append(gettext('В файле нет строк с данными.'))
                     if not errors:
                         try:
                             for start in range(0, len(rows), IMPORT_CHUNK):
                                 ch.insert(journal, rows[start:start + IMPORT_CHUNK], names)
                         except ch.ClickHouseError as e:
-                            errors.append(f'Ошибка ClickHouse: {e}')
+                            errors.append(gettext('Ошибка ClickHouse: %(e)s') % {'e': e})
                         else:
-                            messages.success(request, f'Загружено записей: {len(rows)}.' + (
-                                f' Пропущены столбцы: {", ".join(ignored)}.' if ignored else ''))
+                            messages.success(request, gettext('Загружено записей: %(value)s.') % {'value': len(rows)} + (
+                                gettext(' Пропущены столбцы: %(value)s.') % {'value': ", ".join(ignored)} if ignored else ''))
                             return redirect('journal_data', pk=pk)
     else:
         form = ImportForm()
@@ -477,12 +495,12 @@ def view_save(request, pk):
     query = (request.POST.get('query') or '').lstrip('?')
     return_url = _view_url(pk, kind, query)
     if not name:
-        messages.error(request, 'Укажите название представления.')
+        messages.error(request, gettext('Укажите название представления.'))
         return redirect(return_url)
     shared = bool(request.POST.get('shared')) and can_edit(request.user, journal)
     SavedView.objects.update_or_create(journal=journal, user=request.user, name=name, kind=kind,
                                        defaults={'query': query, 'shared': shared})
-    messages.success(request, f'Представление «{name}» сохранено.')
+    messages.success(request, gettext('Представление «%(name)s» сохранено.') % {'name': name})
     return redirect(return_url)
 
 
@@ -508,5 +526,5 @@ def view_delete(request, pk, vid):
     if view.user_id != request.user.id and not is_admin(request.user):
         raise PermissionDenied
     view.delete()
-    messages.success(request, f'Представление «{view.name}» удалено.')
+    messages.success(request, gettext('Представление «%(name)s» удалено.') % {'name': view.name})
     return redirect(_next_url(request, reverse(SAVED_VIEW_ROUTES[view.kind], args=[pk])))

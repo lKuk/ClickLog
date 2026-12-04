@@ -55,23 +55,24 @@
       v = String(v);
       var m = v.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?))?$/);
       if (m) return m[3] + '.' + m[2] + '.' + m[1] + (m[4] ? ' ' + m[4] : '');
-      if (col && col.kind === 'bool') return v === '1' ? 'Да' : 'Нет';
+      if (col && col.kind === 'bool') return v === '1' ? gettext('Да') : gettext('Нет');
       return v;
     }
 
     function describe(node) {
       if (node.items) {
-        var inner = node.items.map(describe).join(node.logic === 'or' ? ' или ' : ' и ');
-        return (node.not ? 'НЕ ' : '') + '(' + inner + ')';
+        var inner = node.items.map(describe).join(node.logic === 'or' ? gettext(' или ') : gettext(' и '));
+        return (node.not ? gettext('НЕ ') : '') + '(' + inner + ')';
       }
       var col = colmap[node.col];
-      var s = (col ? col.label : node.col) + ' ' + opLabel(col, node.op);
+      var label = col ? col.label : node.col;
       if (node.op === 'between') {
-        if (node.value) s += ' с ' + fmtValue(col, node.value);
-        if (node.value2) s += ' по ' + fmtValue(col, node.value2);
-        return s.replace(' между', '');
+        var start = node.value ? gettext(' с ') + fmtValue(col, node.value) : '';
+        var end = node.value2 ? gettext(' по ') + fmtValue(col, node.value2) : '';
+        return label + start + end;
       }
-      if (node.op === 'last_days') return (col ? col.label : '') + ' за последние ' + node.value + ' дн.';
+      if (node.op === 'last_days') return (col ? col.label : '') + gettext(' за последние ') + node.value + gettext(' дн.');
+      var s = label + ' ' + opLabel(col, node.op);
       if (!NO_VALUE.has(node.op)) s += ' «' + fmtValue(col, node.value) + '»';
       return s;
     }
@@ -89,30 +90,30 @@
         items.appendChild(item.items ? renderGroup(item, group, depth + 1) : renderCond(item, group));
       });
       if (!group.items.length) {
-        const emptyText = cfg.emptyText || 'Условий нет — показаны все записи.';
-        items.appendChild(el('div', { class: 'muted fempty', text: depth ? 'Пустая группа' : emptyText }));
+        const emptyText = cfg.emptyText || gettext('Условий нет — показаны все записи.');
+        items.appendChild(el('div', { class: 'muted fempty', text: depth ? gettext('Пустая группа') : emptyText }));
       }
       var head = el('div', { class: 'fgroup-head' }, [
         el('select', {
-          class: 'logic', 'aria-label': 'Логика группы', onchange: function (e) { group.logic = e.target.value; render(); },
+          class: 'logic', 'aria-label': gettext('Логика группы'), onchange: function (e) { group.logic = e.target.value; render(); },
         }, [
-          el('option', { value: 'and', text: 'Все условия (И)', selected: group.logic !== 'or' }),
-          el('option', { value: 'or', text: 'Любое из условий (ИЛИ)', selected: group.logic === 'or' }),
+          el('option', { value: 'and', text: gettext('Все условия (И)'), selected: group.logic !== 'or' }),
+          el('option', { value: 'or', text: gettext('Любое из условий (ИЛИ)'), selected: group.logic === 'or' }),
         ]),
-        el('label', { class: 'check', title: 'Инвертировать группу' }, [
+        el('label', { class: 'check', title: gettext('Инвертировать группу') }, [
           el('input', { type: 'checkbox', checked: group.not, onchange: function (e) { group.not = e.target.checked; render(); } }),
-          ' НЕ',
+          gettext(' НЕ'),
         ]),
         el('button', {
-          type: 'button', class: 'btn btn-sm', text: '+ Условие',
+          type: 'button', class: 'btn btn-sm', text: gettext('+ Условие'),
           onclick: function () { group.items.push(newCond()); render(); focusLast(); },
         }),
         depth < 3 ? el('button', {
-          type: 'button', class: 'btn btn-sm btn-ghost', text: '+ Группа',
+          type: 'button', class: 'btn btn-sm btn-ghost', text: gettext('+ Группа'),
           onclick: function () { group.items.push({ logic: group.logic === 'or' ? 'and' : 'or', not: false, items: [newCond()] }); render(); },
         }) : null,
         parent ? el('button', {
-          type: 'button', class: 'icon-btn push-right', title: 'Удалить группу', text: '×',
+          type: 'button', class: 'icon-btn push-right', title: gettext('Удалить группу'), text: '×',
           onclick: function () { parent.items.splice(parent.items.indexOf(group), 1); render(); },
         }) : null,
       ]);
@@ -138,7 +139,7 @@
     function renderCond(cond, group) {
       var col = colmap[cond.col];
       var colSel = el('select', {
-        class: 'fcol', 'aria-label': 'Поле условия', onchange: function (e) {
+        class: 'fcol', 'aria-label': gettext('Поле условия'), onchange: function (e) {
           var nc = colmap[e.target.value];
           var keepOp = opsFor(nc).indexOf(cond.op) >= 0 && col && col.kind === nc.kind;
           cond.col = nc.name;
@@ -146,15 +147,15 @@
           render();
         },
       });
-      if (!col) colSel.appendChild(el('option', { value: '', text: 'Выберите поле', selected: true, disabled: true }));
-      var user = el('optgroup', { label: 'Поля' }), sys = el('optgroup', { label: 'Служебные' });
+      if (!col) colSel.appendChild(el('option', { value: '', text: gettext('Выберите поле'), selected: true, disabled: true }));
+      var user = el('optgroup', { label: gettext('Поля') }), sys = el('optgroup', { label: gettext('Служебные') });
       cfg.columns.forEach(function (c) {
         (c.system ? sys : user).appendChild(el('option', { value: c.name, text: c.label, selected: c.name === cond.col }));
       });
       colSel.appendChild(user); colSel.appendChild(sys);
 
       var opSel = el('select', {
-        class: 'fop', 'aria-label': 'Оператор условия', onchange: function (e) {
+        class: 'fop', 'aria-label': gettext('Оператор условия'), onchange: function (e) {
           var wasList = LIST.has(cond.op);
           cond.op = e.target.value;
           if (wasList !== LIST.has(cond.op)) cond.value = LIST.has(cond.op) ? (cond.value ? [cond.value] : []) : (Array.isArray(cond.value) ? (cond.value[0] || '') : cond.value);
@@ -162,13 +163,13 @@
         },
       }, opsFor(col).map(function (op) { return el('option', { value: op, text: opLabel(col, op), selected: op === cond.op }); }));
       if (col && !opsFor(col).includes(cond.op)) {
-        opSel.prepend(el('option', { value: '', text: 'Выберите оператор', selected: true, disabled: true }));
+        opSel.prepend(el('option', { value: '', text: gettext('Выберите оператор'), selected: true, disabled: true }));
       }
 
       return el('div', { class: 'fcond' }, [
         colSel, opSel, renderValue(cond, col),
         el('button', {
-          type: 'button', class: 'icon-btn', title: 'Удалить условие', text: '×',
+          type: 'button', class: 'icon-btn', title: gettext('Удалить условие'), text: '×',
           onclick: function () { group.items.splice(group.items.indexOf(cond), 1); render(); },
         }),
       ]);
@@ -184,7 +185,7 @@
           oninput: function (e) { cond.value = e.target.value; },
         }));
         if (!cond.value) cond.value = '7';
-        box.appendChild(el('span', { class: 'muted', text: ' дн.' }));
+        box.appendChild(el('span', { class: 'muted', text: gettext(' дн.') }));
         return box;
       }
 
@@ -207,7 +208,7 @@
           box.appendChild(list);
         } else {
           box.appendChild(el('textarea', {
-            rows: Math.min(Math.max(values.length, 2), 8), placeholder: 'По одному значению в строке',
+            rows: Math.min(Math.max(values.length, 2), 8), placeholder: gettext('По одному значению в строке'),
             oninput: function (e) {
               cond.value = e.target.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
             },
@@ -217,9 +218,9 @@
       }
 
       if (cond.op === 'between') {
-        box.appendChild(valueInput(cond, col, 'value', col.kind === 'temporal' ? 'с' : 'от'));
+        box.appendChild(valueInput(cond, col, 'value', col.kind === 'temporal' ? gettext('с') : gettext('от')));
         box.appendChild(el('span', { class: 'muted', text: ' — ' }));
-        box.appendChild(valueInput(cond, col, 'value2', col.kind === 'temporal' ? 'по' : 'до'));
+        box.appendChild(valueInput(cond, col, 'value2', col.kind === 'temporal' ? gettext('по') : gettext('до')));
         return box;
       }
       box.appendChild(valueInput(cond, col, 'value'));
@@ -245,7 +246,7 @@
         wrap.appendChild(input);
         if (col.type === 'datetime') {
           wrap.appendChild(el('button', {
-            type: 'button', class: 'icon-btn' + (withTime ? ' on' : ''), title: withTime ? 'Сравнивать по дням' : 'Указать время',
+            type: 'button', class: 'icon-btn' + (withTime ? ' on' : ''), title: withTime ? gettext('Сравнивать по дням') : gettext('Указать время'),
             text: '🕓', onclick: function () {
               cond[key] = withTime ? v.slice(0, 10) : (v.slice(0, 10) || new Date().toISOString().slice(0, 10)) + 'T00:00:00';
               render();
@@ -255,7 +256,7 @@
         return wrap;
       }
       var attrs = {
-        type: 'text', value: v, placeholder: placeholder || 'значение', oninput: set,
+        type: 'text', value: v, placeholder: placeholder || gettext('значение'), oninput: set,
         inputmode: col.kind === 'number' ? 'decimal' : null,
         class: col.kind === 'number' || placeholder ? 'short' : null,
       };

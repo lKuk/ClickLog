@@ -1,6 +1,7 @@
 from datetime import date, datetime
 
 from django import forms
+from django.utils.translation import gettext, gettext_lazy
 
 from .models import Field, FieldType, Journal
 from .schema import SYSTEM_COLUMNS, make_identifier, parse_value
@@ -20,15 +21,15 @@ class JournalForm(forms.ModelForm):
         cols = list(self.instance.fields.all()) if self.instance.pk else []
         choices = []
         for name, label in [(f.name, f.label) for f in cols] + [(c.name, c.label) for c in SYSTEM_COLUMNS]:
-            choices += [(f'-{name}', f'{label} — по убыванию'), (name, f'{label} — по возрастанию')]
-        self.fields['default_sort'] = forms.ChoiceField(label='Сортировка по умолчанию', choices=choices)
+            choices += [(f'-{name}', gettext('%(label)s — по убыванию') % {'label': label}), (name, gettext('%(label)s — по возрастанию') % {'label': label})]
+        self.fields['default_sort'] = forms.ChoiceField(label=gettext('Сортировка по умолчанию'), choices=choices)
 
     def clean_table_name(self):
         name = self.cleaned_data.get('table_name') or make_identifier(self.cleaned_data.get('name', ''), 'j')
         base, i = name, 2
         while Journal.objects.filter(table_name__iexact=name).exclude(pk=self.instance.pk).exists():
             if self.cleaned_data.get('table_name') and name == self.cleaned_data['table_name']:
-                raise forms.ValidationError('Журнал с такой таблицей уже есть.')
+                raise forms.ValidationError(gettext('Журнал с такой таблицей уже есть.'))
             name = f'{base[:59]}_{i}'
             i += 1
         return name
@@ -45,14 +46,16 @@ class FieldForm(forms.ModelForm):
         self.journal = journal
         super().__init__(*args, **kwargs)
         self.fields['name'].required = False
+        if not self.instance.pk:
+            self.fields['name'].widget.attrs['placeholder'] = gettext('сформируется из заголовка')
 
     def clean_name(self):
         name = self.cleaned_data.get('name') or make_identifier(self.cleaned_data.get('label', ''))
         if name in RESERVED_NAMES:
-            raise forms.ValidationError('Это имя зарезервировано системой.')
+            raise forms.ValidationError(gettext('Это имя зарезервировано системой.'))
         if Field.objects.filter(journal=self.journal, name__iexact=name).exclude(pk=self.instance.pk).exists():
             if self.cleaned_data.get('name'):
-                raise forms.ValidationError('Столбец с таким именем уже есть.')
+                raise forms.ValidationError(gettext('Столбец с таким именем уже есть.'))
             base, i = name, 2
             while Field.objects.filter(journal=self.journal, name__iexact=name).exclude(pk=self.instance.pk).exists():
                 name = f'{base[:59]}_{i}'
@@ -64,7 +67,7 @@ class FieldForm(forms.ModelForm):
         ftype = data.get('type')
         choices = [c.strip() for c in (data.get('choices') or '').splitlines() if c.strip()]
         if ftype == FieldType.CHOICE and not choices:
-            self.add_error('choices', 'Укажите хотя бы один вариант.')
+            self.add_error('choices', gettext('Укажите хотя бы один вариант.'))
         default = (data.get('default_value') or '').strip()
         if default and ftype and not (ftype in (FieldType.DATE, FieldType.DATETIME) and default in ('today', 'now')):
             try:
@@ -76,7 +79,7 @@ class FieldForm(forms.ModelForm):
 
 # ---------------------------------------------------------------- форма записи журнала
 
-BOOL_CHOICES = [('', '—'), ('1', 'Да'), ('0', 'Нет')]
+BOOL_CHOICES = [('', '—'), ('1', gettext_lazy('Да')), ('0', gettext_lazy('Нет'))]
 
 
 def _form_field(f):
@@ -137,9 +140,9 @@ class RecordForm(forms.Form):
 
 
 class ImportForm(forms.Form):
-    file = forms.FileField(label='Файл CSV')
-    delimiter = forms.ChoiceField(label='Разделитель', choices=[
-        ('auto', 'Определить автоматически'), (';', 'Точка с запятой ( ; )'), (',', 'Запятая ( , )'),
-        ('\t', 'Табуляция'), ('|', 'Вертикальная черта ( | )')])
-    encoding = forms.ChoiceField(label='Кодировка', choices=[
-        ('auto', 'Определить автоматически'), ('utf-8-sig', 'UTF-8'), ('cp1251', 'Windows-1251')])
+    file = forms.FileField(label=gettext_lazy('Файл CSV'))
+    delimiter = forms.ChoiceField(label=gettext_lazy('Разделитель'), choices=[
+        ('auto', gettext_lazy('Определить автоматически')), (';', gettext_lazy('Точка с запятой ( ; )')), (',', gettext_lazy('Запятая ( , )')),
+        ('\t', gettext_lazy('Табуляция')), ('|', gettext_lazy('Вертикальная черта ( | )'))])
+    encoding = forms.ChoiceField(label=gettext_lazy('Кодировка'), choices=[
+        ('auto', gettext_lazy('Определить автоматически')), ('utf-8-sig', 'UTF-8'), ('cp1251', 'Windows-1251')])

@@ -7,6 +7,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext, gettext_lazy
 
 from click_log_view.models import Journal, JournalAccess
 from click_log_view.permissions import admin_required
@@ -16,8 +17,14 @@ from .forms import UserCreateForm, UserForm
 User = get_user_model()
 
 SORTS = {
-    'username': 'Логин', 'last_name': 'ФИО', 'email': 'E-mail', 'is_superuser': 'Роль',
-    'is_active': 'Статус', 'n_access': 'Журналы', 'last_login': 'Последний вход', 'date_joined': 'Создан',
+    'username': gettext_lazy('Логин'),
+    'last_name': gettext_lazy('ФИО'),
+    'email': 'E-mail',
+    'is_superuser': gettext_lazy('Роль'),
+    'is_active': gettext_lazy('Статус'),
+    'n_access': gettext_lazy('Журналы'),
+    'last_login': gettext_lazy('Последний вход'),
+    'date_joined': gettext_lazy('Создан'),
 }
 
 
@@ -85,7 +92,7 @@ def user_create(request):
             with transaction.atomic():
                 user = form.save()
                 _save_journal_access(request, user)
-            messages.success(request, f'Пользователь {user.username} создан.')
+            messages.success(request, gettext('Пользователь %(username)s создан.') % {'username': user.username})
             return redirect('user_list')
     else:
         form = UserCreateForm(initial={'is_active': True}, current_user=request.user)
@@ -103,7 +110,7 @@ def user_edit(request, pk):
             with transaction.atomic():
                 user = form.save()
                 _save_journal_access(request, user)
-            messages.success(request, f'Пользователь {user.username} сохранён.')
+            messages.success(request, gettext('Пользователь %(username)s сохранён.') % {'username': user.username})
             return redirect('user_list')
     else:
         form = UserForm(instance=obj, current_user=request.user)
@@ -120,7 +127,7 @@ def user_password(request, pk):
         form.save()
         if obj.pk == request.user.pk:
             update_session_auth_hash(request, obj)
-        messages.success(request, f'Пароль пользователя {obj.username} изменён.')
+        messages.success(request, gettext('Пароль пользователя %(username)s изменён.') % {'username': obj.username})
         return redirect('user_edit', pk=pk)
     return render(request, 'accounts/password_form.html', {'form': form, 'obj': obj})
 
@@ -130,16 +137,18 @@ def user_delete(request, pk):
     obj = get_object_or_404(User, pk=pk)
     error = None
     if obj.pk == request.user.pk:
-        error = 'Нельзя удалить самого себя.'
+        error = gettext('Нельзя удалить самого себя.')
     elif request.method == 'POST':
         obj.delete()
-        messages.success(request, f'Пользователь {obj.username} удалён.')
+        messages.success(request, gettext('Пользователь %(username)s удалён.') % {'username': obj.username})
         return redirect('user_list')
     return render(request, 'confirm_delete.html', {
-        'title': f'Удаление пользователя {obj.username}',
-        'text': 'Будут удалены учётная запись, её права доступа к журналам и личные сохранённые представления. '
-                'Записи в журналах, созданные пользователем, останутся. '
-                'Если нужно лишь запретить вход — снимите флажок «Активен».',
+        'title': gettext('Удаление пользователя %(username)s') % {'username': obj.username},
+        'text': gettext(
+            'Будут удалены учётная запись, её права доступа к журналам и личные сохранённые представления. '
+            'Записи в журналах, созданные пользователем, останутся. '
+            'Если нужно лишь запретить вход — снимите флажок «Активен».'
+        ),
         'error': error, 'blocked': bool(error),
         'cancel_url': 'user_edit', 'cancel_pk': obj.pk,
     })
@@ -151,6 +160,6 @@ def password_change(request):
     if request.method == 'POST' and form.is_valid():
         user = form.save()
         update_session_auth_hash(request, user)
-        messages.success(request, 'Пароль изменён.')
+        messages.success(request, gettext('Пароль изменён.'))
         return redirect('home')
     return render(request, 'accounts/password_form.html', {'form': form, 'obj': None})

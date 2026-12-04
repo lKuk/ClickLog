@@ -12,6 +12,7 @@ from pathlib import Path
 from django.conf import settings
 from django.db import DatabaseError, close_old_connections, connections
 from django.db.models import F
+from django.utils.translation import gettext_noop
 
 from click_log_view.ch import ClickHouseError
 
@@ -205,7 +206,7 @@ class InstanceWorker(threading.Thread):
 
     def record(self, message):
         if not isinstance(message.get('values'), dict):
-            self.report('Запись пропущена. Ожидается объект values.')
+            self.report(gettext_noop('Запись пропущена. Ожидается объект values.'))
             return
         instance = self.current().filter(wanted=True).select_related('journal').first()
         if instance is None:
@@ -219,7 +220,7 @@ class InstanceWorker(threading.Thread):
         except ValueError as exc:
             self.report(str(exc))
         except ClickHouseError:
-            self.report('ClickHouse не принял запись. Проверьте подключение и схему журнала.')
+            self.report(gettext_noop('ClickHouse не принял запись. Проверьте подключение и схему журнала.'))
         else:
             self.report('')
 
@@ -230,7 +231,7 @@ class InstanceWorker(threading.Thread):
             if sent.done():
                 sent.result()
             if not ready and time.monotonic() >= deadline:
-                raise ProtocolError('Процесс не подтвердил готовность вовремя.')
+                raise ProtocolError(gettext_noop('Процесс не подтвердил готовность вовремя.'))
             try:
                 line = messages.get(timeout=TICK)
             except queue.Empty:
@@ -249,7 +250,7 @@ class InstanceWorker(threading.Thread):
                 text = message.get('message')
                 if type(fatal) is not bool or not isinstance(text, str) or not isinstance(message.get('code'), str):
                     raise ProtocolError('Процесс отправил некорректное сообщение error.')
-                text = text.encode('utf-8', 'replace').decode('utf-8')[:600] or 'Ошибка интеграции.'
+                text = text.encode('utf-8', 'replace').decode('utf-8')[:600] or gettext_noop('Ошибка интеграции.')
                 if fatal:
                     raise ProtocolError(text)
                 if ready:
@@ -308,9 +309,9 @@ class InstanceWorker(threading.Thread):
                         reader.join(timeout=1)
                         sender.join(timeout=1)
         except (ValueError, OSError, subprocess.SubprocessError) as exc:
-            failure = str(exc)[:600] or 'Ошибка процесса интеграции.'
+            failure = str(exc)[:600] or gettext_noop('Ошибка процесса интеграции.')
         except DatabaseError:
-            failure = 'Не удалось сохранить состояние интеграции.'
+            failure = gettext_noop('Не удалось сохранить состояние интеграции.')
         finally:
             try:
                 self.save_preview(force=True)
@@ -364,7 +365,7 @@ def reconcile(workers):
         package = packages.get(instance.package_id)
         if not package or package.error:
             IntegrationInstance.objects.filter(pk=pk, generation=instance.generation, wanted=True).update(
-                wanted=False, status=Status.ERROR, diagnostic='Пакет интеграции недоступен.')
+                wanted=False, status=Status.ERROR, diagnostic=gettext_noop('Пакет интеграции недоступен.'))
         elif pk not in workers:
             worker = InstanceWorker(instance, package)
             workers[pk] = worker

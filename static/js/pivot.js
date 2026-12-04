@@ -8,7 +8,7 @@ for (const axis of document.querySelectorAll('[data-pivot-axis]')) {
     const items = Array.from(levels.children);
     add.disabled = items.length >= limit;
     for (const [index, item] of items.entries()) {
-      item.querySelector('select').setAttribute('aria-label', label + ' · уровень ' + (index + 1));
+      item.querySelector('select').setAttribute('aria-label', label + gettext(' · уровень ') + (index + 1));
       item.querySelector('[data-pivot-action="up"]').disabled = index === 0;
       item.querySelector('[data-pivot-action="down"]').disabled = index === items.length - 1;
     }

@@ -2,6 +2,7 @@
 import copy
 
 from django.contrib import messages
+from django.utils.translation import gettext, gettext_lazy
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Count, Max
@@ -52,15 +53,15 @@ def journal_create(request):
             journal.created_by = request.user
             try:
                 if journal.table_name in ch.table_stats():
-                    raise ch.ClickHouseError(f'таблица {journal.table_name} уже существует в ClickHouse')
+                    raise ch.ClickHouseError(gettext('таблица %(table_name)s уже существует в ClickHouse') % {'table_name': journal.table_name})
                 ch.create_table(journal)
             except ch.ClickHouseError as e:
-                form.add_error(None, f'Не удалось создать таблицу: {e}')
+                form.add_error(None, gettext('Не удалось создать таблицу: %(e)s') % {'e': e})
             else:
                 with transaction.atomic():
                     journal.save()
                     _save_access(request, journal)
-                messages.success(request, f'Журнал «{journal}» создан. Теперь добавьте столбцы.')
+                messages.success(request, gettext('Журнал «%(journal)s» создан. Теперь добавьте столбцы.') % {'journal': journal})
                 return redirect('manage_fields', pk=journal.pk)
     else:
         form = JournalForm(instance=journal)
@@ -81,12 +82,12 @@ def journal_edit(request, pk):
                 if journal.table_name != old_table:
                     ch.rename_table(old_table, journal)
             except ch.ClickHouseError as e:
-                form.add_error('table_name', f'Не удалось переименовать таблицу: {e}')
+                form.add_error('table_name', gettext('Не удалось переименовать таблицу: %(e)s') % {'e': e})
             else:
                 with transaction.atomic():
                     journal.save()
                     _save_access(request, journal)
-                messages.success(request, 'Настройки журнала сохранены.')
+                messages.success(request, gettext('Настройки журнала сохранены.'))
                 return redirect('manage_journal_edit', pk=pk)
     else:
         form = JournalForm(instance=journal)
@@ -101,20 +102,22 @@ def journal_delete(request, pk):
     error = None
     if request.method == 'POST':
         if request.POST.get('confirm', '').strip() != journal.table_name:
-            error = 'Имя таблицы введено неверно.'
+            error = gettext('Имя таблицы введено неверно.')
         else:
             try:
                 ch.drop_table(journal)
             except ch.ClickHouseError as e:
-                error = f'Не удалось удалить таблицу: {e}'
+                error = gettext('Не удалось удалить таблицу: %(e)s') % {'e': e}
             else:
                 journal.delete()
-                messages.success(request, f'Журнал «{journal}» и все его данные удалены.')
+                messages.success(request, gettext('Журнал «%(journal)s» и все его данные удалены.') % {'journal': journal})
                 return redirect('manage_journals')
     return render(request, 'confirm_delete.html', {
-        'title': f'Удаление журнала «{journal}»',
-        'text': 'Будут безвозвратно удалены журнал, его таблица в ClickHouse со всеми данными, '
-                'сохранённые представления и права доступа.',
+        'title': gettext('Удаление журнала «%(journal)s»') % {'journal': journal},
+        'text': gettext(
+            'Будут безвозвратно удалены журнал, его таблица в ClickHouse со всеми данными, '
+            'сохранённые представления и права доступа.'
+        ),
         'confirm_word': journal.table_name,
         'error': error,
         'cancel_url': 'manage_journal_edit', 'cancel_pk': journal.pk,
@@ -166,10 +169,10 @@ def field_create(request, pk):
             try:
                 ch.add_column(journal, field)
             except ch.ClickHouseError as e:
-                form.add_error(None, f'Ошибка ClickHouse: {e}')
+                form.add_error(None, gettext('Ошибка ClickHouse: %(e)s') % {'e': e})
             else:
                 field.save()
-                messages.success(request, f'Столбец «{field.label}» добавлен.')
+                messages.success(request, gettext('Столбец «%(label)s» добавлен.') % {'label': field.label})
                 if 'add_another' in request.POST:
                     return redirect('manage_field_create', pk=pk)
                 return redirect('manage_fields', pk=pk)
@@ -192,12 +195,12 @@ def field_edit(request, pk, fid):
             try:
                 ch.alter_column(journal, old, new)
             except ch.ClickHouseError as e:
-                form.add_error(None, f'ClickHouse не смог изменить столбец: {e}')
+                form.add_error(None, gettext('ClickHouse не смог изменить столбец: %(e)s') % {'e': e})
             else:
                 new.save()
                 if old.name != new.name:
                     _sync_default_sort(journal, old.name, new.name)
-                messages.success(request, f'Столбец «{new.label}» сохранён.')
+                messages.success(request, gettext('Столбец «%(label)s» сохранён.') % {'label': new.label})
                 return redirect('manage_fields', pk=pk)
     else:
         form = FieldForm(instance=field, journal=journal)
@@ -215,31 +218,31 @@ def field_delete(request, pk, fid):
         try:
             ch.drop_column(journal, field)
         except ch.ClickHouseError as e:
-            error = f'Не удалось удалить столбец: {e}'
+            error = gettext('Не удалось удалить столбец: %(e)s') % {'e': e}
         else:
             field.delete()
             _sync_default_sort(journal, field.name)
-            messages.success(request, f'Столбец «{field.label}» удалён.')
+            messages.success(request, gettext('Столбец «%(label)s» удалён.') % {'label': field.label})
             return redirect('manage_fields', pk=pk)
     return render(request, 'confirm_delete.html', {
-        'title': f'Удаление столбца «{field.label}»',
-        'text': f'Столбец {field.name} и все его значения в журнале «{journal}» будут удалены безвозвратно.',
+        'title': gettext('Удаление столбца «%(label)s»') % {'label': field.label},
+        'text': gettext('Столбец %(name)s и все его значения в журнале «%(journal)s» будут удалены безвозвратно.') % {'name': field.name, 'journal': journal},
         'error': error,
         'cancel_url': 'manage_fields', 'cancel_pk': journal.pk,
     })
 
 
 TYPE_HINTS = {
-    FieldType.STRING: 'Короткий текст: имя, код, статус. Поиск по подстроке.',
-    FieldType.TEXT: 'Длинный текст, сообщение, стек ошибки.',
-    FieldType.INT: 'Целое со знаком (Int64): количество, код ответа, размер.',
-    FieldType.FLOAT: 'Дробное (Float64): длительность, координаты, метрики.',
-    FieldType.DECIMAL: 'Точное число с 2 знаками (Decimal(18,2)): суммы, цены.',
-    FieldType.BOOL: 'Логическое значение: Да / Нет.',
-    FieldType.DATE: 'Дата без времени (Date32).',
-    FieldType.DATETIME: 'Дата и время с точностью до секунды (DateTime).',
-    FieldType.CHOICE: 'Значение из заданного списка (LowCardinality). Удобно для уровней, статусов, категорий.',
-    FieldType.EMAIL: 'Строка с проверкой формата e-mail.',
-    FieldType.URL: 'Строка с проверкой формата ссылки; в таблице отображается ссылкой.',
-    FieldType.UUID: 'Уникальный идентификатор (UUID).',
+    FieldType.STRING: gettext_lazy('Короткий текст: имя, код, статус. Поиск по подстроке.'),
+    FieldType.TEXT: gettext_lazy('Длинный текст, сообщение, стек ошибки.'),
+    FieldType.INT: gettext_lazy('Целое со знаком (Int64): количество, код ответа, размер.'),
+    FieldType.FLOAT: gettext_lazy('Дробное (Float64): длительность, координаты, метрики.'),
+    FieldType.DECIMAL: gettext_lazy('Точное число с 2 знаками (Decimal(18,2)): суммы, цены.'),
+    FieldType.BOOL: gettext_lazy('Логическое значение: Да / Нет.'),
+    FieldType.DATE: gettext_lazy('Дата без времени (Date32).'),
+    FieldType.DATETIME: gettext_lazy('Дата и время с точностью до секунды (DateTime).'),
+    FieldType.CHOICE: gettext_lazy('Значение из заданного списка (LowCardinality). Удобно для уровней, статусов, категорий.'),
+    FieldType.EMAIL: gettext_lazy('Строка с проверкой формата e-mail.'),
+    FieldType.URL: gettext_lazy('Строка с проверкой формата ссылки; в таблице отображается ссылкой.'),
+    FieldType.UUID: gettext_lazy('Уникальный идентификатор (UUID).'),
 }

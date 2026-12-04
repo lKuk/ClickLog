@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django.conf import settings
+from django.utils.translation import gettext, gettext_lazy
 from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator, URLValidator
 
@@ -47,13 +48,13 @@ class Column:
 
 
 SYSTEM_COLUMNS = [
-    Column('_created_at', 'Создано', FieldType.DATETIME, nullable=False, system=True, searchable=False,
+    Column('_created_at', gettext_lazy('Создано'), FieldType.DATETIME, nullable=False, system=True, searchable=False,
            show_in_list=False),
-    Column('_created_by', 'Автор', FieldType.STRING, nullable=False, system=True, searchable=False,
+    Column('_created_by', gettext_lazy('Автор'), FieldType.STRING, nullable=False, system=True, searchable=False,
            show_in_list=False),
-    Column('_updated_at', 'Изменено', FieldType.DATETIME, nullable=True, system=True, searchable=False,
+    Column('_updated_at', gettext_lazy('Изменено'), FieldType.DATETIME, nullable=True, system=True, searchable=False,
            show_in_list=False),
-    Column('_id', 'ID записи', FieldType.UUID, nullable=False, system=True, searchable=False, show_in_list=False),
+    Column('_id', gettext_lazy('ID записи'), FieldType.UUID, nullable=False, system=True, searchable=False, show_in_list=False),
 ]
 
 
@@ -94,24 +95,24 @@ def parse_value(ftype, raw, choices=None, strict=False):
         try:
             return int(_num(s))
         except ValueError:
-            raise ValueError(f'«{s}» — не целое число')
+            raise ValueError(gettext('«%(s)s» — не целое число') % {'s': s})
     if ftype == FieldType.FLOAT:
         try:
             return float(_num(s))
         except ValueError:
-            raise ValueError(f'«{s}» — не число')
+            raise ValueError(gettext('«%(s)s» — не число') % {'s': s})
     if ftype == FieldType.DECIMAL:
         try:
             return Decimal(_num(s)).quantize(_TWO_PLACES, rounding=ROUND_HALF_UP)
         except InvalidOperation:
-            raise ValueError(f'«{s}» — не число')
+            raise ValueError(gettext('«%(s)s» — не число') % {'s': s})
     if ftype == FieldType.BOOL:
         low = s.lower()
         if low in TRUE_VALUES:
             return True
         if low in FALSE_VALUES:
             return False
-        raise ValueError(f'«{s}» — ожидается Да/Нет')
+        raise ValueError(gettext('«%(s)s» — ожидается Да/Нет') % {'s': s})
     if ftype == FieldType.DATE:
         for fmt in DATE_FORMATS:
             try:
@@ -121,7 +122,7 @@ def parse_value(ftype, raw, choices=None, strict=False):
         try:
             return datetime.fromisoformat(s).date()
         except ValueError:
-            raise ValueError(f'«{s}» — не дата (ожидается ДД.ММ.ГГГГ или ГГГГ-ММ-ДД)')
+            raise ValueError(gettext('«%(s)s» — не дата (ожидается ДД.ММ.ГГГГ или ГГГГ-ММ-ДД)') % {'s': s})
     if ftype == FieldType.DATETIME:
         for fmt in DATETIME_FORMATS:
             try:
@@ -131,12 +132,12 @@ def parse_value(ftype, raw, choices=None, strict=False):
         try:
             return datetime.fromisoformat(s).replace(tzinfo=None, microsecond=0)
         except ValueError:
-            raise ValueError(f'«{s}» — не дата и время (ожидается ДД.ММ.ГГГГ ЧЧ:ММ)')
+            raise ValueError(gettext('«%(s)s» — не дата и время (ожидается ДД.ММ.ГГГГ ЧЧ:ММ)') % {'s': s})
     if ftype == FieldType.UUID:
         try:
             return uuid.UUID(s)
         except ValueError:
-            raise ValueError(f'«{s}» — не UUID')
+            raise ValueError(gettext('«%(s)s» — не UUID') % {'s': s})
     if strict:
         try:
             if ftype == FieldType.EMAIL and s:
@@ -146,7 +147,7 @@ def parse_value(ftype, raw, choices=None, strict=False):
         except ValidationError as e:
             raise ValueError(f'«{s}» — {e.messages[0].rstrip(".").lower()}')
         if ftype == FieldType.CHOICE and choices and s and s not in choices:
-            raise ValueError(f'«{s}» — нет в списке вариантов')
+            raise ValueError(gettext('«%(s)s» — нет в списке вариантов') % {'s': s})
     return str(raw if raw is not None else '')
 
 

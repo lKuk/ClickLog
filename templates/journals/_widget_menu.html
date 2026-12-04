@@ -1,8 +1,8 @@
-<details class="board-card-menu">
-  <summary class="icon-btn" aria-label="Действия для «{{ card.title }}»" title="Действия виджета">⋮</summary>
+{% load i18n %}<details class="board-card-menu">
+  <summary class="icon-btn" aria-label="{% blocktranslate with title=card.title %}Действия для «{{ title }}»{% endblocktranslate %}" title="{% translate 'Действия виджета' %}">⋮</summary>
   <div class="board-card-menu-items">
-    {% if board_url %}<a href="{{ board_url }}&amp;widget={{ card.id }}#widget-editor">Настроить</a>{% endif %}
-    {% if not forloop.first %}<button type="submit" name="action" value="up">Переместить раньше</button>{% endif %}
-    {% if not forloop.last %}<button type="submit" name="action" value="down">Переместить позже</button>{% endif %}
+    {% if board_url %}<a href="{{ board_url }}&amp;widget={{ card.id }}#widget-editor">{% translate 'Настроить' %}</a>{% endif %}
+    {% if not forloop.first %}<button type="submit" name="action" value="up">{% translate 'Переместить раньше' %}</button>{% endif %}
+    {% if not forloop.last %}<button type="submit" name="action" value="down">{% translate 'Переместить позже' %}</button>{% endif %}
   </div>
 </details>

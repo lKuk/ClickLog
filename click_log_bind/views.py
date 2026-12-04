@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.db.models import F
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
@@ -19,15 +20,17 @@ Status = IntegrationInstance.Status
 
 def get_package(instance):
     return discover().get(instance.package_id) or Package(instance.package_id, instance.package_id,
-                                                          error='Каталог пакета не найден.')
+                                                          error=gettext('Каталог пакета не найден.'))
 
 
 def source_fields(instance, package):
+    declared = {key: {**spec, 'label': gettext(spec['label'])}
+                for key, spec in (package.fields or {}).items()}
     if not package.error and not package.dynamic:
-        return package.fields, set()
-    fields = instance.discovered_fields | (package.fields or {})
+        return declared, set()
+    fields = instance.discovered_fields | declared
     confirmed = set(instance.confirmed_fields) if instance.field_scope == package.fingerprint else set()
-    return fields, fields.keys() - confirmed - (package.fields or {}).keys()
+    return fields, fields.keys() - confirmed - declared.keys()
 
 
 def output_fields(instance, package, sources, pending):
@@ -55,7 +58,7 @@ def integration_create(request, package_id):
     if not package.error and form.is_valid():
         instance = IntegrationInstance.objects.create(package_id=package.id, name=form.cleaned_data['name'],
                                                       settings=form.cleaned_data['settings'])
-        messages.success(request, 'Экземпляр создан.')
+        messages.success(request, gettext('Экземпляр создан.'))
         return redirect('integration_detail', pk=instance.pk)
     return render(request, 'integrations/create.html', {'form': form, 'package': package})
 
@@ -97,9 +100,9 @@ def integration_detail(request, pk):
         updated = IntegrationInstance.objects.filter(pk=pk, generation=instance.generation,
                                                      wanted=instance.wanted).update(**changes)
         if updated:
-            messages.success(request, 'Настройки сохранены.')
+            messages.success(request, gettext('Настройки сохранены.'))
         else:
-            messages.error(request, 'Состояние экземпляра изменилось. Повторите сохранение.')
+            messages.error(request, gettext('Состояние экземпляра изменилось. Повторите сохранение.'))
         return redirect('integration_detail', pk=pk)
 
     journal_data = request.POST if action == 'mapping' else (request.GET if 'journal' in request.GET else None)
@@ -110,7 +113,7 @@ def integration_detail(request, pk):
                           sources=sources, pending=pending)
     if action == 'mapping' and journal_form.is_valid() and mapping.is_valid():
         IntegrationInstance.objects.filter(pk=pk).update(journal=journal, mapping=mapping.cleaned_data['mapping'])
-        messages.success(request, 'Привязка сохранена.' if journal else 'Привязка снята.')
+        messages.success(request, gettext('Привязка сохранена.') if journal else gettext('Привязка снята.'))
         return redirect('integration_detail', pk=pk)
 
     return render(request, 'integrations/detail.html', {
@@ -127,12 +130,14 @@ def integration_delete(request, pk):
     instance = get_object_or_404(IntegrationInstance, pk=pk)
     if request.method == 'POST':
         instance.delete()
-        messages.success(request, f'Экземпляр «{instance.name}» удалён.')
+        messages.success(request, gettext('Экземпляр «%(name)s» удалён.') % {'name': instance.name})
         return redirect('integration_list')
     return render(request, 'confirm_delete.html', {
-        'title': f'Удаление экземпляра «{instance.name}»',
-        'text': 'Будут удалены настройки экземпляра и его привязка к журналу. '
-                'Если экземпляр работает, диспетчер его остановит.',
+        'title': gettext('Удаление экземпляра «%(name)s»') % {'name': instance.name},
+        'text': gettext(
+            'Будут удалены настройки экземпляра и его привязка к журналу. '
+            'Если экземпляр работает, диспетчер его остановит.'
+        ),
         'cancel_url': 'integration_detail', 'cancel_pk': instance.pk,
     })
 
@@ -151,7 +156,8 @@ def integration_status(request, pk):
                               pending=pending)
         choices = {name: list(field.choices) for name, field in mapping.fields.items()}
     return JsonResponse({'status': instance.get_status_display(), 'status_code': instance.status,
-                         'diagnostic': instance.diagnostic, 'worker_online': worker_online(),
+                         'diagnostic': gettext(instance.diagnostic) if instance.diagnostic else '',
+                         'worker_online': worker_online(),
                          'wanted': instance.wanted, 'available': not package.error,
                          'fields': output_fields(instance, package, sources, pending), 'choices': choices})
 

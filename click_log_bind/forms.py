@@ -1,4 +1,5 @@
 from django import forms
+from django.utils.translation import gettext, gettext_lazy
 
 from click_log_view.models import Journal
 
@@ -7,13 +8,13 @@ from .ingest import compatible, needs_value
 
 
 class InstanceForm(forms.Form):
-    name = forms.CharField(label='Название экземпляра', max_length=200)
+    name = forms.CharField(label=gettext_lazy('Название экземпляра'), max_length=200)
 
     def __init__(self, *args, package, instance=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.package = package
         self.saved_settings = instance.settings if instance else {}
-        self.initial['name'] = instance.name if instance else package.name
+        self.initial['name'] = instance.name if instance else gettext(package.name)
         if package.error:
             return
         for key, spec in package.settings.items():
@@ -25,15 +26,16 @@ class InstanceForm(forms.Form):
 
     def make_setting_field(self, spec, key):
         kind = spec['type']
-        common = {'label': spec['label'], 'help_text': spec.get('description', ''),
+        description = spec.get('description')
+        common = {'label': gettext(spec['label']), 'help_text': gettext(description) if description else '',
                   'required': spec['required'] and 'default' not in spec}
         if kind == 'secret':
             if key in self.saved_settings:
-                common.update(required=False, help_text='Оставьте пустым, чтобы сохранить текущее значение.')
+                common.update(required=False, help_text=gettext('Оставьте пустым, чтобы сохранить текущее значение.'))
             return forms.CharField(widget=forms.PasswordInput, strip=False, **common)
         if 'choices' in spec or kind == 'boolean':
             options = spec.get('choices', [True, False])
-            labels = {True: 'Да', False: 'Нет'} if kind == 'boolean' else {}
+            labels = {True: gettext('Да'), False: gettext('Нет')} if kind == 'boolean' else {}
             return forms.TypedChoiceField(choices=[('', '—')] + [(value, labels.get(value, value)) for value in options],
                                           coerce={str(value): value for value in options}.__getitem__,
                                           empty_value=None, **common)
@@ -67,8 +69,8 @@ class InstanceForm(forms.Form):
 
 
 class JournalForm(forms.Form):
-    journal = forms.ModelChoiceField(label='Журнал', queryset=Journal.objects.all(), required=False,
-                                    empty_label='Без журнала')
+    journal = forms.ModelChoiceField(label=gettext_lazy('Журнал'), queryset=Journal.objects.all(), required=False,
+                                    empty_label=gettext_lazy('Без журнала'))
 
 
 class MappingForm(forms.Form):
@@ -81,12 +83,12 @@ class MappingForm(forms.Form):
             choices = [('', '—')]
             for key, spec in sources.items():
                 if compatible(spec, column):
-                    suffix = ' · ожидает подтверждения' if key in pending else ''
+                    suffix = gettext(' · ожидает подтверждения') if key in pending else ''
                     choices.append((key, f'{spec["label"]}{suffix}'))
             existing = instance.mapping.get(str(column.pk)) if instance.journal_id == journal.pk else None
             if existing and existing not in dict(choices):
-                label = sources[existing]['label'] if existing in sources else 'Поле интеграции'
-                choices.append((existing, f'{label} · недоступно'))
+                label = sources[existing]['label'] if existing in sources else gettext('Поле интеграции')
+                choices.append((existing, gettext('%(label)s · недоступно') % {'label': label}))
             self.fields[name] = forms.ChoiceField(
                 label=column.label, choices=choices, required=needs_value(column),
                 help_text=column.get_type_display(), initial=existing,
@@ -101,7 +103,7 @@ class MappingForm(forms.Form):
             key = cleaned.get(name)
             if key:
                 if key not in self.fields[name].valid_sources:
-                    self.add_error(name, 'Выберите совместимое поле интеграции.')
+                    self.add_error(name, gettext('Выберите совместимое поле интеграции.'))
                 else:
                     mapping[str(column.pk)] = key
         cleaned['mapping'] = mapping

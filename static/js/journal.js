@@ -63,7 +63,7 @@
         box.appendChild(el('span', { class: 'fchip' }, [
           describe(item),
           el('button', {
-            type: 'button', title: 'Убрать условие', text: '×', onclick: function () {
+            type: 'button', title: gettext('Убрать условие'), text: '×', onclick: function () {
               model = JSON.parse(JSON.stringify(applied));
               model.items.splice(i, 1);
               submit();
@@ -73,7 +73,7 @@
       });
     }
     box.appendChild(el('button', {
-      type: 'button', class: 'linklike', text: 'очистить все', onclick: function () {
+      type: 'button', class: 'linklike', text: gettext('очистить все'), onclick: function () {
         model = { logic: 'and', not: false, items: [] }; submit();
       },
     }));
@@ -146,19 +146,19 @@
         var r = btn.getBoundingClientRect();
         openMenu(r.left, r.bottom + 4, [
           { title: col.label },
-          { label: '↑ Сортировать по возрастанию', action: function () { applySort([[name, false]]); } },
-          { label: '↓ Сортировать по убыванию', action: function () { applySort([[name, true]]); } },
-          { label: '+ Добавить к сортировке ↑', action: function () { applySort(sort.filter(function (s) { return s[0] !== name; }).concat([[name, false]])); } },
-          { label: '+ Добавить к сортировке ↓', action: function () { applySort(sort.filter(function (s) { return s[0] !== name; }).concat([[name, true]])); } },
+          { label: gettext('↑ Сортировать по возрастанию'), action: function () { applySort([[name, false]]); } },
+          { label: gettext('↓ Сортировать по убыванию'), action: function () { applySort([[name, true]]); } },
+          { label: gettext('+ Добавить к сортировке ↑'), action: function () { applySort(sort.filter(function (s) { return s[0] !== name; }).concat([[name, false]])); } },
+          { label: gettext('+ Добавить к сортировке ↓'), action: function () { applySort(sort.filter(function (s) { return s[0] !== name; }).concat([[name, true]])); } },
           '-',
-          { label: 'Фильтр по столбцу…', action: function () {
+          { label: gettext('Фильтр по столбцу…'), action: function () {
             model.items.push(newCond(name)); render();
             document.getElementById('filter-panel').hidden = false; focusLast();
           } },
-          { label: 'Пустые значения', action: function () { addCondition({ col: name, op: 'empty' }); } },
-          { label: 'Непустые значения', action: function () { addCondition({ col: name, op: 'not_empty' }); } },
+          { label: gettext('Пустые значения'), action: function () { addCondition({ col: name, op: 'empty' }); } },
+          { label: gettext('Непустые значения'), action: function () { addCondition({ col: name, op: 'not_empty' }); } },
           '-',
-          { label: 'Скрыть столбец', action: function () {
+          { label: gettext('Скрыть столбец'), action: function () {
             submit({ cols: cfg.cols.filter(function (c) { return c !== name; }).join(',') });
           } },
         ]);
@@ -171,30 +171,30 @@
       if (!td || e.target.closest('a') && e.shiftKey) return;
       e.preventDefault();
       var name = td.dataset.col, col = colmap[name], v = td.dataset.v, isNull = td.dataset.null === '1';
-      var items = [{ title: col.label + (isNull ? ': пусто' : ': ' + short(fmtValue(col, v))) }];
+      var items = [{ title: col.label + (isNull ? gettext(': пусто') : ': ' + short(fmtValue(col, v))) }];
       if (isNull || v === '') {
-        items.push({ label: 'Только пустые', action: function () { addCondition({ col: name, op: 'empty' }); } });
-        items.push({ label: 'Только непустые', action: function () { addCondition({ col: name, op: 'not_empty' }); } });
+        items.push({ label: gettext('Только пустые'), action: function () { addCondition({ col: name, op: 'empty' }); } });
+        items.push({ label: gettext('Только непустые'), action: function () { addCondition({ col: name, op: 'not_empty' }); } });
       } else if (col.kind === 'bool') {
         items.push({ label: '= ' + fmtValue(col, v), action: function () { addCondition({ col: name, op: v === '1' ? 'true' : 'false' }); } });
         items.push({ label: '≠ ' + fmtValue(col, v), action: function () { addCondition({ col: name, op: v === '1' ? 'false' : 'true' }); } });
       } else {
-        items.push({ label: '= Равно этому значению', action: function () { addCondition({ col: name, op: 'eq', value: v }); } });
-        items.push({ label: '≠ Не равно', action: function () { addCondition({ col: name, op: 'ne', value: v }); } });
+        items.push({ label: gettext('= Равно этому значению'), action: function () { addCondition({ col: name, op: 'eq', value: v }); } });
+        items.push({ label: gettext('≠ Не равно'), action: function () { addCondition({ col: name, op: 'ne', value: v }); } });
         if (col.kind === 'number' || col.kind === 'temporal') {
           var after = col.kind === 'temporal';
-          items.push({ label: (after ? 'Не раньше' : '≥ Больше или равно'), action: function () { addCondition({ col: name, op: 'gte', value: v }); } });
-          items.push({ label: (after ? 'Не позже' : '≤ Меньше или равно'), action: function () { addCondition({ col: name, op: 'lte', value: v }); } });
+          items.push({ label: (after ? gettext('Не раньше') : gettext('≥ Больше или равно')), action: function () { addCondition({ col: name, op: 'gte', value: v }); } });
+          items.push({ label: (after ? gettext('Не позже') : gettext('≤ Меньше или равно')), action: function () { addCondition({ col: name, op: 'lte', value: v }); } });
         }
         if (col.type === 'datetime') {
-          items.push({ label: 'В тот же день', action: function () { addCondition({ col: name, op: 'eq', value: v.slice(0, 10) }); } });
+          items.push({ label: gettext('В тот же день'), action: function () { addCondition({ col: name, op: 'eq', value: v.slice(0, 10) }); } });
         }
         if (col.kind === 'string') {
-          items.push({ label: 'Содержит «' + short(v) + '»', action: function () { addCondition({ col: name, op: 'contains', value: v }); } });
+          items.push({ label: gettext('Содержит «') + short(v) + '»', action: function () { addCondition({ col: name, op: 'contains', value: v }); } });
         }
       }
       items.push('-');
-      items.push({ label: 'Копировать значение', action: function () { navigator.clipboard && navigator.clipboard.writeText(td.innerText.trim()); } });
+      items.push({ label: gettext('Копировать значение'), action: function () { navigator.clipboard && navigator.clipboard.writeText(td.innerText.trim()); } });
       openMenu(e.clientX, e.clientY, items);
     });
 
@@ -309,7 +309,7 @@
       colsList.appendChild(el('li', { draggable: 'true', 'data-col': name }, [
         el('span', { class: 'drag', text: '⋮⋮' }),
         el('label', { class: 'check' }, [el('input', { type: 'checkbox', checked: selected.indexOf(name) >= 0 }), ' ' + c.label]),
-        el('span', { class: 'muted small', text: c.system ? 'служебное' : '' }),
+        el('span', { class: 'muted small', text: c.system ? gettext('служебное') : '' }),
       ]));
     });
   }
@@ -330,7 +330,7 @@
     var names = Array.from(colsList.querySelectorAll('li')).filter(function (li) {
       return li.querySelector('input').checked;
     }).map(function (li) { return li.dataset.col; });
-    if (!names.length) { alert('Выберите хотя бы один столбец.'); return; }
+    if (!names.length) { alert(gettext('Выберите хотя бы один столбец.')); return; }
     submit({ cols: names.join(',') });
   });
   document.getElementById('cols-all').addEventListener('click', function () {

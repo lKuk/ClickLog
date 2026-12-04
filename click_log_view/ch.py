@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 import clickhouse_connect
 from django.conf import settings
+from django.utils.translation import gettext
 
 from .models import CH_TYPES, IDENT_RE
 
@@ -32,7 +33,7 @@ def client():
                 settings={'session_timezone': settings.TIME_ZONE},
             )
         except Exception as e:
-            raise ClickHouseError(f'Нет подключения к ClickHouse: {e}')
+            raise ClickHouseError(gettext('Нет подключения к ClickHouse: %(e)s') % {'e': e})
         _local.client = c
     if not _db_ready:
         c.command(f'CREATE DATABASE IF NOT EXISTS {qi(settings.CLICKHOUSE["DATABASE"])}')
@@ -43,7 +44,7 @@ def client():
 def qi(name):
     """Экранирует идентификатор (имя таблицы/столбца). Допускаются только проверенные имена."""
     if not (_ident_re.match(name) or _sys_ident_re.match(name)):
-        raise ClickHouseError(f'Недопустимое имя: {name!r}')
+        raise ClickHouseError(gettext('Недопустимое имя: %(name)s') % {'name': repr(name)})
     return f'`{name}`'
 
 
@@ -158,12 +159,17 @@ def check_conversion(journal, old, new):
             f'WHERE {c} IS NOT NULL AND accurateCastOrNull({c}, {qs(base)}) IS NULL').result_rows[0]
         if n:
             raise ClickHouseError(
-                f'{n} знач. нельзя без потерь преобразовать в тип «{new.get_type_display()}», '
-                f'например: {", ".join(repr(e) for e in examples)}')
+                gettext(
+                    '%(count)s знач. нельзя без потерь преобразовать в тип «%(type)s», например: %(examples)s'
+                ) % {'count': n, 'type': new.get_type_display(),
+                     'examples': ', '.join(repr(value) for value in examples)}
+            )
     if old.nullable and not new.nullable:
         n = query(f'SELECT count() FROM {t} WHERE {c} IS NULL').result_rows[0][0]
         if n:
-            raise ClickHouseError(f'в столбце {n} пустых (NULL) значений — заполните их или разрешите NULL')
+            raise ClickHouseError(
+                gettext('в столбце %(n)s пустых (NULL) значений — заполните их или разрешите NULL') % {'n': n}
+            )
 
 
 def alter_column(journal, old, new):

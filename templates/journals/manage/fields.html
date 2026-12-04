@@ -1,45 +1,46 @@
 {% extends 'base.html' %}
-{% block title %}Столбцы · {{ journal.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with name=journal.name %}Столбцы · {{ name }}{% endblocktranslate %}{% endblock %}
 {% block content %}
 {% include 'journals/manage/_tabs.html' with tab='fields' %}
 <div class="toolbar">
-  <a class="btn btn-primary" href="{% url 'manage_field_create' journal.pk %}">+ Добавить столбец</a>
-  <span class="help">Порядок можно менять перетаскиванием строк — он определяет порядок полей в форме и столбцов в таблице по умолчанию.</span>
+  <a class="btn btn-primary" href="{% url 'manage_field_create' journal.pk %}">{% translate '+ Добавить столбец' %}</a>
+  <span class="help">{% translate 'Порядок можно менять перетаскиванием строк — он определяет порядок полей в форме и столбцов в таблице по умолчанию.' %}</span>
 </div>
 <form method="post" id="order-form">{% csrf_token %}<input type="hidden" name="order" id="order-input"></form>
 <div class="table-wrap">
 <table class="grid" id="fields-table">
-  <thead><tr><th></th><th>Заголовок</th><th>Имя столбца</th><th>Тип данных</th><th>Тип ClickHouse</th><th>Свойства</th><th></th></tr></thead>
+  <thead><tr><th></th><th>{% translate 'Заголовок' %}</th><th>{% translate 'Имя столбца' %}</th><th>{% translate 'Тип данных' %}</th><th>{% translate 'Тип ClickHouse' %}</th><th>{% translate 'Свойства' %}</th><th></th></tr></thead>
   <tbody>
   {% for f in fields %}
     <tr draggable="true" data-id="{{ f.pk }}">
-      <td class="drag" title="Перетащите, чтобы изменить порядок">⋮⋮</td>
+      <td class="drag" title="{% translate 'Перетащите, чтобы изменить порядок' %}">⋮⋮</td>
       <td><a href="{% url 'manage_field_edit' journal.pk f.pk %}"><b>{{ f.label }}</b></a>{% if f.help_text %}<div class="muted small">{{ f.help_text }}</div>{% endif %}</td>
       <td><code>{{ f.name }}</code></td>
       <td>{{ f.get_type_display }}{% if f.type == 'choice' %}<div class="muted small">{{ f.choice_list|join:', '|truncatechars:80 }}</div>{% endif %}</td>
       <td><code class="small">{{ f.ch_type }}</code></td>
       <td class="props-cell">
-        {% if f.required %}<span class="chip">обязательное</span>{% endif %}
+        {% if f.required %}<span class="chip">{% translate 'обязательное' %}</span>{% endif %}
         {% if not f.nullable %}<span class="chip">NOT NULL</span>{% endif %}
-        {% if f.show_in_list %}<span class="chip">в таблице</span>{% endif %}
-        {% if f.searchable %}<span class="chip">в поиске</span>{% endif %}
-        {% if f.default_value %}<span class="chip">по умолч.: {{ f.default_value }}</span>{% endif %}
+        {% if f.show_in_list %}<span class="chip">{% translate 'в таблице' %}</span>{% endif %}
+        {% if f.searchable %}<span class="chip">{% translate 'в поиске' %}</span>{% endif %}
+        {% if f.default_value %}<span class="chip">{% blocktranslate with default_value=f.default_value %}по умолч.: {{ default_value }}{% endblocktranslate %}</span>{% endif %}
       </td>
       <td class="nowrap right">
         <form method="post" class="inline">{% csrf_token %}
-          <button class="icon-btn" name="move" value="{{ f.pk }}:up" title="Выше"{% if forloop.first %} disabled{% endif %}>↑</button>
-          <button class="icon-btn" name="move" value="{{ f.pk }}:down" title="Ниже"{% if forloop.last %} disabled{% endif %}>↓</button>
+          <button class="icon-btn" name="move" value="{{ f.pk }}:up" title="{% translate 'Выше' %}"{% if forloop.first %} disabled{% endif %}>↑</button>
+          <button class="icon-btn" name="move" value="{{ f.pk }}:down" title="{% translate 'Ниже' %}"{% if forloop.last %} disabled{% endif %}>↓</button>
         </form>
-        <a class="btn btn-sm" href="{% url 'manage_field_edit' journal.pk f.pk %}">Изменить</a>
-        <a class="btn btn-sm btn-danger-ghost" href="{% url 'manage_field_delete' journal.pk f.pk %}">Удалить</a>
+        <a class="btn btn-sm" href="{% url 'manage_field_edit' journal.pk f.pk %}">{% translate 'Изменить' %}</a>
+        <a class="btn btn-sm btn-danger-ghost" href="{% url 'manage_field_delete' journal.pk f.pk %}">{% translate 'Удалить' %}</a>
       </td>
     </tr>
   {% empty %}
-    <tr><td colspan="7" class="empty">Столбцов пока нет. <a href="{% url 'manage_field_create' journal.pk %}">Добавить первый столбец</a></td></tr>
+    <tr><td colspan="7" class="empty">{% translate 'Столбцов пока нет.' %} <a href="{% url 'manage_field_create' journal.pk %}">{% translate 'Добавить первый столбец' %}</a></td></tr>
   {% endfor %}
   </tbody>
   <tbody>
-    <tr><td></td><td colspan="6" class="muted small">Служебные столбцы есть в каждом журнале: <code>_id</code> (UUID записи), <code>_created_at</code> (создано), <code>_created_by</code> (автор), <code>_updated_at</code> (изменено). По ним тоже можно искать, фильтровать и сортировать.</td></tr>
+    <tr><td></td><td colspan="6" class="muted small">{% translate 'Служебные столбцы есть в каждом журнале:' %} <code>_id</code> {% translate '(UUID записи),' %} <code>_created_at</code> {% translate '(создано),' %} <code>_created_by</code> {% translate '(автор),' %} <code>_updated_at</code> {% translate '(изменено). По ним тоже можно искать, фильтровать и сортировать.' %}</td></tr>
   </tbody>
 </table>
 </div>

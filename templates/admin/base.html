@@ -2,9 +2,14 @@
 {% load static %}
 {% block dark-mode-vars %}
   {% include 'includes/theme_head.html' %}
-  <link rel="stylesheet" href="{% static 'css/admin-theme.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'css/admin-theme.css' %}?v=3">
 {% endblock %}
 {% block welcome-msg %}
   {{ block.super }}
   {% include 'includes/theme_picker.html' %}
+  {% include 'includes/language_picker.html' %}
+{% endblock %}
+{% block extrabody %}
+  {{ block.super }}
+  {% include 'includes/language_form.html' %}
 {% endblock %}

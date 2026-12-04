@@ -1,10 +1,10 @@
-<div class="page-head">
-  <div><a class="back" href="{% url 'manage_journals' %}">← Журналы</a>
+{% load i18n %}<div class="page-head">
+  <div><a class="back" href="{% url 'manage_journals' %}">{% translate '← Журналы' %}</a>
   <h1>{{ journal.name }}</h1></div>
-  <div class="head-actions"><a class="btn" href="{% url 'journal_data' journal.pk %}">Открыть журнал →</a></div>
+  <div class="head-actions"><a class="btn" href="{% url 'journal_data' journal.pk %}">{% translate 'Открыть журнал →' %}</a></div>
 </div>
 <div class="tabs">
-  <a href="{% url 'manage_fields' journal.pk %}"{% if tab == 'fields' %} class="active"{% endif %}>Столбцы</a>
-  <a href="{% url 'manage_journal_edit' journal.pk %}"{% if tab == 'settings' %} class="active"{% endif %}>Настройки и доступ</a>
-  <a href="{% url 'journal_integrations' journal.pk %}"{% if tab == 'integrations' %} class="active"{% endif %}>Интеграции</a>
+  <a href="{% url 'manage_fields' journal.pk %}"{% if tab == 'fields' %} class="active"{% endif %}>{% translate 'Столбцы' %}</a>
+  <a href="{% url 'manage_journal_edit' journal.pk %}"{% if tab == 'settings' %} class="active"{% endif %}>{% translate 'Настройки и доступ' %}</a>
+  <a href="{% url 'journal_integrations' journal.pk %}"{% if tab == 'integrations' %} class="active"{% endif %}>{% translate 'Интеграции' %}</a>
 </div>

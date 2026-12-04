@@ -1,46 +1,47 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% load static %}
-{% block title %}{{ instance.name }} · Интеграции{% endblock %}
+{% block title %}{% blocktranslate with name=instance.name %}{{ name }} · Интеграции{% endblocktranslate %}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
-    <a class="back" href="{% url 'integration_list' %}">← Интеграции</a>
+    <a class="back" href="{% url 'integration_list' %}">{% translate '← Интеграции' %}</a>
     <h1>{{ instance.name }}</h1>
-    <div class="muted small">{{ package.name }}{% if instance.journal %} · <a href="{% url 'journal_integrations' instance.journal_id %}">{{ instance.journal.name }}</a>{% endif %}</div>
+    <div class="muted small">{% translate package.name %}{% if instance.journal %} · <a href="{% url 'journal_integrations' instance.journal_id %}">{{ instance.journal.name }}</a>{% endif %}</div>
   </div>
   <div class="head-actions">
     {% include 'integrations/status_badge.html' with live=True %}
       <form method="post" id="integration-control-form"{% if package.error and not instance.wanted %} hidden{% endif %}>
         {% csrf_token %}
-        <button id="integration-control" class="btn{% if not instance.wanted %} btn-primary{% endif %}" name="action" value="{% if instance.wanted %}stop{% else %}start{% endif %}">{% if instance.wanted %}Остановить{% else %}Запустить{% endif %}</button>
+        <button id="integration-control" class="btn{% if not instance.wanted %} btn-primary{% endif %}" name="action" value="{% if instance.wanted %}stop{% else %}start{% endif %}">{% if instance.wanted %}{% translate 'Остановить' %}{% else %}{% translate 'Запустить' %}{% endif %}</button>
       </form>
-    <a class="btn btn-danger-ghost" href="{% url 'integration_delete' instance.pk %}">Удалить экземпляр</a>
+    <a class="btn btn-danger-ghost" href="{% url 'integration_delete' instance.pk %}">{% translate 'Удалить экземпляр' %}</a>
   </div>
 </div>
 {% include 'integrations/worker_status.html' %}
 {% if package.error %}<div class="msg msg-error">{{ package.error }}</div>{% endif %}
-<div class="msg msg-warning" id="integration-diagnostic" role="status"{% if not instance.diagnostic %} hidden{% endif %}>{{ instance.diagnostic }}</div>
+<div class="msg msg-warning" id="integration-diagnostic" role="status"{% if not instance.diagnostic %} hidden{% endif %}>{% if instance.diagnostic %}{% translate instance.diagnostic %}{% endif %}</div>
 
 <div class="cols-2" data-integration-status="{% url 'integration_status' instance.pk %}" data-journal="{{ selected_journal_id }}">
   <section class="card">
-    <h2>Настройки экземпляра</h2>
+    <h2>{% translate 'Настройки экземпляра' %}</h2>
     {% if not package.error %}
       <form method="post">
         {% csrf_token %}
         {% include 'includes/form_errors.html' %}
         {% for field in form %}{% include 'includes/field.html' %}{% endfor %}
-        <div class="actions"><button class="btn" name="action" value="settings">Сохранить настройки</button></div>
+        <div class="actions"><button class="btn" name="action" value="settings">{% translate 'Сохранить настройки' %}</button></div>
       </form>
     {% endif %}
-    <h2>Выходные поля</h2>
-    <p class="muted small" id="integration-no-fields"{% if output_fields %} hidden{% endif %}>Поля появятся после получения данных.</p>
+    <h2>{% translate 'Выходные поля' %}</h2>
+    <p class="muted small" id="integration-no-fields"{% if output_fields %} hidden{% endif %}>{% translate 'Поля появятся после получения данных.' %}</p>
     <div class="table-wrap" id="integration-output"{% if not output_fields %} hidden{% endif %}>
       <table class="grid compact integration-output-grid">
-        <thead><tr><th scope="col">Поле</th><th scope="col">Последнее значение</th></tr></thead>
+        <thead><tr><th scope="col">{% translate 'Поле' %}</th><th scope="col">{% translate 'Последнее значение' %}</th></tr></thead>
         <tbody id="integration-fields">
           {% for field in output_fields %}
             <tr>
-              <td>{{ field.label }}{% if field.pending %} <span class="muted small">· ожидает подтверждения</span>{% endif %}</td>
+              <td>{{ field.label }}{% if field.pending %} <span class="muted small">{% translate '· ожидает подтверждения' %}</span>{% endif %}</td>
               <td class="integration-output-value">{% if field.value is None %}<span class="muted">—</span>{% else %}<code>{{ field.value }}</code>{% endif %}</td>
             </tr>
           {% endfor %}
@@ -50,28 +51,28 @@
   </section>
 
   <section class="card">
-    <h2>Привязка к журналу</h2>
+    <h2>{% translate 'Привязка к журналу' %}</h2>
     <form method="get" class="toolbar">
       <div class="grow">{% include 'includes/field.html' with field=journal_form.journal %}</div>
-      <button class="btn">Показать столбцы</button>
+      <button class="btn">{% translate 'Показать столбцы' %}</button>
     </form>
     <form method="post" id="integration-mapping">
       {% csrf_token %}
       <input type="hidden" name="journal" value="{{ selected_journal_id }}">
       {% if selected_journal %}
-        <h3>Столбцы журнала «{{ selected_journal.name }}»</h3>
+        <h3>{% blocktranslate with name=selected_journal.name %}Столбцы журнала «{{ name }}»{% endblocktranslate %}</h3>
         {% for field in mapping %}
           {% include 'includes/field.html' %}
         {% empty %}
-          <p class="muted">В журнале пока нет столбцов. <a href="{% url 'manage_fields' selected_journal.pk %}">Настроить столбцы</a></p>
+          <p class="muted">{% translate 'В журнале пока нет столбцов.' %} <a href="{% url 'manage_fields' selected_journal.pk %}">{% translate 'Настроить столбцы' %}</a></p>
         {% endfor %}
       {% endif %}
       <div class="actions">
-        {% if selected_journal %}<button class="btn btn-primary" name="action" value="mapping">Сохранить привязку</button>
-        {% elif instance.journal %}<button class="btn" name="action" value="mapping">Снять привязку</button>{% endif %}
+        {% if selected_journal %}<button class="btn btn-primary" name="action" value="mapping">{% translate 'Сохранить привязку' %}</button>
+        {% elif instance.journal %}<button class="btn" name="action" value="mapping">{% translate 'Снять привязку' %}</button>{% endif %}
       </div>
     </form>
   </section>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/integrations.js' %}?v=3"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/integrations.js' %}?v=4"></script>{% endblock %}

@@ -28,7 +28,7 @@
       if (field.pending) {
         const status = document.createElement('span');
         status.className = 'muted small';
-        status.textContent = ' · ожидает подтверждения';
+        status.textContent = gettext(' · ожидает подтверждения');
         label.append(status);
       }
       const value = row.insertCell();
@@ -60,7 +60,7 @@
       if (!response.ok || response.redirected) return;
       const data = await response.json();
       const running = data.worker_online && data.status_code === 'running';
-      badge.textContent = !data.worker_online && data.wanted ? 'Диспетчер недоступен' : data.status;
+      badge.textContent = !data.worker_online && data.wanted ? gettext('Диспетчер недоступен') : data.status;
       badge.classList.toggle('yes', running);
       badge.classList.toggle('no', !running);
       offline.hidden = data.worker_online;
@@ -68,7 +68,7 @@
       diagnostic.hidden = !data.diagnostic;
       controlForm.hidden = !data.available && !data.wanted;
       control.value = data.wanted ? 'stop' : 'start';
-      control.textContent = data.wanted ? 'Остановить' : 'Запустить';
+      control.textContent = data.wanted ? gettext('Остановить') : gettext('Запустить');
       control.classList.toggle('btn-primary', !data.wanted);
       showFields(data.fields);
       showChoices(data.choices);

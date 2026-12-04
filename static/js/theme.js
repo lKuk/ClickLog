@@ -3,16 +3,15 @@
   const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
   const root = document.documentElement;
   const themes = {
-    light: { label: 'светлая', next: 'dark' },
-    dark: { label: 'тёмная', next: 'system' },
-    system: { label: 'системная', next: 'light' },
+    light: 'dark',
+    dark: 'system',
+    system: 'light',
   };
   let choice = 'system';
   let picker;
 
   const updatePicker = () => {
-    const theme = themes[choice];
-    const label = `Текущая тема — ${theme.label}. Следующая — ${themes[theme.next].label}.`;
+    const label = picker.dataset[choice + 'Label'];
     picker.dataset.themeChoice = choice;
     picker.title = label;
     picker.setAttribute('aria-label', label);
@@ -41,7 +40,7 @@
     if (!picker) return;
     updatePicker();
     picker.addEventListener('click', () => {
-      apply(themes[choice].next);
+      apply(themes[choice]);
       try {
         window.localStorage.setItem(storageKey, choice);
       } catch {

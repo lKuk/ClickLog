@@ -10,6 +10,10 @@
     cols    — видимые столбцы в нужном порядке
     page, per — страница и её размер
 """
+
+from django.utils.translation import gettext, gettext_lazy
+
+
 import json
 import re
 from dataclasses import dataclass, field as dc_field
@@ -26,33 +30,38 @@ NO_SORT = '-'
 PAGE_SIZES = [10, DEFAULT_PAGE_SIZE, 100, 250, 500, 1000]
 
 OPERATORS = {
-    'contains': 'содержит',
-    'not_contains': 'не содержит',
-    'eq': 'равно',
-    'ne': 'не равно',
-    'starts': 'начинается с',
-    'ends': 'заканчивается на',
-    'in': 'одно из',
-    'not_in': 'ни одно из',
-    'regex': 'рег. выражение',
-    'gt': 'больше',
-    'gte': 'больше или равно',
-    'lt': 'меньше',
-    'lte': 'меньше или равно',
-    'between': 'между',
-    'today': 'сегодня',
-    'yesterday': 'вчера',
-    'last_days': 'за последние N дней',
-    'this_week': 'текущая неделя',
-    'this_month': 'текущий месяц',
-    'prev_month': 'прошлый месяц',
-    'this_year': 'текущий год',
-    'true': 'да',
-    'false': 'нет',
-    'empty': 'пусто',
-    'not_empty': 'не пусто',
+    'contains': gettext_lazy('содержит'),
+    'not_contains': gettext_lazy('не содержит'),
+    'eq': gettext_lazy('равно'),
+    'ne': gettext_lazy('не равно'),
+    'starts': gettext_lazy('начинается с'),
+    'ends': gettext_lazy('заканчивается на'),
+    'in': gettext_lazy('одно из'),
+    'not_in': gettext_lazy('ни одно из'),
+    'regex': gettext_lazy('рег. выражение'),
+    'gt': gettext_lazy('больше'),
+    'gte': gettext_lazy('больше или равно'),
+    'lt': gettext_lazy('меньше'),
+    'lte': gettext_lazy('меньше или равно'),
+    'between': gettext_lazy('между'),
+    'today': gettext_lazy('сегодня'),
+    'yesterday': gettext_lazy('вчера'),
+    'last_days': gettext_lazy('за последние N дней'),
+    'this_week': gettext_lazy('текущая неделя'),
+    'this_month': gettext_lazy('текущий месяц'),
+    'prev_month': gettext_lazy('прошлый месяц'),
+    'this_year': gettext_lazy('текущий год'),
+    'true': gettext_lazy('да'),
+    'false': gettext_lazy('нет'),
+    'empty': gettext_lazy('пусто'),
+    'not_empty': gettext_lazy('не пусто'),
 }
-TEMPORAL_LABELS = {'gt': 'позже', 'gte': 'не раньше', 'lt': 'раньше', 'lte': 'не позже'}
+TEMPORAL_LABELS = {
+    'gt': gettext_lazy('позже'),
+    'gte': gettext_lazy('не раньше'),
+    'lt': gettext_lazy('раньше'),
+    'lte': gettext_lazy('не позже'),
+}
 
 OPS_BY_KIND = {
     'string': ['contains', 'not_contains', 'eq', 'ne', 'starts', 'ends', 'in', 'not_in', 'regex',
@@ -223,7 +232,10 @@ class QueryBuilder:
         if col.type == FieldType.DATETIME:
             return f"ifNull(formatDateTime({c}, '%d.%m.%Y %H:%i:%S'), '')"
         if col.type == FieldType.BOOL:
-            return f"multiIf({c} IS NULL, '', {c}, 'да', 'нет')"
+            yes, no = gettext('да'), gettext('нет')
+            yes = self.p(f'да {yes}' if yes != 'да' else yes, 'String')
+            no = self.p(f'нет {no}' if no != 'нет' else no, 'String')
+            return f"multiIf({c} IS NULL, '', {c}, {yes}, {no})"
         return f"ifNull(toString({c}), '')"
 
     def search(self, q):
@@ -267,7 +279,10 @@ class QueryBuilder:
             return None
         kind = column_kind(col)
         if op not in OPS_BY_KIND[kind]:
-            self.errors.append(f'«{col.label}»: оператор «{OPERATORS.get(op, op)}» не подходит для этого типа')
+            self.errors.append(
+                gettext('«%(label)s»: оператор «%(operator)s» не подходит для этого типа')
+                % {'label': col.label, 'operator': OPERATORS.get(op, op)}
+            )
             return None
         try:
             sql = self._condition(col, kind, op, cond.get('value'), cond.get('value2'))
@@ -280,7 +295,7 @@ class QueryBuilder:
 
     def _value(self, col, raw):
         if raw is None or (isinstance(raw, str) and not raw.strip()):
-            raise FilterError('не указано значение')
+            raise FilterError(gettext('не указано значение'))
         try:
             return parse_value(col.type, raw)
         except ValueError as e:
@@ -303,13 +318,13 @@ class QueryBuilder:
             values = [v.strip() if isinstance(v, str) else v for v in (value or [])]
             values = [self._value(col, v) for v in values if v not in ('', None)]
             if not values:
-                raise FilterError('список значений пуст')
+                raise FilterError(gettext('список значений пуст'))
             ph = self.p(values, f'Array({ptype})')
             return f'{c} IN {ph}' if op == 'in' else f'({c} IS NULL OR {c} NOT IN {ph})'
 
         if kind in ('string', 'choice'):
             if value is None or str(value) == '':
-                raise FilterError('не указано значение')
+                raise FilterError(gettext('не указано значение'))
             s = str(value)
             if op == 'eq':
                 return f'{c} = {self.p(s, "String")}'
@@ -339,7 +354,7 @@ class QueryBuilder:
 
     def _between(self, expr, ptype, lo, hi):
         if lo is None and hi is None:
-            raise FilterError('не указаны границы диапазона')
+            raise FilterError(gettext('не указаны границы диапазона'))
         parts = []
         if lo is not None:
             parts.append(f'{expr} >= {self.p(lo, ptype)}')
@@ -363,9 +378,9 @@ class QueryBuilder:
             try:
                 n = int(str(value).strip())
             except (TypeError, ValueError):
-                raise FilterError('укажите количество дней целым числом')
+                raise FilterError(gettext('укажите количество дней целым числом'))
             if not 1 <= n <= 100000:
-                raise FilterError('количество дней вне диапазона')
+                raise FilterError(gettext('количество дней вне диапазона'))
             return f'({day} > today() - {self.p(n, "UInt32")} AND {day} <= today())'
 
         # Значение без времени сравниваем по дням (для DateTime — по toDate),
@@ -390,12 +405,12 @@ class QueryBuilder:
         if op == 'between':
             lo, hi = bound(value), bound(value2)
             if not lo and not hi:
-                raise FilterError('не указаны границы периода')
+                raise FilterError(gettext('не указаны границы периода'))
             parts = ([side(lo, '>=')] if lo else []) + ([side(hi, '<=')] if hi else [])
             return '(' + ' AND '.join(parts) + ')'
         b = bound(value)
         if not b:
-            raise FilterError('не указано значение')
+            raise FilterError(gettext('не указано значение'))
         sql_op = {'eq': '=', 'ne': '!=', 'gt': '>', 'gte': '>=', 'lt': '<', 'lte': '<='}[op]
         expr = side(b, sql_op)
         return f'({c} IS NULL OR {expr})' if op == 'ne' else expr

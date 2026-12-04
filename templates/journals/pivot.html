@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% load static l10n %}
-{% block title %}{{ journal.name }} · Статистика{% endblock %}
+{% block title %}{% blocktranslate with name=journal.name %}{{ name }} · Статистика{% endblocktranslate %}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
@@ -19,44 +20,44 @@
         <div data-pivot-levels>
           {% for value in selected %}
             <div class="pivot-level">
-              <select name="{{ field.html_name }}" aria-label="{{ field.label }} · уровень {{ forloop.counter }}">
+              <select name="{{ field.html_name }}" aria-label="{% blocktranslate with label=field.label counter=forloop.counter %}{{ label }} · уровень {{ counter }}{% endblocktranslate %}">
                 {% for name, label in field.field.choices %}
                   <option value="{{ name }}"{% if name == value %} selected{% endif %}>{{ label }}</option>
                 {% endfor %}
               </select>
-              <button type="button" class="btn btn-sm" data-pivot-action="up" aria-label="Поднять поле" title="Поднять поле" hidden>↑</button>
-              <button type="button" class="btn btn-sm" data-pivot-action="down" aria-label="Опустить поле" title="Опустить поле" hidden>↓</button>
-              <button type="button" class="btn btn-sm" data-pivot-action="remove" aria-label="Убрать поле" title="Убрать поле" hidden>×</button>
+              <button type="button" class="btn btn-sm" data-pivot-action="up" aria-label="{% translate 'Поднять поле' %}" title="{% translate 'Поднять поле' %}" hidden>↑</button>
+              <button type="button" class="btn btn-sm" data-pivot-action="down" aria-label="{% translate 'Опустить поле' %}" title="{% translate 'Опустить поле' %}" hidden>↓</button>
+              <button type="button" class="btn btn-sm" data-pivot-action="remove" aria-label="{% translate 'Убрать поле' %}" title="{% translate 'Убрать поле' %}" hidden>×</button>
             </div>
           {% endfor %}
         </div>
-        <button type="button" class="btn btn-sm" data-pivot-action="add" hidden>+ Добавить поле</button>
+        <button type="button" class="btn btn-sm" data-pivot-action="add" hidden>{% translate '+ Добавить поле' %}</button>
         {{ field.errors }}
       </fieldset>
     {% endfor %}
     <div>{{ form.aggregate.label_tag }}{{ form.aggregate }}{{ form.aggregate.errors }}</div>
     <div>{{ form.measure.label_tag }}{{ form.measure }}{{ form.measure.errors }}</div>
     <div class="pivot-actions">
-      <button class="btn btn-primary">Построить</button>
+      <button class="btn btn-primary">{% translate 'Построить' %}</button>
       {% include 'journals/_views_menu.html' %}
     </div>
   </div>
   {% if state.q or state.has_filter %}
-    <div class="help">Применены поиск или фильтры журнала.
-      <a href="{% url 'journal_data' journal.pk %}?{{ base_query }}">Изменить в записях</a>
+    <div class="help">{% translate 'Применены поиск или фильтры журнала.' %}
+      <a href="{% url 'journal_data' journal.pk %}?{{ base_query }}">{% translate 'Изменить в записях' %}</a>
     </div>
   {% endif %}
 </form>
 
-{% include 'journals/_views_forms.html' with view_kind='pivot' view_help='Сохраняются поля и порядок группировки строк и столбцов, расчёт, числовое поле, поиск и фильтры.' %}
+{% include 'journals/_views_forms.html' with view_kind='pivot' view_help=_('Сохраняются поля и порядок группировки строк и столбцов, расчёт, числовое поле, поиск и фильтры.') %}
 
 {% if error %}<div class="msg msg-error">{{ error }}</div>{% endif %}
 {% if pivot %}
   {% if pivot.errors %}
-    <div class="msg msg-warning">Часть условий не применена:<ul>{% for error in pivot.errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
+    <div class="msg msg-warning">{% translate 'Часть условий не применена:' %}<ul>{% for error in pivot.errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
   {% endif %}
   <div class="table-wrap">
-    <table class="grid pivot-grid" aria-label="Сводные данные">
+    <table class="grid pivot-grid" aria-label="{% translate 'Сводные данные' %}">
       <thead>
         {% for band in pivot.column_bands %}
           <tr>
@@ -66,7 +67,7 @@
               {% endfor %}
             {% endif %}
             {% for header in band %}
-              <th colspan="{{ header.span }}" rowspan="{{ header.levels }}" data-col="{% if header.subtotal %}total{% elif header.value is None %}null{% else %}value:{{ header.value|unlocalize }}{% endif %}"{% if header.subtotal %} class="pivot-total"{% endif %}>{% if header.subtotal %}Итого{% elif header.value == "" %}Пустая строка{% else %}{{ header.value|default_if_none:"Нет значения" }}{% endif %}</th>
+              <th colspan="{{ header.span }}" rowspan="{{ header.levels }}" data-col="{% if header.subtotal %}total{% elif header.value is None %}null{% else %}value:{{ header.value|unlocalize }}{% endif %}"{% if header.subtotal %} class="pivot-total"{% endif %}>{% if header.subtotal %}{% translate 'Итого' %}{% elif header.value == "" %}{% translate 'Пустая строка' %}{% else %}{{ header.value|default_if_none:_("Нет значения") }}{% endif %}</th>
             {% endfor %}
           </tr>
         {% endfor %}
@@ -75,7 +76,7 @@
         {% for row in pivot.rows %}
           <tr{% if row.subtotal %} class="pivot-total"{% endif %}>
             {% for header in row.headers %}
-              <th rowspan="{{ header.span }}" colspan="{{ header.levels }}">{% if header.subtotal %}Итого{% elif header.value == "" %}Пустая строка{% else %}{{ header.value|default_if_none:"Нет значения" }}{% endif %}</th>
+              <th rowspan="{{ header.span }}" colspan="{{ header.levels }}">{% if header.subtotal %}{% translate 'Итого' %}{% elif header.value == "" %}{% translate 'Пустая строка' %}{% else %}{{ header.value|default_if_none:_("Нет значения") }}{% endif %}</th>
             {% endfor %}
             {% for value, subtotal in row.values %}
               <td class="num{% if subtotal %} pivot-total{% endif %}">{{ value|default_if_none:"—" }}</td>
@@ -87,4 +88,4 @@
   </div>
 {% endif %}
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/pivot.js' %}"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/pivot.js' %}?v=2"></script>{% endblock %}

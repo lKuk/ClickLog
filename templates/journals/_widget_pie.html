@@ -1,7 +1,7 @@
-<div class="board-pie-layout">
-  <div class="board-pie" role="img" aria-label="Круговая диаграмма · {{ card.title }}"
+{% load i18n %}<div class="board-pie-layout">
+  <div class="board-pie" role="img" aria-label="{% blocktranslate with title=card.title %}Круговая диаграмма · {{ title }}{% endblocktranslate %}"
        style="--pie-gradient:{{ card.pie_gradient }}"></div>
-  <ul class="board-pie-legend" aria-label="Группы и доли">
+  <ul class="board-pie-legend" aria-label="{% translate 'Группы и доли' %}">
     {% for point in card.points %}
       <li>
         <span class="board-pie-key" aria-hidden="true"{% if point.color %}

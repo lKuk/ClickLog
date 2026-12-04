@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% load journal_tags %}
-{% block title %}Журналы{% endblock %}
+{% block title %}{% translate 'Журналы' %}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>Журналы</h1>
-  {% if user_is_admin %}<a class="btn btn-primary" href="{% url 'manage_journal_create' %}">+ Новый журнал</a>{% endif %}
+  <h1>{% translate 'Журналы' %}</h1>
+  {% if user_is_admin %}<a class="btn btn-primary" href="{% url 'manage_journal_create' %}">{% translate '+ Новый журнал' %}</a>{% endif %}
 </div>
 {% if journals %}
 <div class="cards">
@@ -13,8 +14,8 @@
     <div class="jc-title">{{ j.name }}</div>
     {% if j.description %}<div class="jc-desc">{{ j.description|truncatechars:160 }}</div>{% endif %}
     <div class="jc-stats">
-      <span><b>{{ j.rows|thousands }}</b> записей</span>
-      <span><b>{{ j.fields.all|length }}</b> столбцов</span>
+      <span><b>{{ j.rows|thousands }}</b> {% translate 'записей' %}</span>
+      <span><b>{{ j.fields.all|length }}</b> {% translate 'столбцов' %}</span>
       <span>{{ j.bytes|filesize }}</span>
     </div>
   </a>
@@ -22,9 +23,9 @@
 </div>
 {% else %}
 <div class="card empty-state">
-  <p>Нет доступных журналов.</p>
-  {% if user_is_admin %}<p><a class="btn btn-primary" href="{% url 'manage_journal_create' %}">Создать первый журнал</a></p>
-  {% else %}<p class="muted">Обратитесь к администратору, чтобы получить доступ.</p>{% endif %}
+  <p>{% translate 'Нет доступных журналов.' %}</p>
+  {% if user_is_admin %}<p><a class="btn btn-primary" href="{% url 'manage_journal_create' %}">{% translate 'Создать первый журнал' %}</a></p>
+  {% else %}<p class="muted">{% translate 'Обратитесь к администратору, чтобы получить доступ.' %}</p>{% endif %}
 </div>
 {% endif %}
 {% endblock %}

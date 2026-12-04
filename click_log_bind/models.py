@@ -1,13 +1,14 @@
 from django.db import models
+from django.utils.translation import gettext_lazy
 
 
 class IntegrationInstance(models.Model):
     class Status(models.TextChoices):
-        STOPPED = 'stopped', 'Остановлена'
-        STARTING = 'starting', 'Запускается'
-        RUNNING = 'running', 'Работает'
-        STOPPING = 'stopping', 'Останавливается'
-        ERROR = 'error', 'Ошибка'
+        STOPPED = 'stopped', gettext_lazy('Остановлена')
+        STARTING = 'starting', gettext_lazy('Запускается')
+        RUNNING = 'running', gettext_lazy('Работает')
+        STOPPING = 'stopping', gettext_lazy('Останавливается')
+        ERROR = 'error', gettext_lazy('Ошибка')
 
     name = models.CharField(max_length=200)
     package_id = models.CharField(max_length=200)

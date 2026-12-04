@@ -1,13 +1,14 @@
 {% extends 'base.html' %}
-{% block title %}{% if obj %}{{ obj.username }}{% else %}Новый пользователь{% endif %}{% endblock %}
+{% load i18n %}
+{% block title %}{% if obj %}{{ obj.username }}{% else %}{% translate 'Новый пользователь' %}{% endif %}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><a class="back" href="{% url 'user_list' %}">← Пользователи</a>
-  <h1>{% if obj %}Пользователь {{ obj.username }}{% else %}Новый пользователь{% endif %}</h1></div>
+  <div><a class="back" href="{% url 'user_list' %}">{% translate '← Пользователи' %}</a>
+  <h1>{% if obj %}{% blocktranslate with username=obj.username %}Пользователь {{ username }}{% endblocktranslate %}{% else %}{% translate 'Новый пользователь' %}{% endif %}</h1></div>
   {% if obj %}
   <div class="head-actions">
-    <a class="btn" href="{% url 'user_password' obj.pk %}">Задать пароль</a>
-    {% if obj.pk != user.pk %}<a class="btn btn-danger-ghost" href="{% url 'user_delete' obj.pk %}">Удалить</a>{% endif %}
+    <a class="btn" href="{% url 'user_password' obj.pk %}">{% translate 'Задать пароль' %}</a>
+    {% if obj.pk != user.pk %}<a class="btn btn-danger-ghost" href="{% url 'user_delete' obj.pk %}">{% translate 'Удалить' %}</a>{% endif %}
   </div>
   {% endif %}
 </div>
@@ -15,7 +16,7 @@
   {% include 'includes/form_errors.html' %}
   <div class="cols-2">
     <div class="card">
-      <h2>Учётная запись</h2>
+      <h2>{% translate 'Учётная запись' %}</h2>
       {% include 'includes/field.html' with field=form.username %}
       <div class="cols-2 tight">
         {% include 'includes/field.html' with field=form.last_name %}
@@ -30,32 +31,32 @@
       {% endif %}
       {% include 'includes/field.html' with field=form.is_active %}
       {% include 'includes/field.html' with field=form.is_superuser %}
-      {% if obj %}<div class="help">Последний вход: {{ obj.last_login|date:'d.m.Y H:i'|default:'никогда' }} · создан {{ obj.date_joined|date:'d.m.Y H:i' }}</div>{% endif %}
+      {% if obj %}<div class="help">{% blocktranslate with last_login=obj.last_login|date:'d.m.Y H:i'|default:_('никогда') date_joined=obj.date_joined|date:'d.m.Y H:i' %}Последний вход: {{ last_login }} · создан {{ date_joined }}{% endblocktranslate %}</div>{% endif %}
     </div>
     <div class="card" id="access-card">
-      <h2>Доступ к журналам</h2>
-      <p class="help admin-note">Администратор имеет полный доступ ко всем журналам — настройки ниже для него не применяются.</p>
+      <h2>{% translate 'Доступ к журналам' %}</h2>
+      <p class="help admin-note">{% translate 'Администратор имеет полный доступ ко всем журналам — настройки ниже для него не применяются.' %}</p>
       <div class="access-body">
       {% if access_rows %}
-        <div class="access-bulk">Всем: <button type="button" class="linklike" data-set-all="">нет доступа</button> · <button type="button" class="linklike" data-set-all="view">просмотр</button> · <button type="button" class="linklike" data-set-all="edit">редактирование</button></div>
+        <div class="access-bulk">{% translate 'Всем:' %} <button type="button" class="linklike" data-set-all="">{% translate 'нет доступа' %}</button> · <button type="button" class="linklike" data-set-all="view">{% translate 'просмотр' %}</button> · <button type="button" class="linklike" data-set-all="edit">{% translate 'редактирование' %}</button></div>
         <table class="grid compact">
-          <thead><tr><th>Журнал</th><th>Уровень доступа</th></tr></thead>
+          <thead><tr><th>{% translate 'Журнал' %}</th><th>{% translate 'Уровень доступа' %}</th></tr></thead>
           <tbody>
           {% for j, level in access_rows %}
-            <tr><td>{{ j.name }}{% if j.is_public %} <span class="chip" title="Публичный журнал: просмотр доступен всем">публичный</span>{% endif %}</td>
+            <tr><td>{{ j.name }}{% if j.is_public %} <span class="chip" title="{% translate 'Публичный журнал: просмотр доступен всем' %}">{% translate 'публичный' %}</span>{% endif %}</td>
                 <td>{% include 'includes/access_select.html' with pk=j.pk %}</td></tr>
           {% endfor %}
           </tbody>
         </table>
       {% else %}
-        <p class="muted">Журналов пока нет.</p>
+        <p class="muted">{% translate 'Журналов пока нет.' %}</p>
       {% endif %}
       </div>
     </div>
   </div>
   <div class="actions sticky-actions">
-    <button class="btn btn-primary">Сохранить</button>
-    <a class="btn" href="{% url 'user_list' %}">Отмена</a>
+    <button class="btn btn-primary">{% translate 'Сохранить' %}</button>
+    <a class="btn" href="{% url 'user_list' %}">{% translate 'Отмена' %}</a>
   </div>
 </form>
 {% endblock %}

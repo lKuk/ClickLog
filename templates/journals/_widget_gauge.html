@@ -1,5 +1,5 @@
-{% load l10n %}
-<figure class="board-gauge{% if card.gauge.outside %} board-gauge-outside{% endif %}" aria-label="Спидометр · {{ card.title }}"{% if card.color_start and not card.gauge.outside %}
+{% load i18n %}{% load l10n %}
+<figure class="board-gauge{% if card.gauge.outside %} board-gauge-outside{% endif %}" aria-label="{% blocktranslate with title=card.title %}Спидометр · {{ title }}{% endblocktranslate %}"{% if card.color_start and not card.gauge.outside %}
         style="--gauge-fill:{{ card.color_start }}"{% endif %}>
   <svg viewBox="0 0 216 110" aria-hidden="true">
     {% if card.gradient_id %}
@@ -19,13 +19,13 @@
     {% endif %}
   </svg>
   <figcaption class="board-gauge-reading">
-    <span title="Минимум шкалы">{{ card.gauge.minimum }}</span>
+    <span title="{% translate 'Минимум шкалы' %}">{{ card.gauge.minimum }}</span>
     <strong{% if not card.gauge.has_value %} class="muted"{% endif %}>{{ card.value }}</strong>
-    <span title="Максимум шкалы">{{ card.gauge.maximum }}</span>
+    <span title="{% translate 'Максимум шкалы' %}">{{ card.gauge.maximum }}</span>
   </figcaption>
   {% if card.gauge.outside %}
-    <p class="board-gauge-note">Значение вне шкалы</p>
+    <p class="board-gauge-note">{% translate 'Значение вне шкалы' %}</p>
   {% elif not card.gauge.has_value %}
-    <p class="board-gauge-note muted">Нет числового значения</p>
+    <p class="board-gauge-note muted">{% translate 'Нет числового значения' %}</p>
   {% endif %}
 </figure>

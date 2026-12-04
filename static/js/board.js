@@ -26,7 +26,7 @@
           return;
         }
         if (response.redirected || [401, 403, 404].includes(response.status)) {
-          status.textContent = 'Автообновление остановлено. Перезагрузите страницу.';
+          status.textContent = gettext('Автообновление остановлено. Перезагрузите страницу.');
           return;
         }
         if (!response.ok) throw new Error(response.status);
@@ -42,7 +42,7 @@
         }
         status.textContent = '';
       } catch {
-        status.textContent = 'Не удалось обновить данные.';
+        status.textContent = gettext('Не удалось обновить данные.');
       }
       setTimeout(refresh, delay);
     };
@@ -97,7 +97,7 @@
   const filterInput = form.elements.widget_filter;
   const cfg = JSON.parse(document.getElementById('widget-filter-client').textContent);
   cfg.defaultOperator = 'eq';
-  cfg.emptyText = 'Условия для виджета не заданы.';
+  cfg.emptyText = gettext('Условия для виджета не заданы.');
   let savedFilter;
   try {
     savedFilter = JSON.parse(filterInput.value);

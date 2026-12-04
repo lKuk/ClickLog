@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase
@@ -106,3 +107,15 @@ class DashboardOrderTests(TestCase):
         layout = DashboardLayout.objects.get(user=self.user)
         self.assertEqual(layout.revision, 1)
         self.assertEqual(layout.widget_order, [f'{self.second.journal_id}:shared', key])
+
+    @patch('click_log_view.board_views.fetch_widget', return_value={})
+    def test_english_board_localizes_builtin_titles_and_forms(self, fetch_widget):
+        journal = Journal.objects.create(name='Журнал команды', table_name='team', is_public=True)
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = 'en'
+        response = self.client.get(reverse('journal_board', args=[journal.pk]) + '?widget=total')
+
+        self.assertContains(response, 'Total records')
+        self.assertContains(response, 'Records by day')
+        self.assertContains(response, 'Widget type')
+        self.assertContains(response, 'Switch to Russian')
+        self.assertContains(response, 'Журнал команды')

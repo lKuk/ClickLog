@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from django.conf import settings
+from django.utils.translation import gettext
 
 
 VERSION = 1
@@ -20,13 +21,13 @@ def unique_keys(pairs):
     result = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError('Повторяющийся ключ JSON.')
+            raise ValueError(gettext('Повторяющийся ключ JSON.'))
         result[key] = value
     return result
 
 
 def invalid_constant(value):
-    raise ValueError('Неконечное число JSON.')
+    raise ValueError(gettext('Неконечное число JSON.'))
 
 
 def read_json(data):
@@ -49,7 +50,7 @@ def valid_setting(item, value):
 
 def descriptors(items, *, source_fields):
     if not isinstance(items, list):
-        raise ValueError('Описания должны быть массивом.')
+        raise ValueError(gettext('Описания должны быть массивом.'))
     result = {}
     types = FIELD_TYPES if source_fields else SETTING_TYPES
     flag = 'nullable' if source_fields else 'required'
@@ -63,7 +64,7 @@ def descriptors(items, *, source_fields):
                 or not isinstance(item.get('description', ''), str)
                 or not isinstance(item.get('type'), str) or item['type'] not in types
                 or type(item.get(flag)) is not bool):
-            raise ValueError('Некорректное описание поля или настройки.')
+            raise ValueError(gettext('Некорректное описание поля или настройки.'))
         if not source_fields:
             validate_setting_descriptor(item)
         item['label'].encode('utf-8')
@@ -74,16 +75,16 @@ def descriptors(items, *, source_fields):
 
 def validate_setting_descriptor(item):
     if item['type'] == 'secret' and ('default' in item or 'choices' in item):
-        raise ValueError('Секрет не может иметь значение по умолчанию или список вариантов.')
+        raise ValueError(gettext('Секрет не может иметь значение по умолчанию или список вариантов.'))
     options = item.get('choices')
     if 'choices' in item and (not isinstance(options, list) or not options
                               or any(not valid_setting(item, value) for value in options)):
-        raise ValueError('Некорректный список вариантов настройки.')
+        raise ValueError(gettext('Некорректный список вариантов настройки.'))
     for bound in ('min', 'max'):
         if bound in item and (item['type'] not in ('integer', 'number') or not valid_setting(item, item[bound])):
-            raise ValueError('Некорректная числовая граница настройки.')
+            raise ValueError(gettext('Некорректная числовая граница настройки.'))
     if 'min' in item and 'max' in item and item['min'] > item['max']:
-        raise ValueError('Минимум настройки превышает максимум.')
+        raise ValueError(gettext('Минимум настройки превышает максимум.'))
     for value in options or ():
         validate_setting(item, value)
     if 'default' in item:
@@ -93,7 +94,7 @@ def validate_setting_descriptor(item):
 def validate_setting(item, value):
     if (not valid_setting(item, value) or ('choices' in item and value not in item['choices'])
             or ('min' in item and value < item['min']) or ('max' in item and value > item['max'])):
-        raise ValueError(f'Некорректное значение настройки «{item["label"]}».')
+        raise ValueError(gettext('Некорректное значение настройки «%(label)s».') % {'label': gettext(item['label'])})
 
 
 def settings_values(spec, values):
@@ -104,7 +105,7 @@ def settings_values(spec, values):
         elif 'default' in item:
             result[key] = item['default']
         elif item['required']:
-            raise ValueError(f'Заполните настройку «{item["label"]}».')
+            raise ValueError(gettext('Заполните настройку «%(label)s».') % {'label': gettext(item['label'])})
         else:
             continue
         validate_setting(item, result[key])
@@ -135,32 +136,32 @@ class Package:
 def load_package(file):
     directory = file.parent.resolve()
     if directory.parent != Path(settings.INTEGRATION_ROOT).resolve() or not file.resolve().is_relative_to(directory):
-        raise ValueError('Манифест находится вне каталога интеграций.')
+        raise ValueError(gettext('Манифест находится вне каталога интеграций.'))
     raw = file.read_bytes()
     data = read_json(raw)
     if not isinstance(data, dict) or data.get('id') != file.parent.name or not KEY.fullmatch(file.parent.name):
-        raise ValueError('Идентификатор манифеста должен совпадать с именем каталога.')
+        raise ValueError(gettext('Идентификатор манифеста должен совпадать с именем каталога.'))
     if type(data.get('v')) is not int or data['v'] != VERSION:
-        raise ValueError('Версия манифеста не поддерживается.')
+        raise ValueError(gettext('Версия манифеста не поддерживается.'))
     if any(not isinstance(data.get(key), str) or not data[key] for key in ('name', 'description', 'version')):
-        raise ValueError('Укажите название, описание и версию пакета.')
+        raise ValueError(gettext('Укажите название, описание и версию пакета.'))
     if data.get('mode') not in ('listen', 'poll') or type(data.get('dynamic')) is not bool:
-        raise ValueError('Некорректный режим интеграции или значение dynamic.')
+        raise ValueError(gettext('Некорректный режим интеграции или значение dynamic.'))
     specs = descriptors(data.get('settings'), source_fields=False)
     fields = descriptors(data.get('fields'), source_fields=True)
     if data['mode'] == 'poll':
         interval = specs.get('interval_seconds', {})
         if interval.get('type') != 'integer' or not interval.get('required') or interval.get('min', 0) < 1:
-            raise ValueError('Для опроса требуется обязательная настройка interval_seconds.')
+            raise ValueError(gettext('Для опроса требуется обязательная настройка interval_seconds.'))
     entrypoints = data.get('entrypoints')
     if not isinstance(entrypoints, dict):
-        raise ValueError('Некорректный список точек входа.')
+        raise ValueError(gettext('Некорректный список точек входа.'))
     target = entrypoints.get(current_platform())
     if not isinstance(target, str) or not target or Path(target).is_absolute():
-        raise ValueError('Для этой платформы отсутствует точка входа пакета.')
+        raise ValueError(gettext('Для этой платформы отсутствует точка входа пакета.'))
     executable = (directory / target).resolve()
     if not executable.is_relative_to(directory) or not executable.is_file():
-        raise ValueError('Исполняемый файл пакета не найден.')
+        raise ValueError(gettext('Исполняемый файл пакета не найден.'))
     binary = executable.stat()
     fingerprint = hashlib.sha256(raw + f'{binary.st_mtime_ns}:{binary.st_size}'.encode()).hexdigest()
     return Package(data['id'], data['name'], data['description'], data['version'], data['mode'], specs, fields,

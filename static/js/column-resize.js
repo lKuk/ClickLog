@@ -132,10 +132,10 @@
       column.handle = handle;
       handle.className = 'column-resize-handle';
       handle.tabIndex = 0;
-      handle.title = 'Потяните, чтобы изменить ширину столбца. Двойной щелчок — подобрать ширину по содержимому';
+      handle.title = gettext('Потяните, чтобы изменить ширину столбца. Двойной щелчок — подобрать ширину по содержимому');
       handle.setAttribute('role', 'separator');
       handle.setAttribute('aria-orientation', 'vertical');
-      handle.setAttribute('aria-label', 'Ширина столбца «' + column.labels.join(' / ') + '»');
+      handle.setAttribute('aria-label', gettext('Ширина столбца «') + column.labels.join(' / ') + '»');
 
       function currentWidth() {
         return widths ? widths[index] : column.header.getBoundingClientRect().width;

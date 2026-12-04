@@ -1,32 +1,33 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% load journal_tags %}
-{% block title %}Журналы{% endblock %}
+{% block title %}{% translate 'Журналы' %}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>Журналы</h1>
-  <a class="btn btn-primary" href="{% url 'manage_journal_create' %}">+ Новый журнал</a>
+  <h1>{% translate 'Журналы' %}</h1>
+  <a class="btn btn-primary" href="{% url 'manage_journal_create' %}">{% translate '+ Новый журнал' %}</a>
 </div>
 <div class="table-wrap">
 <table class="grid">
-  <thead><tr><th>Журнал</th><th>Таблица ClickHouse</th><th class="num">Столбцов</th><th class="num">Записей</th><th class="num">Объём</th><th>Доступ</th><th>Создан</th><th></th></tr></thead>
+  <thead><tr><th>{% translate 'Журнал' %}</th><th>{% translate 'Таблица ClickHouse' %}</th><th class="num">{% translate 'Столбцов' %}</th><th class="num">{% translate 'Записей' %}</th><th class="num">{% translate 'Объём' %}</th><th>{% translate 'Доступ' %}</th><th>{% translate 'Создан' %}</th><th></th></tr></thead>
   <tbody>
   {% for j in journals %}
     <tr>
       <td><a href="{% url 'manage_fields' j.pk %}"><b>{{ j.name }}</b></a>{% if j.description %}<div class="muted small">{{ j.description|truncatechars:90 }}</div>{% endif %}</td>
-      <td><code>{{ j.table_name }}</code>{% if j.rows is None %} <span class="badge no" title="Таблица не найдена в ClickHouse">нет таблицы</span>{% endif %}</td>
+      <td><code>{{ j.table_name }}</code>{% if j.rows is None %} <span class="badge no" title="{% translate 'Таблица не найдена в ClickHouse' %}">{% translate 'нет таблицы' %}</span>{% endif %}</td>
       <td class="num">{{ j.n_fields }}</td>
       <td class="num">{{ j.rows|thousands }}</td>
       <td class="num nowrap">{{ j.bytes|filesize }}</td>
-      <td>{% if j.is_public %}<span class="chip">все на просмотр</span> {% endif %}{% if j.n_access %}{{ j.n_access }} польз.{% elif not j.is_public %}<span class="muted">только админы</span>{% endif %}</td>
+      <td>{% if j.is_public %}<span class="chip">{% translate 'все на просмотр' %}</span> {% endif %}{% if j.n_access %}{% blocktranslate with n_access=j.n_access %}{{ n_access }} польз.{% endblocktranslate %}{% elif not j.is_public %}<span class="muted">{% translate 'только админы' %}</span>{% endif %}</td>
       <td class="nowrap">{{ j.created_at|date:'d.m.Y' }}</td>
       <td class="nowrap right">
-        <a class="btn btn-sm" href="{% url 'manage_fields' j.pk %}">Столбцы</a>
-        <a class="btn btn-sm" href="{% url 'manage_journal_edit' j.pk %}">Настройки</a>
-        <a class="btn btn-sm btn-ghost" href="{% url 'journal_data' j.pk %}">Данные →</a>
+        <a class="btn btn-sm" href="{% url 'manage_fields' j.pk %}">{% translate 'Столбцы' %}</a>
+        <a class="btn btn-sm" href="{% url 'manage_journal_edit' j.pk %}">{% translate 'Настройки' %}</a>
+        <a class="btn btn-sm btn-ghost" href="{% url 'journal_data' j.pk %}">{% translate 'Данные →' %}</a>
       </td>
     </tr>
   {% empty %}
-    <tr><td colspan="8" class="empty">Журналов пока нет. <a href="{% url 'manage_journal_create' %}">Создать журнал</a></td></tr>
+    <tr><td colspan="8" class="empty">{% translate 'Журналов пока нет.' %} <a href="{% url 'manage_journal_create' %}">{% translate 'Создать журнал' %}</a></td></tr>
   {% endfor %}
   </tbody>
 </table>

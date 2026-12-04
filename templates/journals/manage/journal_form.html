@@ -1,17 +1,18 @@
 {% extends 'base.html' %}
-{% block title %}{% if journal %}Настройки · {{ journal.name }}{% else %}Новый журнал{% endif %}{% endblock %}
+{% load i18n %}
+{% block title %}{% if journal %}{% blocktranslate with name=journal.name %}Настройки · {{ name }}{% endblocktranslate %}{% else %}{% translate 'Новый журнал' %}{% endif %}{% endblock %}
 {% block content %}
 {% if journal %}{% include 'journals/manage/_tabs.html' with tab='settings' %}{% else %}
-<div class="page-head"><div><a class="back" href="{% url 'manage_journals' %}">← Журналы</a><h1>Новый журнал</h1></div></div>
+<div class="page-head"><div><a class="back" href="{% url 'manage_journals' %}">{% translate '← Журналы' %}</a><h1>{% translate 'Новый журнал' %}</h1></div></div>
 {% endif %}
 <form method="post">{% csrf_token %}
   {% include 'includes/form_errors.html' %}
   <div class="cols-2">
     <div class="card">
-      <h2>Основное</h2>
+      <h2>{% translate 'Основное' %}</h2>
       {% include 'includes/field.html' with field=form.name %}
       {% include 'includes/field.html' with field=form.table_name %}
-      {% if journal %}<div class="help warn">Переименование таблицы затронет внешние системы, которые пишут в неё напрямую.</div>{% endif %}
+      {% if journal %}<div class="help warn">{% translate 'Переименование таблицы затронет внешние системы, которые пишут в неё напрямую.' %}</div>{% endif %}
       {% include 'includes/field.html' with field=form.description %}
       <div class="cols-2 tight">
         {% include 'includes/field.html' with field=form.page_size %}
@@ -20,28 +21,28 @@
       {% include 'includes/field.html' with field=form.is_public %}
     </div>
     <div class="card">
-      <h2>Доступ пользователей</h2>
-      <p class="help">Администраторы имеют полный доступ ко всем журналам и в списке не показаны.</p>
+      <h2>{% translate 'Доступ пользователей' %}</h2>
+      <p class="help">{% translate 'Администраторы имеют полный доступ ко всем журналам и в списке не показаны.' %}</p>
       {% if access_rows %}
-        <div class="access-bulk">Всем: <button type="button" class="linklike" data-set-all="">нет доступа</button> · <button type="button" class="linklike" data-set-all="view">просмотр</button> · <button type="button" class="linklike" data-set-all="edit">редактирование</button></div>
+        <div class="access-bulk">{% translate 'Всем:' %} <button type="button" class="linklike" data-set-all="">{% translate 'нет доступа' %}</button> · <button type="button" class="linklike" data-set-all="view">{% translate 'просмотр' %}</button> · <button type="button" class="linklike" data-set-all="edit">{% translate 'редактирование' %}</button></div>
         <table class="grid compact">
-          <thead><tr><th>Пользователь</th><th>Уровень доступа</th></tr></thead>
+          <thead><tr><th>{% translate 'Пользователь' %}</th><th>{% translate 'Уровень доступа' %}</th></tr></thead>
           <tbody>
           {% for u, level in access_rows %}
-            <tr{% if not u.is_active %} class="dimmed"{% endif %}><td>{{ u.username }}{% if u.get_full_name %} <span class="muted">· {{ u.get_full_name }}</span>{% endif %}{% if not u.is_active %} <span class="badge no">заблокирован</span>{% endif %}</td>
+            <tr{% if not u.is_active %} class="dimmed"{% endif %}><td>{{ u.username }}{% if u.get_full_name %} <span class="muted">· {{ u.get_full_name }}</span>{% endif %}{% if not u.is_active %} <span class="badge no">{% translate 'заблокирован' %}</span>{% endif %}</td>
                 <td>{% include 'includes/access_select.html' with pk=u.pk %}</td></tr>
           {% endfor %}
           </tbody>
         </table>
       {% else %}
-        <p class="muted">Обычных пользователей пока нет. <a href="{% url 'user_create' %}">Создать</a></p>
+        <p class="muted">{% translate 'Обычных пользователей пока нет.' %} <a href="{% url 'user_create' %}">{% translate 'Создать' %}</a></p>
       {% endif %}
     </div>
   </div>
   <div class="actions sticky-actions">
-    <button class="btn btn-primary">{% if journal %}Сохранить{% else %}Создать журнал{% endif %}</button>
-    <a class="btn" href="{% if journal %}{% url 'manage_fields' journal.pk %}{% else %}{% url 'manage_journals' %}{% endif %}">Отмена</a>
-    {% if journal %}<a class="btn btn-danger-ghost push-right" href="{% url 'manage_journal_delete' journal.pk %}">Удалить журнал</a>{% endif %}
+    <button class="btn btn-primary">{% if journal %}{% translate 'Сохранить' %}{% else %}{% translate 'Создать журнал' %}{% endif %}</button>
+    <a class="btn" href="{% if journal %}{% url 'manage_fields' journal.pk %}{% else %}{% url 'manage_journals' %}{% endif %}">{% translate 'Отмена' %}</a>
+    {% if journal %}<a class="btn btn-danger-ghost push-right" href="{% url 'manage_journal_delete' journal.pk %}">{% translate 'Удалить журнал' %}</a>{% endif %}
   </div>
 </form>
 {% endblock %}
