@@ -36,7 +36,8 @@
 
 body.login { background: var(--bg); }
 body.login #container { border-radius: var(--panel-radius); box-shadow: var(--shadow); }
-.login #branding { align-items: center; }
+.login #branding { align-items: center; width: 100%; gap: 4px; }
+.login #branding #site-name { margin-inline-end: auto; }
 #header {
   --accent: var(--text);
   --header-bg: var(--surface-muted);
@@ -44,7 +45,9 @@ body.login #container { border-radius: var(--panel-radius); box-shadow: var(--sh
   --header-link-color: var(--primary);
   border-bottom: 1px solid var(--border);
 }
-#user-tools .theme-picker { margin-inline: 2px 6px; }
+#header #user-tools { text-align: end; }
+.admin-interface-pickers { display: inline-flex; gap: 4px; vertical-align: middle; }
+@media (max-width: 1024px) { #user-tools { align-self: flex-end; } }
 .submit-row a.deletelink:any-link { color: var(--on-danger); }
 body .calendar table { background: var(--surface); }
 body .calendar caption, body .calendarbox h2 { color: var(--warning); }
