@@ -1,5 +1,6 @@
 {% load i18n %}
 <dialog id="record-create-dialog" class="record-dialog" aria-labelledby="record-create-title"
+        aria-describedby="record-create-mode"
         data-layout-key="clicklog:record-layout:{{ user.pk }}:{{ journal.pk }}"
         {% if record_dialog_size %}data-width="{{ record_dialog_size.width|stringformat:'d' }}" data-height="{{ record_dialog_size.height|stringformat:'d' }}"{% endif %}
         data-load-error="{% translate 'Не удалось загрузить форму.' %}"
@@ -7,8 +8,8 @@
   <header class="record-dialog-header">
     <div class="record-dialog-heading">
       <div>
-        <h2 id="record-create-title">{% translate 'Новая запись' %}</h2>
-        <div class="muted">{{ journal.name }}</div>
+        <h2 id="record-create-title">{{ journal.name }}</h2>
+        <div id="record-create-mode" class="muted">{% translate 'Новая запись' %}</div>
       </div>
       <div class="record-layout-header-actions" data-layout-header-actions hidden>
         <button class="btn btn-icon" type="button" data-layout-action="reset"
@@ -20,6 +21,7 @@
       </div>
     </div>
     <div class="record-dialog-header-actions">
+      <div class="record-dialog-metadata" data-record-metadata></div>
       <label class="record-layout-grid-control" data-layout-grid-control hidden>
         {% translate 'Сетка' %}
         <input type="text" data-grid-size placeholder="7-9" autocomplete="off" spellcheck="false"

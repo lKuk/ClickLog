@@ -35,6 +35,8 @@
 }
 .record-dialog-header:has([data-layout-header-actions]:not([hidden])) { flex-wrap: wrap; }
 .record-dialog-header:has([data-layout-header-actions]:not([hidden])) .record-dialog-heading { flex-basis: 270px; }
+.record-dialog-header:has(.record-dialog-system) { align-items: center; flex-wrap: wrap; }
+.record-dialog-header:has(.record-dialog-system) .record-dialog-heading { min-width: min(100%, 200px); }
 .record-layout-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .record-layout-header-actions .btn { min-height: 30px; }
 .record-dialog-header-actions {
@@ -44,6 +46,26 @@
   gap: 4px;
   margin-inline-start: auto;
 }
+.record-dialog-header-actions:has(.record-dialog-system) {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.record-dialog-metadata:empty { display: none; }
+.record-dialog-metadata {
+  max-width: 100%;
+  min-width: 0;
+  margin-inline-end: 14px;
+}
+.record-dialog-system {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 16px;
+  max-width: 22rem;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.record-dialog-system dd { word-break: normal; overflow-wrap: anywhere; }
 .record-layout-grid-control { display: flex; align-items: center; gap: 6px; margin-inline-end: 4px; }
 .record-layout-grid-control input { width: 76px; }
 .record-dialog-header-actions .icon-btn {
@@ -159,7 +181,11 @@
   overflow-wrap: anywhere;
 }
 .record-layout-item .form-row { margin: 0; }
-.record-layout-editor .form-row > label { text-align: var(--record-caption-align, left); }
+.record-layout-editor .form-row > label {
+  color: var(--muted);
+  font-weight: normal;
+  text-align: var(--record-caption-align, left);
+}
 .record-layout.is-editing { position: relative; padding: 2px; margin-bottom: 12px; }
 .is-editing > .record-layout-item {
   position: relative;

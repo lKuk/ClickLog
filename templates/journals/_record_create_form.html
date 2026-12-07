@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n journal_tags %}
 <form method="post" action="{{ action }}" data-record-form>
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ back }}">
@@ -74,7 +74,6 @@
   {% else %}
     <p class="muted">{% translate 'В журнале нет столбцов.' %}{% if user_is_admin %} <a href="{% url 'manage_fields' journal.pk %}">{% translate 'Настроить столбцы' %}</a>{% endif %}</p>
   {% endif %}
-  {% include 'journals/_record_system_fields.html' %}
   <div class="actions record-dialog-actions">
     <button class="btn btn-primary" type="submit">{% translate 'Сохранить' %}</button>
     {% if rid and journal.allow_record_delete %}
@@ -85,6 +84,13 @@
     <button class="btn btn-ghost" type="button" data-record-close>{% translate 'Отмена' %}</button>
   </div>
 </form>
+{% if system %}
+  <dl class="props record-dialog-system" data-record-system>
+    {% for col, value in system %}
+      {% if col.name != '_id' %}<dt>{{ col.label }}</dt><dd>{{ value|cell:col }}</dd>{% endif %}
+    {% endfor %}
+  </dl>
+{% endif %}
 {% if rid and journal.allow_record_delete %}
   <form id="record-dialog-delete" method="post" action="{% url 'records_delete' journal.pk %}"
         data-confirm="{% translate 'Удалить запись? Действие необратимо.' %}">

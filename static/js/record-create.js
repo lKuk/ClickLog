@@ -2,7 +2,8 @@
   const dialog = document.getElementById('record-create-dialog');
   if (!dialog || typeof dialog.showModal !== 'function') return;
 
-  const title = dialog.querySelector('#record-create-title');
+  const mode = dialog.querySelector('#record-create-mode');
+  const metadata = dialog.querySelector('[data-record-metadata]');
   const content = dialog.querySelector('[data-record-content]');
   const loading = dialog.querySelector('[data-record-loading]');
   const error = dialog.querySelector('[data-record-error]');
@@ -788,6 +789,7 @@
 
   function showForm(result) {
     content.innerHTML = result.html;
+    metadata.replaceChildren(...content.querySelectorAll('[data-record-system]'));
     content.querySelectorAll(dateInputSelector).forEach(syncDateInput);
     setupLayout(content.querySelector('[data-record-form]'));
     dialog.querySelector('.record-dialog-body').scrollTop = 0;
@@ -805,6 +807,7 @@
     loading.hidden = false;
     setupLayout();
     content.replaceChildren();
+    metadata.replaceChildren();
     try {
       const response = await fetch(opener.href, {headers, signal: request.signal});
       if (!response.ok || response.redirected) throw new Error();
@@ -832,7 +835,7 @@
     event.preventDefault();
     if (dialog.open) return;
     opener = link;
-    title.textContent = link.dataset.recordOpen;
+    mode.textContent = link.dataset.recordOpen;
     link.focus({preventScroll: true});
     dialog.showModal();
     loadForm();
@@ -851,6 +854,7 @@
     loadingRequest?.abort();
     setupLayout();
     content.replaceChildren();
+    metadata.replaceChildren();
     if (journalChanged) window.location.reload();
   });
 

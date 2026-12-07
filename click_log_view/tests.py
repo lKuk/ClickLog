@@ -38,9 +38,12 @@ class JournalControlsTests(TestCase):
         page = self.client.get(back)
         self.assertContains(page, 'id="record-create-open"')
         self.assertContains(page, 'id="record-create-dialog"')
+        self.assertContains(page, '<h2 id="record-create-title">Журнал</h2>', html=True)
+        self.assertContains(page, '<div id="record-create-mode" class="muted">Новая запись</div>', html=True)
         form = self.client.get(create, {'next': back}, headers=headers)
         self.assertIn('name="record-next"', form.json()['html'])
         self.assertIn('value="Черновик"', form.json()['html'])
+        self.assertNotIn('data-record-system', form.json()['html'])
         self.assertTemplateUsed(self.client.get(create), 'journals/record_form.html')
 
         data = {'next': back, 'record-next': 'Путь', 'record-add_another': 'Тема записи'}
@@ -93,6 +96,7 @@ class JournalControlsTests(TestCase):
         page = self.client.get(back)
         self.assertContains(page, 'id="record-create-dialog"', count=1)
         self.assertContains(page, 'data-record-open="Редактирование записи"')
+        self.assertContains(page, 'data-record-metadata', count=1)
         self.assertNotContains(page, 'id="record-create-open"')
 
         response = self.client.get(edit, {'next': back}, headers=headers)
@@ -102,13 +106,18 @@ class JournalControlsTests(TestCase):
         self.assertIn('value="Старый путь"', html)
         self.assertIn('<option value="" selected></option>', html)
         self.assertNotIn('id="record-dialog-delete"', html)
-        self.assertIn('Служебные поля', html)
+        self.assertIn('data-record-system', html)
+        self.assertIn('<dt>Создано</dt>', html)
+        self.assertIn('<dt>Автор</dt><dd>admin</dd>', html)
+        self.assertIn('<dt>Изменено</dt><dd><span class="null">—</span></dd>', html)
+        self.assertNotIn('<dt>ID записи</dt>', html)
         self.assertNotIn('name="add_another"', html)
 
         data = {'next': back, 'record-next': 'Новый путь', 'record-flag': '0'}
         invalid = self.client.post(edit, {**data, 'record-next': ''}, headers=headers)
         self.assertEqual(invalid.status_code, 422)
         self.assertIn('<option value="0" selected>', invalid.json()['html'])
+        self.assertIn('data-record-system', invalid.json()['html'])
         update.assert_not_called()
 
         update.side_effect = ch.ClickHouseError('Нет соединения')
