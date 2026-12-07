@@ -94,6 +94,7 @@
 .record-dialog input[data-date-empty]:not(:focus-within)::-webkit-datetime-edit { color: transparent; }
 .record-dialog[aria-busy="true"] { cursor: progress; }
 .record-dialog-actions {
+  flex-direction: row-reverse;
   position: sticky;
   bottom: 0;
   z-index: 1;
