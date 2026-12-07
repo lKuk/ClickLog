@@ -3,7 +3,7 @@
   --bg: #e1e7ef;
   --surface: #edf1f6;
   --surface-muted: #e5ebf3;
-  --sidebar-bg: #d5e1f3;
+  --surface-tinted: #d5e1f3;
   --border: #c9d3e1;
   --border-strong: #708096;
   --text: #192437;
@@ -41,7 +41,7 @@
   --bg: #121823;
   --surface: #1b2230;
   --surface-muted: #171e2b;
-  --sidebar-bg: var(--surface);
+  --surface-tinted: var(--surface);
   --border: #354156;
   --border-strong: #596a84;
   --text: #eaf0f9;

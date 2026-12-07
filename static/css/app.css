@@ -25,7 +25,7 @@ h2 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
 /* ------------------------------------------------ каркас */
 .layout { display: flex; min-height: 100vh; }
 .sidebar {
-  width: 208px; flex-shrink: 0; background: var(--sidebar-bg); color: var(--text);
+  width: 208px; flex-shrink: 0; background: var(--surface-tinted); color: var(--text);
   border-inline-end: 1px solid var(--border);
   display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
 }
