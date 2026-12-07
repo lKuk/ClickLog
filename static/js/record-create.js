@@ -130,8 +130,7 @@
 
     const items = new Map(Array.from(layout.children, item => [item.dataset.layoutField, item]));
     const tools = form.querySelector('#record-layout-tools');
-    const snapshot = () => Array.from(layout.children, item => [item.dataset.layoutField, item.dataset.span]);
-    const defaults = snapshot();
+    const defaults = Array.from(items, ([id, item]) => [id, item.dataset.span]);
     const spans = ['2', '3', '4', '6'];
     let dragged;
     let dropItem;
@@ -143,27 +142,60 @@
       });
     }
 
+    function snapshot() {
+      return Array.from(layout.children, item => {
+        const {layoutField, span, captionVisible, captionPosition, captionWidth} = item.dataset;
+        return [layoutField, span, {
+          visible: captionVisible === 'true',
+          position: captionPosition,
+          width: Number(captionWidth),
+        }];
+      });
+    }
+
+    function applyCaption(item, caption) {
+      const visible = caption?.visible !== false;
+      const position = ['left', 'right'].includes(caption?.position) ? caption.position : 'top';
+      const widthInput = item.querySelector('[data-caption-width]');
+      const width = Number.isInteger(caption?.width)
+        ? Math.min(Number(widthInput.max), Math.max(Number(widthInput.min), caption.width))
+        : Number(widthInput.defaultValue);
+      item.dataset.captionVisible = visible;
+      item.dataset.captionPosition = position;
+      item.dataset.captionWidth = width;
+      item.style.setProperty('--record-caption-width', width + 'px');
+      item.querySelector('[data-caption-visible]').checked = visible;
+      const positionInput = item.querySelector('[data-caption-position]');
+      positionInput.value = position;
+      positionInput.disabled = !visible;
+      widthInput.parentElement.hidden = !visible || position === 'top';
+      widthInput.disabled = widthInput.parentElement.hidden;
+      widthInput.value = width;
+    }
+
     function restore(order) {
       const placed = new Set();
       order.concat(defaults).forEach(entry => {
         if (!Array.isArray(entry)) return;
-        const [id, span] = entry;
+        const [id, span, caption] = entry;
         const item = items.get(id);
         if (!item || placed.has(id) || !spans.includes(span)) return;
         placed.add(id);
         item.dataset.span = span;
         item.querySelector('[data-layout-width]').value = span;
+        applyCaption(item, caption);
         layout.append(item);
       });
       updateMoveButtons();
     }
 
+    let stored;
     try {
-      const stored = JSON.parse(localStorage.getItem(dialog.dataset.layoutKey));
-      if (Array.isArray(stored)) restore(stored);
+      stored = JSON.parse(localStorage.getItem(dialog.dataset.layoutKey));
     } catch (_) {
       // Хранилище может быть отключено настройками браузера.
     }
+    restore(Array.isArray(stored) ? stored : defaults);
     let saved = snapshot();
 
     function toggleEditor(editing) {
@@ -220,8 +252,17 @@
     });
 
     layout.addEventListener('change', event => {
-      if (event.target.matches('[data-layout-width]')) {
-        event.target.closest('[data-layout-field]').dataset.span = event.target.value;
+      const control = event.target;
+      const item = control.closest('[data-layout-field]');
+      if (control.matches('[data-layout-width]')) {
+        item.dataset.span = control.value;
+      } else if (control.closest('.record-layout-caption-options')) {
+        const width = item.querySelector('[data-caption-width]').valueAsNumber;
+        applyCaption(item, {
+          visible: item.querySelector('[data-caption-visible]').checked,
+          position: item.querySelector('[data-caption-position]').value,
+          width: Number.isFinite(width) ? Math.round(width) : Number(item.dataset.captionWidth),
+        });
       }
     });
 

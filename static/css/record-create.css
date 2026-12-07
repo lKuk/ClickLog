@@ -109,6 +109,50 @@
 }
 .record-layout-controls select { margin-inline-start: auto; }
 .record-layout-controls button[aria-disabled="true"] { opacity: .4; cursor: default; }
+.record-layout-caption-options {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  font-size: 13px;
+}
+.record-layout-caption-options select { margin-inline-start: 0; }
+.record-layout-caption-width { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.record-layout-caption-width input { width: 70px; }
+.record-layout-hidden-caption { display: none; }
+[data-caption-visible="false"] .record-layout-hidden-caption { display: block; flex-basis: 100%; font-weight: 500; }
+[data-caption-visible="false"] .record-layout-editor .form-row > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-caption-visible="true"]:not([data-caption-position="top"]) .record-layout-editor .form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(var(--record-caption-width), 50%);
+  grid-template-areas: "editor caption";
+  column-gap: 8px;
+}
+[data-caption-visible="true"][data-caption-position="left"] .record-layout-editor .form-row {
+  grid-template-columns: min(var(--record-caption-width), 50%) minmax(0, 1fr);
+  grid-template-areas: "caption editor";
+}
+[data-caption-visible="true"]:not([data-caption-position="top"]) .record-layout-editor .form-row > label {
+  grid-area: caption;
+  align-self: start;
+  margin: 0;
+  padding-top: 5px;
+}
+[data-caption-visible="true"]:not([data-caption-position="top"]) .record-layout-editor .form-row > :is(input, select, textarea) {
+  grid-area: editor;
+  min-width: 0;
+}
+[data-caption-visible="true"]:not([data-caption-position="top"]) .record-layout-editor .form-row > :is(.help, .error) {
+  grid-column: 1 / -1;
+}
 .record-layout-handle { cursor: grab; padding: 3px 4px; user-select: none; }
 .record-layout-item.is-dragging { opacity: .5; }
 .record-layout-item[data-drop="left"] { box-shadow: -3px 0 var(--primary); }

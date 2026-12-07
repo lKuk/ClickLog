@@ -28,6 +28,21 @@
               <option value="4">⅔</option>
               <option value="6">{% translate 'Вся строка' %}</option>
             </select>
+            <div class="record-layout-caption-options">
+              <span class="record-layout-hidden-caption" aria-hidden="true">{{ field.label }}</span>
+              <label class="check">
+                <input type="checkbox" data-caption-visible checked> {% translate 'Показывать подпись' %}
+              </label>
+              <select data-caption-position aria-label="{% translate 'Положение подписи' %}">
+                <option value="top">{% translate 'Сверху' %}</option>
+                <option value="left">{% translate 'Слева' %}</option>
+                <option value="right">{% translate 'Справа' %}</option>
+              </select>
+              <label class="record-layout-caption-width" hidden>
+                {% translate 'Ширина подписи, пкс' %}
+                <input type="number" data-caption-width min="40" max="480" step="1" value="120" disabled>
+              </label>
+            </div>
           </div>
           <div class="record-layout-editor">{% include 'includes/field.html' %}</div>
         </div>
