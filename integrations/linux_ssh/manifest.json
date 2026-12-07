@@ -1,7 +1,7 @@
 {
   "v": 1,
   "id": "linux_ssh",
-  "name": "Linux по SSH",
+  "name": "Мониторинг ОС Linux по SSH",
   "description": "Периодически собирает сведения о Linux, нагрузке, памяти и корневом разделе по SSH.",
   "version": "1.2.1",
   "mode": "poll",

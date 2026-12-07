@@ -222,8 +222,8 @@ msgid "IP-адрес прослушивания"
 msgstr "Listen address"
 
 #: integrations/linux_ssh/manifest.json
-msgid "Linux по SSH"
-msgstr "Linux over SSH"
+msgid "Мониторинг ОС Linux по SSH"
+msgstr "Monitoring Linux over SSH"
 
 #: integrations/text_udp/manifest.json
 msgid "UDP-порт"
@@ -2267,8 +2267,8 @@ msgid "Табуляция"
 msgstr "Tab"
 
 #: integrations/text_udp/manifest.json
-msgid "Текст по UDP"
-msgstr "Text over UDP"
+msgid "Прием текстовых данных по UDP"
+msgstr "Receive text data over UDP"
 
 #: templates/includes/theme_picker.html
 msgid "Текущая тема — светлая. Следующая — тёмная."

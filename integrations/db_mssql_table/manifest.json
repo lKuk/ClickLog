@@ -1,0 +1,25 @@
+{
+  "v": 1,
+  "id": "db_mssql_table",
+  "name": "Таблица Microsoft SQL Server",
+  "description": "Периодически получает новые строки указанной таблицы через SQL Server Change Tracking.",
+  "version": "1.0.0",
+  "mode": "poll",
+  "entrypoints": {
+    "windows-x86_64": "dist/1.0.0/db_mssql_table.exe",
+    "linux-x86_64": "dist/1.0.0/db_mssql_table"
+  },
+  "settings": [
+    {"key": "host", "label": "Адрес SQL Server", "type": "string", "required": true},
+    {"key": "port", "label": "Порт SQL Server", "type": "integer", "required": true, "default": 1433, "min": 1, "max": 65535},
+    {"key": "database", "label": "База данных", "type": "string", "required": true},
+    {"key": "schema", "label": "Схема", "type": "string", "required": true, "default": "dbo"},
+    {"key": "table", "label": "Таблица", "type": "string", "required": true},
+    {"key": "username", "label": "Логин SQL Server", "type": "string", "required": true},
+    {"key": "password", "label": "Пароль SQL Server", "type": "secret", "required": true},
+    {"key": "trust_server_certificate", "label": "Доверять сертификату сервера", "type": "boolean", "required": false, "default": false},
+    {"key": "interval_seconds", "label": "Интервал опроса, с", "type": "integer", "required": true, "default": 60, "min": 1, "max": 2147483647}
+  ],
+  "fields": [],
+  "dynamic": true
+}

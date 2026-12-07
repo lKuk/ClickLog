@@ -284,7 +284,7 @@ def main(stream):
         emit('error', code='invalid_stop', message=str(exc), fatal=True)
         return 1
     except Exception:
-        emit('error', code='internal_error', message='Внутренняя ошибка интеграции Linux по SSH.', fatal=True)
+        emit('error', code='internal_error', message='Внутренняя ошибка интеграции Мониторинг ОС Linux по SSH.', fatal=True)
         return 1
     return 0
 
