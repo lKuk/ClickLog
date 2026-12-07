@@ -181,6 +181,7 @@ html.journal-page { scrollbar-gutter: stable; }
 .pivot-level select { flex: 1; min-width: 0; }
 .pivot-controls > div { flex: 1 1 8.5rem; min-width: 0; max-width: 12rem; }
 .pivot-controls > div > select { width: 100%; }
+.pivot-grid thead { position: sticky; top: 0; z-index: 2; }
 .pivot-grid thead th { position: static; }
 .pivot-grid tbody th { position: static; }
 .pivot-grid .pivot-total { font-weight: 600; background: var(--surface-muted); }
@@ -269,7 +270,7 @@ th:is(:hover, :has(.th-menu:focus-visible)) .th-caption { max-width: calc(100% -
     display: flex; flex-direction: column; flex-shrink: 1; min-height: 7rem;
   }
   .journal-main .bulk-bar { flex-shrink: 0; }
-  .journal-main .data-wrap { flex: 1 1 auto; min-height: 0; }
+  .journal-main :is(.data-wrap, .pivot-wrap) { flex: 1 1 auto; min-height: 0; }
 }
 /* In the pivot header, the rightmost total spans all header rows. */
 .data-grid :is(th, td):where(:not(:last-child)),
