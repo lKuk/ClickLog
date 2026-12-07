@@ -14,6 +14,7 @@
   const closeButton = dialog.querySelector('[data-record-close]');
   const headers = {'X-Requested-With': 'XMLHttpRequest'};
   const editorSelector = '[data-layout-field]:not([hidden]) .record-layout-editor :is(input, select, textarea)';
+  const dateInputSelector = 'input:is([type="date"], [type="datetime-local"])';
   let loadingRequest;
   let saving = false;
   let journalChanged = false;
@@ -148,7 +149,8 @@
     const maxRows = Math.max(1000, items.size);
     const maxColumns = 1000;
     const maxCells = Math.max(12000, items.size * 6);
-    let selectedField = items.keys().next().value;
+    let selectionAnchor = items.keys().next().value;
+    let selectedFields = new Set([selectionAnchor]);
     let draggedField;
     let resizeDrag;
 
@@ -183,22 +185,30 @@
       return {rows: row, columns, fields};
     }
 
+    const positiveInteger = value => Number.isInteger(value) && value >= 1;
+
+    function fieldFits({row, column, rowSpan, columnSpan}, {rows, columns}) {
+      return [row, column, rowSpan, columnSpan].every(positiveInteger)
+        && row + rowSpan - 1 <= rows && column + columnSpan - 1 <= columns;
+    }
+
+    function* fieldCells({row, column, rowSpan, columnSpan}, columns) {
+      for (let r = row; r < row + rowSpan; r++) {
+        for (let c = column; c < column + columnSpan; c++) {
+          yield (r - 1) * columns + c - 1;
+        }
+      }
+    }
+
     function inspectGrid({rows, columns, fields}) {
-      const positiveInteger = value => Number.isInteger(value) && value >= 1;
       if (!positiveInteger(rows) || !positiveInteger(columns)) return {error: 'bounds'};
       if (rows > maxRows || columns > maxColumns || rows * columns > maxCells) return {error: 'size'};
       const cells = new Set();
-      for (const {row, column, rowSpan, columnSpan} of Object.values(fields)) {
-        if (![row, column, rowSpan, columnSpan].every(positiveInteger)
-            || row + rowSpan - 1 > rows || column + columnSpan - 1 > columns) {
-          return {error: 'bounds'};
-        }
-        for (let r = row; r < row + rowSpan; r++) {
-          for (let c = column; c < column + columnSpan; c++) {
-            const cell = (r - 1) * columns + c - 1;
-            if (cells.has(cell)) return {error: 'overlap'};
-            cells.add(cell);
-          }
+      for (const position of Object.values(fields)) {
+        if (!fieldFits(position, {rows, columns})) return {error: 'bounds'};
+        for (const cell of fieldCells(position, columns)) {
+          if (cells.has(cell)) return {error: 'overlap'};
+          cells.add(cell);
         }
       }
       return {cells};
@@ -280,6 +290,11 @@
       item.style.setProperty('--record-caption-width', caption.width + 'px');
     }
 
+    function orderedFieldIds() {
+      const {fields} = grid;
+      return Object.keys(fields).sort((a, b) => fields[a].row - fields[b].row || fields[a].column - fields[b].column);
+    }
+
     function renderGrid(cells = inspectGrid(grid).cells) {
       const {rows, columns, fields} = grid;
       const editing = !tools.hidden;
@@ -287,9 +302,8 @@
       layout.style.setProperty('--record-grid-columns', columns);
       layout.querySelectorAll('[data-grid-cell]').forEach(cell => cell.remove());
 
-      const orderedIds = Object.keys(fields).sort((a, b) => fields[a].row - fields[b].row || fields[a].column - fields[b].column);
       let hiddenCount = 0;
-      orderedIds.forEach((id, index) => {
+      orderedFieldIds().forEach((id, index) => {
         const item = items.get(id);
         setPlacement(item, fields[id]);
         renderField(item, fields[id], editing);
@@ -318,30 +332,56 @@
       layout.append(empty);
     }
 
-    function syncAppearance({visible, caption}) {
-      visibilityButton.setAttribute('aria-pressed', visible !== false);
-      captionPosition.value = caption.visible ? caption.position : 'none';
-      captionPosition.disabled = visible === false;
-      captionAlign.value = caption.align;
-      captionAlignOption.hidden = captionPosition.disabled || !caption.visible;
+    function commonValue(values) {
+      return values.every(value => value === values[0]) ? values[0] : undefined;
+    }
+
+    function selectedPositions() {
+      return Array.from(selectedFields, id => grid.fields[id]);
+    }
+
+    function syncAppearance(positions) {
+      const visibility = positions.map(({visible}) => visible !== false);
+      visibilityButton.setAttribute('aria-pressed', positions.length ? commonValue(visibility) ?? 'mixed' : false);
+      const captions = positions.map(({caption}) => caption);
+      const captionPositions = captions.map(caption => caption.visible ? caption.position : 'none');
+      captionPosition.value = commonValue(captionPositions) ?? '';
+      captionPosition.disabled = !visibility.some(Boolean);
+      captionAlign.value = commonValue(captions.map(caption => caption.align)) ?? '';
+      captionAlignOption.hidden = !positions.some(({visible, caption}) => visible !== false && caption.visible);
       captionAlign.disabled = captionAlignOption.hidden;
-      captionWidth.value = caption.width;
-      captionWidthOption.hidden = captionAlignOption.hidden || caption.position === 'top';
+      captionWidth.value = commonValue(captions.map(caption => caption.width)) ?? '';
+      captionWidthOption.hidden = !positions.some(({visible, caption}) =>
+        visible !== false && caption.visible && caption.position !== 'top');
       captionWidth.disabled = captionWidthOption.hidden;
     }
 
     function syncFieldSettings() {
-      const position = grid.fields[selectedField];
-      syncPlacement(position);
-      syncAppearance(position);
+      const positions = selectedPositions();
+      settings.disabled = positions.length === 0;
+      syncPlacement(positions);
+      syncAppearance(positions);
       for (const [id, item] of items) {
-        item.querySelector('[data-layout-select]').setAttribute('aria-pressed', id === selectedField);
+        item.querySelector('[data-layout-select]').setAttribute('aria-pressed', selectedFields.has(id));
       }
     }
 
-    function syncPlacement({row, column, rowSpan, columnSpan}) {
-      positionInput.value = row + '-' + column;
-      spanInput.value = rowSpan + '-' + columnSpan;
+    function selectionOrigin(positions) {
+      return [
+        Math.min(...positions.map(position => position.row)),
+        Math.min(...positions.map(position => position.column)),
+      ];
+    }
+
+    function spanValue(positions) {
+      return commonValue(positions.map(({rowSpan, columnSpan}) => rowSpan + '-' + columnSpan));
+    }
+
+    function syncPlacement(positions) {
+      positionInput.value = positions.length ? selectionOrigin(positions).join('-') : '';
+      const span = spanValue(positions);
+      spanInput.value = span ?? '';
+      spanInput.placeholder = positions.length > 1 && span === undefined ? tools.dataset.mixed : '2-3';
     }
 
     function showGridError(reason) {
@@ -357,39 +397,48 @@
 
     function updateGrid() {
       const size = parsePair(sizeInput);
-      const coordinates = parsePair(positionInput);
+      const positions = selectedPositions();
+      const origin = positions.length ? selectionOrigin(positions) : [1, 1];
+      const coordinates = positions.length ? parsePair(positionInput) : origin;
       const span = parsePair(spanInput);
-      if (!size || !coordinates || !span) {
+      const keepSpans = !positions.length || (spanInput.value === '' && spanValue(positions) === undefined);
+      if (!size || !coordinates || (!span && !keepSpans)) {
         showGridError('format');
         return false;
       }
 
-      const id = selectedField;
       const [rows, columns] = size;
       const [row, column] = coordinates;
-      const [rowSpan, columnSpan] = span;
-      const position = {...grid.fields[id], row, column, rowSpan, columnSpan};
-      const next = {
-        rows,
-        columns,
-        fields: {...grid.fields, [id]: position},
-      };
+      const [originRow, originColumn] = origin;
+      const fields = {...grid.fields};
+      for (const id of selectedFields) {
+        const position = fields[id];
+        fields[id] = {
+          ...position,
+          row: position.row + (row - originRow),
+          column: position.column + (column - originColumn),
+          rowSpan: span?.[0] ?? position.rowSpan,
+          columnSpan: span?.[1] ?? position.columnSpan,
+        };
+      }
+      const next = {rows, columns, fields};
       const {cells, error} = inspectGrid(next);
       showGridError(error);
       if (error) return false;
-      applyGrid(next, position, cells);
+      applyGrid(next, cells);
       return true;
     }
 
-    function applyGrid(next, position, cells) {
+    function applyGrid(next, cells) {
       grid = next;
       sizeInput.value = grid.rows + '-' + grid.columns;
-      syncPlacement(position);
+      syncPlacement(selectedPositions());
       renderGrid(cells);
     }
 
     function toggleEditor(editing) {
       finishBorderResize(false);
+      draggedField = null;
       tools.hidden = !editing;
       settings.disabled = !editing;
       layoutActions.hidden = gridControl.hidden = !editing;
@@ -398,7 +447,8 @@
       form.querySelector('.record-dialog-actions').hidden = editing;
       if (editing) syncGridSettings();
       renderGrid();
-      (editing ? items.get(selectedField).querySelector('[data-layout-select]') : layoutButton).focus({preventScroll: true});
+      if (editing) focusField();
+      else layoutButton.focus({preventScroll: true});
     }
 
     function cancelLayout() {
@@ -406,19 +456,70 @@
       toggleEditor(false);
     }
 
-    function chooseField(id) {
-      selectedField = id;
+    function chooseField(id, {shiftKey, ctrlKey, metaKey} = {}) {
+      const toggle = ctrlKey || metaKey;
+      if (shiftKey && selectionAnchor !== undefined) {
+        const ids = orderedFieldIds();
+        const start = ids.indexOf(selectionAnchor);
+        const end = ids.indexOf(id);
+        const range = ids.slice(Math.min(start, end), Math.max(start, end) + 1);
+        selectedFields = new Set(toggle ? [...selectedFields, ...range] : range);
+      } else if (toggle) {
+        if (selectedFields.has(id)) selectedFields.delete(id);
+        else selectedFields.add(id);
+        selectionAnchor = selectedFields.has(id) ? id : selectedFields.values().next().value;
+      } else {
+        selectedFields = new Set([id]);
+        selectionAnchor = id;
+      }
       syncFieldSettings();
       showGridError();
     }
 
-    function moveToCell(cell) {
-      const index = Number(cell.dataset.gridCell);
-      const row = Math.floor(index / grid.columns) + 1;
-      const column = index % grid.columns + 1;
+    function focusField(id = selectionAnchor ?? orderedFieldIds()[0]) {
+      items.get(id).querySelector('[data-layout-select]').focus({preventScroll: true});
+    }
+
+    function isGroupDrag(event, id) {
+      return (event.shiftKey || event.ctrlKey) && selectedFields.size > 1 && selectedFields.has(id);
+    }
+
+    function moveToCell(index, sourceId) {
+      if (!selectedFields.size) return;
+      let row = Math.floor(index / grid.columns) + 1;
+      let column = index % grid.columns + 1;
+      if (sourceId !== undefined) {
+        const [originRow, originColumn] = selectionOrigin(selectedPositions());
+        const source = grid.fields[sourceId];
+        row += originRow - source.row;
+        column += originColumn - source.column;
+      }
+      if (row < 1 || column < 1) {
+        showGridError('bounds');
+        return;
+      }
       positionInput.value = row + '-' + column;
       updateGrid();
-      items.get(selectedField).querySelector('[data-layout-select]').focus({preventScroll: true});
+      focusField();
+    }
+
+    function dropTarget(event) {
+      const cell = event.target.closest('[data-grid-cell]');
+      if (cell) return cell;
+      const field = event.target.closest('[data-layout-field]');
+      if (draggedField.group && selectedFields.has(field?.dataset.layoutField)) return field;
+    }
+
+    function dropCellIndex(target, event) {
+      if (target.hasAttribute('data-grid-cell')) return Number(target.dataset.gridCell);
+
+      const rect = layout.getBoundingClientRect();
+      const style = getComputedStyle(layout);
+      const x = event.clientX - rect.left - layout.clientLeft - parseFloat(style.paddingLeft);
+      const y = event.clientY - rect.top - layout.clientTop - parseFloat(style.paddingTop);
+      const column = trackEdges(style.gridTemplateColumns, style.columnGap).findIndex(({end}) => x <= end);
+      const row = trackEdges(style.gridTemplateRows, style.rowGap).findIndex(({end}) => y <= end);
+      if (row >= 0 && column >= 0) return row * grid.columns + column;
     }
 
     function trackEdges(template, gap) {
@@ -431,17 +532,51 @@
       });
     }
 
-    function resizeAxis(tracks, start, span, delta, movingStart) {
+    function resizeAxis(tracks, start, span, delta, movingStart, group) {
       const end = start + span - 1;
       const edge = movingStart ? 'start' : 'end';
       const origin = movingStart ? start : end;
       const target = tracks[origin - 1][edge] + delta;
-      const max = movingStart ? end : tracks.length;
-      let snapped = movingStart ? 1 : start;
+      const max = group || !movingStart ? tracks.length : end;
+      let snapped = group || movingStart ? 1 : start;
       while (snapped < max && target >= (tracks[snapped - 1][edge] + tracks[snapped][edge]) / 2) {
         snapped++;
       }
+      if (group && tracks.length > 1) {
+        // Край исходной карточки может не сдвинуться, даже если остальные можно изменить.
+        const first = tracks[0][edge];
+        const last = tracks.at(-1)[edge];
+        if (target < first) {
+          snapped -= Math.round((first - target) / (tracks[1][edge] - first));
+        } else if (target > last) {
+          snapped += Math.round((target - last) / (last - tracks.at(-2)[edge]));
+        }
+      }
       return movingStart ? [snapped, end - snapped + 1] : [start, snapped - start + 1];
+    }
+
+    const placementKeys = ['row', 'column', 'rowSpan', 'columnSpan'];
+
+    function resizeGroup(drag, position) {
+      const {columns} = grid;
+      const fields = {...grid.fields};
+      const cells = new Set(drag.cells);
+      for (const [id, preview] of drag.previews) {
+        const current = grid.fields[id];
+        const updated = {...current};
+        for (const key of placementKeys) updated[key] += position[key] - drag.origin[key];
+
+        const previousCells = Array.from(fieldCells(current, columns));
+        for (const cell of previousCells) cells.delete(cell);
+        const updatedCells = fieldFits(updated, grid) && Array.from(fieldCells(updated, columns));
+        const fits = updatedCells && updatedCells.every(cell => !cells.has(cell));
+        if (fits) fields[id] = updated;
+        for (const cell of fits ? updatedCells : previousCells) cells.add(cell);
+        setPlacement(preview, fields[id]);
+        preview.classList.toggle('is-invalid', !fits);
+      }
+      syncPlacement(Array.from(drag.previews.keys(), id => fields[id]));
+      return {next: {...grid, fields}, cells};
     }
 
     function previewBorderResize(event) {
@@ -449,37 +584,44 @@
       if (!drag || drag.pointerId !== event.pointerId) return;
       const rect = layout.getBoundingClientRect();
       const position = {...drag.origin};
+      const group = drag.previews.size > 1;
       if (/[we]/.test(drag.edge)) {
         [position.column, position.columnSpan] = resizeAxis(
-          drag.columns, position.column, position.columnSpan, event.clientX - rect.left - drag.x, drag.edge.includes('w'),
+          drag.columns, position.column, position.columnSpan, event.clientX - rect.left - drag.x, drag.edge.includes('w'), group,
         );
       }
       if (/[ns]/.test(drag.edge)) {
         [position.row, position.rowSpan] = resizeAxis(
-          drag.rows, position.row, position.rowSpan, event.clientY - rect.top - drag.y, drag.edge.includes('n'),
+          drag.rows, position.row, position.rowSpan, event.clientY - rect.top - drag.y, drag.edge.includes('n'), group,
         );
       }
       const previous = drag.candidate?.position;
-      if (previous && ['row', 'column', 'rowSpan', 'columnSpan'].every(key => position[key] === previous[key])) return;
+      if (previous && placementKeys.every(key => position[key] === previous[key])) return;
+
+      if (group) {
+        drag.candidate = {...resizeGroup(drag, position), position};
+        return;
+      }
 
       const next = {...grid, fields: {...grid.fields, [drag.id]: position}};
       const {cells, error} = inspectGrid(next);
       drag.candidate = {next, position, cells, error};
-      setPlacement(drag.preview, position);
-      drag.preview.classList.toggle('is-invalid', Boolean(error));
-      syncPlacement(position);
+      const preview = drag.previews.get(drag.id);
+      setPlacement(preview, position);
+      preview.classList.toggle('is-invalid', Boolean(error));
+      syncPlacement([position]);
     }
 
     function finishBorderResize(commit) {
       if (!resizeDrag) return;
-      const {handle, pointerId, preview, candidate} = resizeDrag;
+      const {handle, pointerId, previews, candidate} = resizeDrag;
       resizeDrag = null;
       if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
-      preview.remove();
+      for (const preview of previews.values()) preview.remove();
       if (commit && candidate?.cells) {
-        applyGrid(candidate.next, candidate.position, candidate.cells);
+        applyGrid(candidate.next, candidate.cells);
       } else {
-        syncPlacement(grid.fields[selectedField]);
+        syncPlacement(selectedPositions());
         if (commit && candidate?.error) showGridError(candidate.error);
       }
     }
@@ -512,31 +654,40 @@
 
     sizeInput.onchange = updateGrid;
 
-    function updateAppearance(updated) {
-      grid = {...grid, fields: {...grid.fields, [selectedField]: updated}};
-      renderField(items.get(selectedField), updated, true);
-      syncAppearance(updated);
+    function updateAppearance(update) {
+      const fields = {...grid.fields};
+      for (const id of selectedFields) {
+        fields[id] = update(fields[id]);
+        renderField(items.get(id), fields[id], true);
+      }
+      grid = {...grid, fields};
+      syncAppearance(selectedPositions());
     }
 
     visibilityButton.addEventListener('click', () => {
-      const position = grid.fields[selectedField];
-      updateAppearance({...position, visible: position.visible === false});
+      const visible = visibilityButton.getAttribute('aria-pressed') !== 'true';
+      updateAppearance(position => ({...position, visible}));
     });
 
     tools.addEventListener('change', event => {
       const control = event.target;
       if (control === positionInput || control === spanInput) {
         updateGrid();
-      } else if (control === captionPosition || control === captionAlign || control === captionWidth) {
-        const position = grid.fields[selectedField];
+      } else if (control === captionPosition && captionPosition.value) {
         const visible = captionPosition.value !== 'none';
-        const caption = normalizeCaption({
-          visible,
-          position: visible ? captionPosition.value : position.caption.position,
-          align: captionAlign.value,
-          width: Number.isFinite(captionWidth.valueAsNumber) ? Math.round(captionWidth.valueAsNumber) : position.caption.width,
-        });
-        updateAppearance({...position, caption});
+        updateAppearance(position => ({
+          ...position,
+          caption: {...position.caption, visible, position: visible ? captionPosition.value : position.caption.position},
+        }));
+      } else if (control === captionAlign && captionAlign.value) {
+        updateAppearance(position => ({...position, caption: {...position.caption, align: captionAlign.value}}));
+      } else if (control === captionWidth) {
+        const width = Math.round(captionWidth.valueAsNumber);
+        if (Number.isFinite(width)) {
+          updateAppearance(position => ({...position, caption: normalizeCaption({...position.caption, width})}));
+        } else {
+          syncAppearance(selectedPositions());
+        }
       }
     });
 
@@ -544,8 +695,12 @@
       if (tools.hidden || event.target.closest('[data-layout-resize-edge]')) return;
       const field = event.target.closest('[data-layout-field]');
       const cell = event.target.closest('[data-grid-cell]');
-      if (field) chooseField(field.dataset.layoutField);
-      if (cell) moveToCell(cell);
+      if (field) {
+        const id = field.dataset.layoutField;
+        chooseField(id, event);
+        focusField(id);
+      }
+      if (cell) moveToCell(Number(cell.dataset.gridCell));
     });
 
     layout.addEventListener('pointerdown', event => {
@@ -558,14 +713,22 @@
 
       event.preventDefault();
       const id = handle.closest('[data-layout-field]').dataset.layoutField;
-      chooseField(id);
+      const group = isGroupDrag(event, id);
+      if (!group) chooseField(id);
+      else showGridError();
       const rect = layout.getBoundingClientRect();
-      const preview = document.createElement('div');
-      preview.className = 'record-layout-resize-preview';
-      preview.setAttribute('aria-hidden', 'true');
-      layout.append(preview);
+      const previews = new Map();
+      const resizingIds = group ? [id, ...orderedFieldIds().filter(other => other !== id && selectedFields.has(other))] : [id];
+      for (const fieldId of resizingIds) {
+        const preview = document.createElement('div');
+        preview.className = 'record-layout-resize-preview';
+        preview.setAttribute('aria-hidden', 'true');
+        previews.set(fieldId, preview);
+        layout.append(preview);
+      }
       resizeDrag = {
-        id, handle, preview, columns, rows, origin: grid.fields[id],
+        id, handle, previews, columns, rows, origin: grid.fields[id],
+        cells: group ? inspectGrid(grid).cells : undefined,
         pointerId: event.pointerId, edge: handle.dataset.layoutResizeEdge,
         x: event.clientX - rect.left, y: event.clientY - rect.top,
       };
@@ -586,35 +749,51 @@
 
     layout.addEventListener('dragstart', event => {
       const button = event.target.closest('[data-layout-select]');
-      if (!button) return;
-      draggedField = button.dataset.layoutSelect;
-      chooseField(draggedField);
+      if (tools.hidden || resizeDrag || !button) return;
+      const id = button.dataset.layoutSelect;
+      const group = isGroupDrag(event, id);
+      draggedField = {id, group};
+      if (!group) chooseField(id);
+      else {
+        syncPlacement(selectedPositions());
+        showGridError();
+      }
       event.dataTransfer.effectAllowed = 'move';
-      event.dataTransfer.setData('text/plain', draggedField);
+      event.dataTransfer.setData('text/plain', id);
     });
     layout.addEventListener('dragover', event => {
-      if (!draggedField || !event.target.closest('[data-grid-cell]')) return;
+      if (!draggedField || !dropTarget(event)) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = 'move';
     });
     layout.addEventListener('drop', event => {
-      const cell = event.target.closest('[data-grid-cell]');
-      if (!draggedField || !cell) return;
-      event.preventDefault();
-      moveToCell(cell);
+      if (!draggedField) return;
+      const target = dropTarget(event);
+      const {id, group} = draggedField;
       draggedField = null;
+      if (!target) return;
+      event.preventDefault();
+      const index = dropCellIndex(target, event);
+      if (index !== undefined) moveToCell(index, group ? id : undefined);
     });
     layout.addEventListener('dragend', () => { draggedField = null; });
 
     renderGrid();
   }
 
+  function syncDateInput(input) {
+    input.toggleAttribute('data-date-empty', !input.value);
+  }
+
   function showForm(result) {
     content.innerHTML = result.html;
+    content.querySelectorAll(dateInputSelector).forEach(syncDateInput);
     setupLayout(content.querySelector('[data-record-form]'));
     dialog.querySelector('.record-dialog-body').scrollTop = 0;
     const target = content.querySelector('.record-form-error, [aria-invalid="true"]');
-    (target || content.querySelector(editorSelector) || closeButton).focus();
+    const firstEditor = content.querySelector(editorSelector);
+    const initialEditor = firstEditor?.hasAttribute('data-date-empty') ? null : firstEditor;
+    (target || initialEditor || (closeButton.disabled ? dialog : closeButton)).focus();
   }
 
   async function loadForm() {
@@ -668,6 +847,12 @@
     content.replaceChildren();
     if (journalChanged) window.location.reload();
   });
+
+  for (const eventName of ['input', 'change']) {
+    content.addEventListener(eventName, event => {
+      if (event.target.matches(dateInputSelector)) syncDateInput(event.target);
+    });
+  }
 
   content.addEventListener('submit', async event => {
     const form = event.target;

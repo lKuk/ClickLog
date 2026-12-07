@@ -366,10 +366,15 @@ def record_create(request, pk):
     fields = list(journal.fields.all())
     back = _next_url(request, reverse('journal_data', args=[pk]))
     modal = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
-    prefix = 'record' if modal else None
+    form_options = {
+        'journal_fields': fields,
+        'prefix': 'record' if modal else None,
+    }
+    if modal:
+        form_options['empty_choice_label'] = ''
     added = False
     if request.method == 'POST':
-        form = RecordForm(request.POST, journal_fields=fields, prefix=prefix)
+        form = RecordForm(request.POST, **form_options)
         if form.is_valid():
             values = [_to_ch(f, form.cleaned_data[f.name]) for f in fields]
             try:
@@ -387,7 +392,7 @@ def record_create(request, pk):
                         return redirect(reverse('record_create', args=[pk]) + '?' + urlencode({'next': back}))
                     return redirect(back)
     if request.method != 'POST' or added:
-        form = RecordForm(journal_fields=fields, initial={f.name: default_initial(f) for f in fields}, prefix=prefix)
+        form = RecordForm(initial={f.name: default_initial(f) for f in fields}, **form_options)
     if modal:
         html = render_to_string('journals/_record_create_form.html', {
             'journal': journal, 'form': form, 'back': back, 'added': added,

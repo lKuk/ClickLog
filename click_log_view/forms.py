@@ -82,10 +82,10 @@ class FieldForm(forms.ModelForm):
 
 # ---------------------------------------------------------------- форма записи журнала
 
-BOOL_CHOICES = [('', '—'), ('1', gettext_lazy('Да')), ('0', gettext_lazy('Нет'))]
+BOOL_CHOICES = [('1', gettext_lazy('Да')), ('0', gettext_lazy('Нет'))]
 
 
-def _form_field(f):
+def _form_field(f, empty_choice_label):
     common = {'label': f.label, 'required': f.required, 'help_text': f.help_text}
     t = f.type
     if t == FieldType.TEXT:
@@ -97,8 +97,9 @@ def _form_field(f):
     if t == FieldType.DECIMAL:
         return forms.DecimalField(max_digits=18, decimal_places=2, **common)
     if t == FieldType.BOOL:
-        return forms.TypedChoiceField(choices=BOOL_CHOICES, coerce=lambda v: v == '1', empty_value=None,
-                                      **common)
+        return forms.TypedChoiceField(
+            choices=[('', empty_choice_label)] + BOOL_CHOICES,
+            coerce=lambda v: v == '1', empty_value=None, **common)
     if t == FieldType.DATE:
         return forms.DateField(widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'), **common)
     if t == FieldType.DATETIME:
@@ -106,7 +107,7 @@ def _form_field(f):
             widget=forms.DateTimeInput(attrs={'type': 'datetime-local', 'step': 1}, format='%Y-%m-%dT%H:%M:%S'),
             **common)
     if t == FieldType.CHOICE:
-        return forms.ChoiceField(choices=[('', '—')] + [(c, c) for c in f.choice_list], **common)
+        return forms.ChoiceField(choices=[('', empty_choice_label)] + [(c, c) for c in f.choice_list], **common)
     if t == FieldType.EMAIL:
         return forms.EmailField(**common)
     if t == FieldType.URL:
@@ -134,11 +135,11 @@ def default_initial(f):
 
 
 class RecordForm(forms.Form):
-    def __init__(self, *args, journal_fields, **kwargs):
+    def __init__(self, *args, journal_fields, empty_choice_label='—', **kwargs):
         super().__init__(*args, **kwargs)
         self.journal_fields = journal_fields
         for f in journal_fields:
-            self.fields[f.name] = _form_field(f)
+            self.fields[f.name] = _form_field(f, empty_choice_label)
             self.fields[f.name].field_type = f.type
 
 

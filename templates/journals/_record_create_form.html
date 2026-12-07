@@ -7,7 +7,7 @@
     <div class="record-form-error" role="alert" tabindex="-1">{% include 'includes/form_errors.html' %}</div>
   {% endif %}
   {% if layout_fields %}
-    <div id="record-layout-tools" class="record-layout-toolbar" hidden>
+    <div id="record-layout-tools" class="record-layout-toolbar" data-mixed="{% translate 'Разные' %}" hidden>
       <fieldset class="record-layout-settings" disabled>
         <div class="record-layout-position-controls">
           <button class="btn btn-icon record-layout-toggle" type="button" data-field-visible aria-pressed="true"
@@ -19,6 +19,7 @@
         <label>{% translate 'Размер' %}<input type="text" data-grid-span placeholder="2-3" autocomplete="off" spellcheck="false" aria-describedby="record-grid-format"></label>
         <label>{% translate 'Подпись' %}
           <select data-caption-position>
+            <option value="" disabled hidden>{% translate 'Разные значения' %}</option>
             <option value="none">{% translate 'Нет' %}</option>
             <option value="top">{% translate 'Сверху' %}</option>
             <option value="left">{% translate 'Слева' %}</option>
@@ -27,15 +28,19 @@
         </label>
         <label data-caption-align-option>{% translate 'Выравнивание' %}
           <select data-caption-align>
+            <option value="" disabled hidden>{% translate 'Разные значения' %}</option>
             <option value="left">{% translate 'По левому краю' %}</option>
             <option value="right">{% translate 'По правому краю' %}</option>
           </select>
         </label>
         <label data-caption-width-option hidden>{% translate 'Отступ' %}
-          <input type="number" data-caption-width min="40" max="480" step="1" value="120"
+          <input type="number" data-caption-width min="40" max="480" step="1" value="120" placeholder="{% translate 'Разные' %}"
                  title="{% translate 'Отступ в пикселях' %}" disabled>
         </label>
       </fieldset>
+      <p class="muted small">{% translate 'Shift + щелчок — выбрать диапазон, Ctrl + щелчок — добавить или снять выделение карточки.' %}</p>
+      <p class="muted small">{% translate 'Удерживайте Shift или Ctrl при перетаскивании края выделенной карточки, чтобы изменить размер всей группы.' %}</p>
+      <p class="muted small">{% translate 'Удерживайте Shift или Ctrl при перетаскивании за ручку выделенной карточки, чтобы переместить всю группу.' %}</p>
       <p class="error" data-grid-error role="alert" hidden
          data-format="{% translate 'Введите два целых положительных числа через дефис, например 1-2.' %}"
          data-bounds="{% translate 'Укажите целые положительные числа и убедитесь, что все поля помещаются в сетке.' %}"
