@@ -1,0 +1,9 @@
+{% load i18n journal_tags %}
+{% if system %}
+  <div class="card">
+    <h2>{% translate 'Служебные поля' %}</h2>
+    <dl class="props">
+      {% for col, v in system %}<dt>{{ col.label }}</dt><dd>{{ v|cell:col }}</dd>{% endfor %}
+    </dl>
+  </div>
+{% endif %}
