@@ -142,6 +142,11 @@ class RecordForm(forms.Form):
             self.fields[f.name].field_type = f.type
 
 
+class RecordDialogSizeForm(forms.Form):
+    width = forms.IntegerField(min_value=1, max_value=32767)
+    height = forms.IntegerField(min_value=1, max_value=32767)
+
+
 class ImportForm(forms.Form):
     file = forms.FileField(label=gettext_lazy('Файл CSV'))
     delimiter = forms.ChoiceField(label=gettext_lazy('Разделитель'), choices=[

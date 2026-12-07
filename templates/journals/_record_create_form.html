@@ -1,0 +1,44 @@
+{% load i18n %}
+<form method="post" action="{% url 'record_create' journal.pk %}" data-record-form>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ back }}">
+  {% if added %}<div class="msg msg-success" role="status">{% translate 'Запись добавлена.' %}</div>{% endif %}
+  {% if form.non_field_errors %}
+    <div class="record-form-error" role="alert" tabindex="-1">{% include 'includes/form_errors.html' %}</div>
+  {% endif %}
+  {% if layout_fields %}
+    <div id="record-layout-tools" class="record-layout-toolbar" hidden>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" data-layout-action="apply">{% translate 'Применить' %}</button>
+        <button class="btn" type="button" data-layout-action="reset">{% translate 'По умолчанию' %}</button>
+        <button class="btn btn-ghost" type="button" data-layout-action="cancel">{% translate 'Отмена' %}</button>
+      </div>
+      <p class="help">{% translate 'Перетащите поле за значок ⋮⋮ или переместите его стрелками. Ширина задаёт долю строки.' %}</p>
+    </div>
+    <div class="record-layout" data-record-layout>
+      {% for field_id, multiline, field in layout_fields %}
+        <div class="record-layout-item" data-layout-field="{{ field_id }}" data-span="{% if multiline or layout_fields|length == 1 %}6{% else %}3{% endif %}">
+          <div class="record-layout-controls" role="group" aria-label="{{ field.label }}" hidden>
+            <span class="record-layout-handle" draggable="true" aria-hidden="true">⋮⋮</span>
+            <button type="button" class="btn btn-icon btn-sm" data-layout-action="previous" aria-label="{% translate 'Переместить раньше' %}" title="{% translate 'Переместить раньше' %}">↑</button>
+            <button type="button" class="btn btn-icon btn-sm" data-layout-action="next" aria-label="{% translate 'Переместить позже' %}" title="{% translate 'Переместить позже' %}">↓</button>
+            <select data-layout-width aria-label="{% translate 'Ширина поля' %}" title="{% translate 'Ширина поля' %}">
+              <option value="2">⅓</option>
+              <option value="3">½</option>
+              <option value="4">⅔</option>
+              <option value="6">{% translate 'Вся строка' %}</option>
+            </select>
+          </div>
+          <div class="record-layout-editor">{% include 'includes/field.html' %}</div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">{% translate 'В журнале нет столбцов.' %}{% if user_is_admin %} <a href="{% url 'manage_fields' journal.pk %}">{% translate 'Настроить столбцы' %}</a>{% endif %}</p>
+  {% endif %}
+  <div class="actions record-dialog-actions">
+    <button class="btn btn-primary" type="submit">{% translate 'Сохранить' %}</button>
+    <button class="btn" type="submit" name="add_another" value="1">{% translate 'Сохранить и добавить ещё' %}</button>
+    <button class="btn btn-ghost" type="button" data-record-close>{% translate 'Отмена' %}</button>
+  </div>
+</form>

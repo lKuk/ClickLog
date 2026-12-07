@@ -1,0 +1,34 @@
+{% load i18n %}
+<dialog id="record-create-dialog" class="record-dialog" aria-labelledby="record-create-title"
+        data-layout-key="clicklog:record-layout:{{ user.pk }}:{{ journal.pk }}"
+        {% if record_dialog_size %}data-width="{{ record_dialog_size.width|stringformat:'d' }}" data-height="{{ record_dialog_size.height|stringformat:'d' }}"{% endif %}
+        data-load-error="{% translate 'Не удалось загрузить форму.' %}"
+        data-save-error="{% translate 'Не удалось получить ответ о сохранении. Проверьте, появилась ли запись в журнале.' %}">
+  <header class="record-dialog-header">
+    <div>
+      <h2 id="record-create-title">{% translate 'Новая запись' %}</h2>
+      <div class="muted">{{ journal.name }}</div>
+    </div>
+    <div class="record-dialog-header-actions">
+      <button class="icon-btn" type="button" data-layout-action="edit" aria-expanded="false" aria-controls="record-layout-tools"
+              aria-label="{% translate 'Расположение полей' %}" title="{% translate 'Расположение полей' %}" hidden>
+        <span class="action-icon icon-settings" aria-hidden="true"></span>
+      </button>
+      <button class="icon-btn" type="button" data-record-close autofocus aria-label="{% translate 'Закрыть' %}">×</button>
+    </div>
+  </header>
+  <div class="record-dialog-body">
+    <p data-record-loading role="status" hidden>{% translate 'Загрузка формы…' %}</p>
+    <div class="msg msg-error" data-record-error role="alert" hidden></div>
+    <button class="btn" type="button" data-record-retry hidden>{% translate 'Повторить загрузку' %}</button>
+    <div data-record-content></div>
+  </div>
+  <form method="post" action="{% url 'record_dialog_size' journal.pk %}" class="record-dialog-size" data-record-size-form>
+    {% csrf_token %}
+    <span class="error" data-record-size-error role="status" hidden>{% translate 'Не удалось сохранить размер окна.' %}</span>
+    <button class="icon-btn record-dialog-grip" type="button" data-record-size-grip
+            aria-label="{% translate 'Изменить размер окна стрелками' %}"
+            title="{% translate 'Потяните за угол, чтобы изменить размер окна' %}"
+            aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"></button>
+  </form>
+</dialog>

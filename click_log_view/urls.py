@@ -15,6 +15,7 @@ urlpatterns = [
     path('j/<int:pk>/import/', views.journal_import, name='journal_import'),
     path('j/<int:pk>/values/', views.journal_values, name='journal_values'),
     path('j/<int:pk>/records/new/', views.record_create, name='record_create'),
+    path('j/<int:pk>/records/new/size/', views.record_dialog_size, name='record_dialog_size'),
     path('j/<int:pk>/records/delete/', views.records_delete, name='records_delete'),
     path('j/<int:pk>/records/<uuid:rid>/', views.record_edit, name='record_edit'),
     path('j/<int:pk>/views/save/', views.view_save, name='view_save'),

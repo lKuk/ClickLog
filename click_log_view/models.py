@@ -187,3 +187,15 @@ class DashboardLayout(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     widget_order = models.JSONField(default=list)
     revision = models.PositiveIntegerField(default=0)
+
+
+class RecordDialogSize(models.Model):
+    journal = models.ForeignKey(Journal, on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    width = models.PositiveSmallIntegerField()
+    height = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['journal', 'user'], name='unique_record_dialog_size'),
+        ]

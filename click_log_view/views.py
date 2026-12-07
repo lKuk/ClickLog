@@ -10,16 +10,19 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from django.http import Http404, HttpResponse, JsonResponse, QueryDict, StreamingHttpResponse
+from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse, QueryDict, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import get_language, gettext, override
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
+from django.views.decorators.vary import vary_on_headers
 
 from . import ch
-from .forms import ImportForm, RecordForm, default_initial
-from .models import DefaultSavedView, FieldType, SavedView
+from .forms import ImportForm, RecordDialogSizeForm, RecordForm, default_initial
+from .models import DefaultSavedView, FieldType, RecordDialogSize, SavedView
 from .permissions import can_edit, get_journal, is_admin, visible_journals
 from .pivot import MAX_LEVELS, PivotForm, PivotLimitError, fetch_pivot, pivot_csv_rows
 from .query import PAGE_SIZES, ViewState, distinct_values, fetch_page, filter_client_config, iter_rows
@@ -150,8 +153,12 @@ def journal_data(request, pk):
         'cols': state.cols,
         'defaultCols': [c.name for c in columns if c.show_in_list],
     }
+    controls = journal_controls(request, journal, columns, state, default_views)
+    dialog_size = None
+    if controls['can_edit'] and journal.allow_manual_records:
+        dialog_size = RecordDialogSize.objects.filter(journal=journal, user=request.user).first()
     return render(request, 'journals/data.html', {
-        **journal_controls(request, journal, columns, state, default_views),
+        **controls,
         'active_tab': 'data',
         'journal': journal,
         'state': state,
@@ -166,6 +173,7 @@ def journal_data(request, pk):
         'view_query': state.querystring(q='', filter=''),
         'export_query': state.querystring(page=1),
         'base_query': urlencode(base_params),
+        'record_dialog_size': dialog_size,
     })
 
 
@@ -332,15 +340,36 @@ def _to_ch(f, value):
     return value
 
 
-@login_required
-def record_create(request, pk):
+def _manual_record_journal(request, pk):
     journal = get_journal(request, pk, edit=True)
     if not journal.allow_manual_records:
         raise PermissionDenied(gettext('В этом журнале запрещено добавлять записи вручную.'))
+    return journal
+
+
+@login_required
+@require_POST
+def record_dialog_size(request, pk):
+    journal = _manual_record_journal(request, pk)
+    form = RecordDialogSizeForm(request.POST)
+    if not form.is_valid():
+        return HttpResponseBadRequest()
+    RecordDialogSize.objects.update_or_create(journal=journal, user=request.user, defaults=form.cleaned_data)
+    return HttpResponse(status=204)
+
+
+@login_required
+@never_cache
+@vary_on_headers('X-Requested-With')
+def record_create(request, pk):
+    journal = _manual_record_journal(request, pk)
     fields = list(journal.fields.all())
     back = _next_url(request, reverse('journal_data', args=[pk]))
+    modal = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+    prefix = 'record' if modal else None
+    added = False
     if request.method == 'POST':
-        form = RecordForm(request.POST, journal_fields=fields)
+        form = RecordForm(request.POST, journal_fields=fields, prefix=prefix)
         if form.is_valid():
             values = [_to_ch(f, form.cleaned_data[f.name]) for f in fields]
             try:
@@ -348,12 +377,23 @@ def record_create(request, pk):
             except ch.ClickHouseError as e:
                 form.add_error(None, gettext('Ошибка ClickHouse: %(e)s') % {'e': e})
             else:
-                messages.success(request, gettext('Запись добавлена.'))
-                if 'add_another' in request.POST:
-                    return redirect(reverse('record_create', args=[pk]) + '?' + urlencode({'next': back}))
-                return redirect(back)
-    else:
-        form = RecordForm(journal_fields=fields, initial={f.name: default_initial(f) for f in fields})
+                added = True
+                add_another = 'add_another' in request.POST
+                if not modal or not add_another:
+                    messages.success(request, gettext('Запись добавлена.'))
+                    if modal:
+                        return JsonResponse({'redirect': back})
+                    if add_another:
+                        return redirect(reverse('record_create', args=[pk]) + '?' + urlencode({'next': back}))
+                    return redirect(back)
+    if request.method != 'POST' or added:
+        form = RecordForm(journal_fields=fields, initial={f.name: default_initial(f) for f in fields}, prefix=prefix)
+    if modal:
+        html = render_to_string('journals/_record_create_form.html', {
+            'journal': journal, 'form': form, 'back': back, 'added': added,
+            'layout_fields': [(f.pk, f.type == FieldType.TEXT, form[f.name]) for f in fields],
+        }, request)
+        return JsonResponse({'html': html, 'added': added}, status=422 if form.errors else 200)
     return render(request, 'journals/record_form.html', {
         'journal': journal, 'form': form, 'back': back, 'creating': True, 'can_edit': True,
     })

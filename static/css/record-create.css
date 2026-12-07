@@ -1,0 +1,125 @@
+.record-dialog {
+  width: min(var(--record-dialog-width, 840px), calc(100% - 24px));
+  height: var(--record-dialog-height, fit-content);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+.record-dialog[open] { display: flex; flex-direction: column; }
+.record-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.record-dialog-header {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.record-dialog-header h2 { font-size: 19px; margin: 0; }
+.record-dialog-header > div { overflow-wrap: anywhere; }
+.record-dialog-header-actions { flex: none; display: flex; gap: 4px; }
+.record-dialog-header-actions .icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  font-size: 22px;
+  line-height: 1;
+}
+.record-dialog-header-actions .icon-btn[aria-expanded="true"] { color: var(--primary); background: var(--primary-soft); }
+.record-dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px 0;
+  container-type: inline-size;
+}
+.record-dialog-size {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  padding-inline-start: 16px;
+}
+.record-dialog-grip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.record-dialog-grip:focus-visible { outline-offset: -2px; }
+.record-dialog-grip::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  background: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 4px);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.record-dialog-body > p { margin: 0 0 12px; }
+.record-dialog-body > [data-record-retry] { margin-bottom: 12px; }
+.record-dialog[aria-busy="true"] { cursor: progress; }
+.record-dialog-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 12px -16px 0;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.record-layout-toolbar { margin-bottom: 12px; }
+.record-layout-toolbar .actions { margin-top: 0; }
+.record-layout-toolbar p { margin-bottom: 0; }
+.record-layout {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.record-layout-item { grid-column: span 3; min-width: 0; overflow-wrap: anywhere; }
+.record-layout-item[data-span="2"] { grid-column: span 2; }
+.record-layout-item[data-span="4"] { grid-column: span 4; }
+.record-layout-item[data-span="6"] { grid-column: 1 / -1; }
+.record-layout-item .form-row { margin: 0; }
+.record-layout.is-editing { margin-bottom: 12px; }
+.is-editing > .record-layout-item {
+  padding: 8px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+.record-layout-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.record-layout-controls select { margin-inline-start: auto; }
+.record-layout-controls button[aria-disabled="true"] { opacity: .4; cursor: default; }
+.record-layout-handle { cursor: grab; padding: 3px 4px; user-select: none; }
+.record-layout-item.is-dragging { opacity: .5; }
+.record-layout-item[data-drop="left"] { box-shadow: -3px 0 var(--primary); }
+.record-layout-item[data-drop="right"] { box-shadow: 3px 0 var(--primary); }
+.record-layout-item[data-drop="top"] { box-shadow: 0 -3px var(--primary); }
+.record-layout-item[data-drop="bottom"] { box-shadow: 0 3px var(--primary); }
+
+@container (max-width: 550px) {
+  .record-layout { grid-template-columns: minmax(0, 1fr); }
+  .record-layout > .record-layout-item[data-span] { grid-column: 1 / -1; }
+}
+@media (pointer: coarse) {
+  .record-dialog-grip { width: 36px; height: 36px; }
+}

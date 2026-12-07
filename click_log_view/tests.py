@@ -25,6 +25,97 @@ class JournalControlsTests(TestCase):
         self.journal = Journal.objects.create(name='Журнал', table_name='controls')
 
     @patch('click_log_view.views.fetch_page', return_value=None)
+    @patch('click_log_view.views.ch.insert')
+    def test_record_dialog_saves_reserved_field_names_and_keeps_journal_query(self, insert, fetch_page):
+        self.journal.fields.create(name='next', label='Маршрут', required=True)
+        self.journal.fields.create(name='add_another', label='Тема', default_value='Черновик')
+        create = reverse('record_create', args=[self.journal.pk])
+        back = reverse('journal_data', args=[self.journal.pk]) + '?q=active'
+        headers = {'X-Requested-With': 'XMLHttpRequest'}
+
+        page = self.client.get(back)
+        self.assertContains(page, 'id="record-create-open"')
+        self.assertContains(page, 'id="record-create-dialog"')
+        form = self.client.get(create, {'next': back}, headers=headers)
+        self.assertIn('name="record-next"', form.json()['html'])
+        self.assertIn('value="Черновик"', form.json()['html'])
+        self.assertTemplateUsed(self.client.get(create), 'journals/record_form.html')
+
+        data = {'next': back, 'record-next': 'Путь', 'record-add_another': 'Тема записи'}
+        another = self.client.post(create, {**data, 'add_another': '1'}, headers=headers).json()
+        self.assertTrue(another['added'])
+        self.assertIn('value="Черновик"', another['html'])
+        self.assertNotIn('Тема записи', another['html'])
+        insert.assert_called_once_with(self.journal, [['Путь', 'Тема записи', self.user.username]],
+                                       ['next', 'add_another', '_created_by'])
+
+        done = self.client.post(create, data, headers=headers)
+        self.assertEqual(done.json(), {'redirect': back})
+        self.assertEqual(insert.call_count, 2)
+
+    @patch('click_log_view.views.ch.insert', side_effect=ch.ClickHouseError('Нет соединения'))
+    def test_record_dialog_retains_submitted_values_on_errors(self, insert):
+        self.journal.fields.create(name='title', label='Тема', required=True)
+        self.journal.fields.create(name='note', label='Примечание')
+        create = reverse('record_create', args=[self.journal.pk])
+        headers = {'X-Requested-With': 'XMLHttpRequest'}
+        values = {'record-note': 'Введённый текст'}
+
+        invalid = self.client.post(create, values, headers=headers)
+        self.assertEqual(invalid.status_code, 422)
+        self.assertIn('aria-invalid="true"', invalid.json()['html'])
+        self.assertIn('Введённый текст', invalid.json()['html'])
+        insert.assert_not_called()
+
+        unavailable = self.client.post(create, {**values, 'record-title': 'Новая тема'}, headers=headers)
+        self.assertEqual(unavailable.status_code, 422)
+        self.assertIn('Нет соединения', unavailable.json()['html'])
+        self.assertIn('Введённый текст', unavailable.json()['html'])
+        insert.assert_called_once()
+
+    @patch('click_log_view.views.fetch_page', return_value=None)
+    def test_record_dialog_size_is_restored_for_the_same_user_and_journal(self, fetch_page):
+        size = reverse('record_dialog_size', args=[self.journal.pk])
+        journal_url = reverse('journal_data', args=[self.journal.pk])
+        other_journal = Journal.objects.create(name='Другой журнал', table_name='other_journal')
+        other_user = get_user_model().objects.create_superuser(username='other_admin')
+
+        self.assertEqual(self.client.post(size, {'width': 740, 'height': 490}).status_code, 204)
+        self.assertEqual(self.client.post(size, {'width': 760, 'height': 510}).status_code, 204)
+        self.assertEqual(self.client.post(size, {'width': -1, 'height': 510}).status_code, 400)
+        self.assertContains(self.client.get(journal_url), 'data-width="760" data-height="510"')
+        self.assertNotContains(self.client.get(reverse('journal_data', args=[other_journal.pk])),
+                               'data-width="760"')
+        self.client.force_login(other_user)
+        self.assertNotContains(self.client.get(journal_url), 'data-width="760"')
+
+    @patch('click_log_view.views.fetch_page', return_value=None)
+    @patch('click_log_view.views.ch.insert')
+    def test_manual_record_permission_applies_to_dialog_and_endpoint(self, insert, fetch_page):
+        data = reverse('journal_data', args=[self.journal.pk])
+        create = reverse('record_create', args=[self.journal.pk])
+        size = reverse('record_dialog_size', args=[self.journal.pk])
+        headers = {'X-Requested-With': 'XMLHttpRequest'}
+        self.journal.is_public = True
+        self.journal.save(update_fields=['is_public'])
+        viewer = get_user_model().objects.create_user(username='viewer')
+        self.client.force_login(viewer)
+
+        self.assertNotContains(self.client.get(data), 'id="record-create-open"')
+        self.assertEqual(self.client.get(create, headers=headers).status_code, 403)
+        self.assertEqual(self.client.post(create, headers=headers).status_code, 403)
+        self.assertEqual(self.client.post(size, {'width': 740, 'height': 490}).status_code, 403)
+
+        self.client.force_login(self.user)
+        self.journal.allow_manual_records = False
+        self.journal.save(update_fields=['allow_manual_records'])
+        self.assertNotContains(self.client.get(data), 'id="record-create-dialog"')
+        self.assertEqual(self.client.get(create, headers=headers).status_code, 403)
+        self.assertEqual(self.client.post(create, headers=headers).status_code, 403)
+        self.assertEqual(self.client.post(size, {'width': 740, 'height': 490}).status_code, 403)
+        insert.assert_not_called()
+
+    @patch('click_log_view.views.fetch_page', return_value=None)
     @patch('click_log_view.views.fetch_pivot', return_value=None)
     def test_shared_controls_and_tab_specific_views(self, fetch_pivot, fetch_page):
         records = SavedView.objects.create(journal=self.journal, user=self.user, name='Мои записи', query='q=old')
