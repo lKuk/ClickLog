@@ -19,7 +19,7 @@ from .permissions import get_journal, visible_journals
 from .pivot import AGGREGATES
 from .query import ViewState, filter_client_config
 from .schema import journal_columns
-from .views import _default_views
+from .views import _default_views, journal_controls
 
 
 def _widget_index(widgets, widget_id):
@@ -226,12 +226,13 @@ def journal_board(request, pk):
 
     cards = [_widget_card(journal, columns, state, widget) for widget in widgets]
     return render(request, 'journals/board.html', {
+        **journal_controls(request, journal, columns, state, _default_views(request, journal),
+                           extra_params=('new', 'widget')),
+        'active_tab': 'board',
         'journal': journal,
         'state': state,
         'base_query': base_query,
-        'default_views': _default_views(request, journal),
         'board_url': board_url,
-        'clear_url': f'{url}?{state.querystring(page=1, q="", filter="")}',
         'cards': cards,
         'revision': revision,
         'form': form,

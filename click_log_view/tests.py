@@ -1,4 +1,10 @@
+import csv
+from datetime import date
+from html import escape
+from io import StringIO
+from types import SimpleNamespace
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -6,9 +12,160 @@ from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
+from . import ch
 from .board import WIDGET_PALETTES, WidgetForm, _pie_layout, gradient_stops
-from .models import DashboardLayout, Journal, JournalBoard
+from .models import DashboardLayout, DefaultSavedView, Journal, JournalBoard, SavedView
 from .schema import SYSTEM_COLUMNS
+
+
+class JournalControlsTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_superuser(username='admin', password='test')
+        self.client.force_login(self.user)
+        self.journal = Journal.objects.create(name='Журнал', table_name='controls')
+
+    @patch('click_log_view.views.fetch_page', return_value=None)
+    @patch('click_log_view.views.fetch_pivot', return_value=None)
+    def test_shared_controls_and_tab_specific_views(self, fetch_pivot, fetch_page):
+        records = SavedView.objects.create(journal=self.journal, user=self.user, name='Мои записи', query='q=old')
+        SavedView.objects.create(journal=self.journal, user=self.user, name='Моя статистика',
+                                 kind=SavedView.Kind.PIVOT, query='row=_created_at&row=_created_by')
+        DefaultSavedView.objects.create(journal=self.journal, user=self.user, kind=records.kind, view=records)
+        settings_url = reverse('manage_fields', args=[self.journal.pk])
+
+        for route in ('journal_data', 'journal_pivot', 'journal_board'):
+            with self.subTest(route=route):
+                response = self.client.get(reverse(route, args=[self.journal.pk]), {'q': 'active'})
+                self.assertContains(response, 'aria-controls="journal-search" aria-expanded="true"')
+                self.assertContains(response, 'aria-controls="filter-panel"')
+                self.assertNotContains(response, f'href="{settings_url}"')
+                self.assertContains(response, 'aria-controls="journal-views"', count=int(route != 'journal_board'))
+                if route != 'journal_board':
+                    saved_view, = response.context['saved_views']
+                    params = parse_qs(urlsplit(saved_view.apply_url).query)
+                    self.assertEqual(params['q'], ['active'])
+                    if route == 'journal_pivot':
+                        self.assertEqual(params['row'], ['_created_at', '_created_by'])
+                    self.assertContains(response, f'href="{escape(saved_view.apply_url)}"')
+                self.assertContains(response, 'aria-current="page"', count=1)
+                self.assertEqual(parse_qs(urlsplit(response.context['records_url']).query)['q'], ['active'])
+
+    def test_saving_layouts_excludes_search_and_filter(self):
+        save_url = reverse('view_save', args=[self.journal.pk])
+        for kind, route, layout in (
+            (SavedView.Kind.RECORDS, 'journal_data', [('sort', '-_created_at'), ('per', '50')]),
+            (SavedView.Kind.PIVOT, 'journal_pivot', [('row', '_created_at'), ('row', '_created_by')]),
+        ):
+            with self.subTest(kind=kind):
+                query = urlencode(layout + [('q', 'active'), ('filter', '{"items":[{}]}')])
+                next_url = f'{reverse(route, args=[self.journal.pk])}?{query}'
+                response = self.client.post(save_url, {
+                    'kind': kind, 'name': 'Моё представление', 'query': query, 'next': next_url,
+                })
+                self.assertRedirects(response, next_url, fetch_redirect_response=False)
+                self.assertEqual(SavedView.objects.get(kind=kind).query, urlencode(layout))
+
+        view = SavedView.objects.get(kind=SavedView.Kind.RECORDS)
+        view.query += '&q=old&filter=%7B%7D'
+        view.save(update_fields=['query'])
+        DefaultSavedView.objects.create(journal=self.journal, user=self.user, kind=view.kind, view=view)
+        url = reverse('journal_data', args=[self.journal.pk])
+        self.assertRedirects(self.client.get(url), url + '?sort=-_created_at&per=50',
+                             fetch_redirect_response=False)
+
+    @patch('click_log_view.views.fetch_page', return_value=None)
+    @patch('click_log_view.views.fetch_pivot', return_value=None)
+    def test_filter_sets_can_be_applied_across_tabs_and_keep_layout(self, fetch_pivot, fetch_page):
+        filter_value = '{"logic":"and","not":false,"items":[{"col":"_created_by","op":"eq","value":"admin"}]}'
+        query = urlencode({'q': 'saved search', 'filter': filter_value, 'per': 5, 'row': '_created_at'})
+        args = [self.journal.pk]
+        save_url = reverse('view_save', args=args)
+        self.client.post(save_url, {'kind': SavedView.Kind.FILTERS, 'name': 'Набор', 'query': query})
+        view = SavedView.objects.get(kind=SavedView.Kind.FILTERS)
+        self.assertEqual(parse_qs(view.query), {'q': ['saved search'], 'filter': [filter_value]})
+
+        for route in ('journal_data', 'journal_pivot', 'journal_board'):
+            with self.subTest(route=route):
+                response = self.client.get(reverse(route, args=args), {
+                    'per': 50, 'row': ['_created_at', '_created_by'], 'q': 'old', 'page': 2,
+                })
+                displayed, = response.context['filter_views']
+                params = parse_qs(urlsplit(displayed.apply_url).query)
+                self.assertEqual(params['q'], ['saved search'])
+                self.assertEqual(params['filter'], [filter_value])
+                self.assertEqual(params['per'], ['50'])
+                self.assertNotIn('page', params)
+                if route == 'journal_pivot':
+                    self.assertEqual(params['row'], ['_created_at', '_created_by'])
+                self.assertContains(response, f'href="{escape(displayed.apply_url)}"')
+                self.assertNotIn(view, response.context.get('saved_views', []))
+
+        response = self.client.post(reverse('view_set_default', args=[*args, view.pk]))
+        self.assertEqual(response.status_code, 404)
+        self.client.post(save_url, {'kind': SavedView.Kind.FILTERS, 'name': 'Набор', 'query': 'q=updated'})
+        view.refresh_from_db()
+        self.assertEqual(view.query, 'q=updated')
+        self.client.post(reverse('view_delete', args=[*args, view.pk]))
+        self.assertFalse(SavedView.objects.filter(pk=view.pk).exists())
+
+    @patch('click_log_view.views.fetch_pivot', return_value=None)
+    def test_filter_controls_keep_statistic_grouping_when_submitting_or_resetting(self, fetch_pivot):
+        url = reverse('journal_pivot', args=[self.journal.pk])
+        response = self.client.get(url, {'q': 'active', 'row': ['_created_at', '_created_by'], 'aggregate': 'count'})
+
+        self.assertContains(response, 'aria-controls="pivot-settings" aria-expanded="false"')
+        self.assertContains(response, '<form id="pivot-settings" method="get" class="panel" hidden>')
+        rows = [value for name, value in response.context['filter_params'] if name == 'row']
+        self.assertEqual(rows, ['_created_at', '_created_by'])
+        reset_params = parse_qs(urlsplit(response.context['clear_filter_url']).query)
+        self.assertEqual(reset_params['row'], rows)
+        self.assertEqual(reset_params['aggregate'], ['count'])
+        self.assertNotIn('q', reset_params)
+
+    def test_pivot_settings_open_when_calculation_parameters_are_invalid(self):
+        response = self.client.get(reverse('journal_pivot', args=[self.journal.pk]), {'aggregate': 'sum'})
+
+        self.assertContains(response, 'aria-controls="pivot-settings" aria-expanded="true"')
+        self.assertContains(response, '<form id="pivot-settings" method="get" class="panel">')
+        self.assertTrue(response.context['form']['measure'].errors)
+
+    @patch('click_log_view.pivot.ch.query')
+    def test_pivot_csv_exports_current_grouping_and_totals(self, query):
+        created, updated = date(2026, 12, 4), date(2026, 12, 5)
+        query.return_value = SimpleNamespace(result_rows=[
+            (created, 0, '=1+1', 0, updated, 0, 2),
+            (created, 0, '=1+1', 0, None, 1, 2),
+            (created, 0, '', 1, updated, 0, 2),
+            (created, 0, '', 1, None, 1, 2),
+            (None, 1, '', 1, updated, 0, 2),
+            (None, 1, '', 1, None, 1, 2),
+        ])
+        url = reverse('journal_pivot', args=[self.journal.pk])
+        page = self.client.get(url, {'q': 'active', 'row': ['_created_at', '_created_by'], 'column': '_updated_at'})
+        export_url = '?' + page.context['current_query'] + '&export=csv'
+        self.assertContains(page, f'class="btn btn-icon" href="{escape(export_url)}"')
+        self.assertContains(page, 'aria-label="Экспорт CSV"')
+
+        response = self.client.get(url + export_url)
+
+        self.assertEqual(response['Content-Type'], 'text/csv; charset=utf-8')
+        self.assertIn('attachment; filename="controls_pivot_', response['Content-Disposition'])
+        self.assertTrue(response.content.startswith(b'\xef\xbb\xbf'))
+        self.assertEqual(list(csv.reader(StringIO(response.content.decode('utf-8-sig')), delimiter=';')), [
+            ['Создано', 'Автор', '05.12.2026', 'Итого'],
+            ['04.12.2026', "'=1+1", '2', '2'],
+            ['04.12.2026', 'Итого', '2', '2'],
+            ['Итого', '', '2', '2'],
+        ])
+        self.assertEqual(query.call_args_list[0], query.call_args_list[1])
+
+    @patch('click_log_view.views.fetch_pivot', side_effect=ch.ClickHouseError('Ошибка запроса'))
+    def test_pivot_csv_shows_query_error_without_download(self, fetch_pivot):
+        response = self.client.get(reverse('journal_pivot', args=[self.journal.pk]), {'export': 'csv'})
+
+        self.assertContains(response, 'Ошибка запроса')
+        self.assertNotContains(response, 'aria-label="Экспорт CSV"')
+        self.assertNotIn('Content-Disposition', response)
 
 
 class WidgetPaletteTests(SimpleTestCase):

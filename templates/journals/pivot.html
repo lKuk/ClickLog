@@ -1,17 +1,25 @@
-{% extends 'base.html' %}
+{% extends 'journals/_journal.html' %}
 {% load i18n %}
 {% load static l10n %}
 {% block title %}{% blocktranslate with name=journal.name %}{{ name }} · Статистика{% endblocktranslate %}{% endblock %}
-{% block content %}
-<div class="page-head">
-  <div>
-    <h1>{{ journal.name }}</h1>
-    {% if journal.description %}<div class="muted">{{ journal.description }}</div>{% endif %}
+{% block journal_tab_actions %}
+  <div class="journal-actions tab-actions">
+    <button type="button" class="btn" data-panel="pivot-settings" aria-controls="pivot-settings" aria-expanded="{% if form.errors %}true{% else %}false{% endif %}">
+      <span class="action-icon icon-settings" aria-hidden="true"></span>
+      {% translate 'Настройки расчёта' %}
+    </button>
+    {% include 'journals/_views_menu.html' %}
+    {% if pivot %}
+      <a class="btn btn-icon" href="?{{ current_query }}&amp;export=csv" aria-label="{% translate 'Экспорт CSV' %}" title="{% translate 'Экспорт CSV' %}">
+        <span class="action-icon icon-export" aria-hidden="true"></span>
+      </a>
+    {% endif %}
   </div>
-</div>
-{% include 'journals/_data_tabs.html' with active_tab='pivot' %}
+{% endblock %}
 
-<form method="get" class="panel">
+{% block journal_content %}
+{% include 'journals/_views_forms.html' with view_kind='pivot' view_help=_('Сохраняются поля и порядок группировки строк и столбцов, расчёт, числовое поле.') %}
+<form id="pivot-settings" method="get" class="panel"{% if not form.errors %} hidden{% endif %}>
   {% for key, value in params.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
   <div class="toolbar pivot-controls">
     {% for field, selected in axes %}
@@ -37,19 +45,11 @@
     {% endfor %}
     <div>{{ form.aggregate.label_tag }}{{ form.aggregate }}{{ form.aggregate.errors }}</div>
     <div>{{ form.measure.label_tag }}{{ form.measure }}{{ form.measure.errors }}</div>
-    <div class="pivot-actions">
-      <button class="btn btn-primary">{% translate 'Построить' %}</button>
-      {% include 'journals/_views_menu.html' %}
-    </div>
   </div>
-  {% if state.q or state.has_filter %}
-    <div class="help">{% translate 'Применены поиск или фильтры журнала.' %}
-      <a href="{% url 'journal_data' journal.pk %}?{{ base_query }}">{% translate 'Изменить в записях' %}</a>
-    </div>
-  {% endif %}
+  <div class="panel-actions">
+    <button type="submit" class="btn btn-primary">{% translate 'Построить' %}</button>
+  </div>
 </form>
-
-{% include 'journals/_views_forms.html' with view_kind='pivot' view_help=_('Сохраняются поля и порядок группировки строк и столбцов, расчёт, числовое поле, поиск и фильтры.') %}
 
 {% if error %}<div class="msg msg-error">{{ error }}</div>{% endif %}
 {% if pivot %}
@@ -88,4 +88,7 @@
   </div>
 {% endif %}
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/pivot.js' %}?v=2"></script>{% endblock %}
+{% block scripts %}
+  {{ block.super }}
+  <script src="{% static 'js/pivot.js' %}?v=2"></script>
+{% endblock %}

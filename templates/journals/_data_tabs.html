@@ -1,5 +1,5 @@
 {% load i18n %}<nav class="tabs" aria-label="{% translate 'Режим просмотра журнала' %}">
-  <a href="{% url 'journal_data' journal.pk %}{% if active_tab == 'data' or 'records' not in default_views %}?{{ base_query }}{% endif %}"{% if active_tab == 'data' %} class="active" aria-current="page"{% endif %}>{% translate 'Записи' %}</a>
-  <a href="{% url 'journal_pivot' journal.pk %}?{% if active_tab == 'data' %}{{ pivot_query }}{% else %}{{ base_query }}{% endif %}"{% if active_tab == 'pivot' %} class="active" aria-current="page"{% endif %}>{% translate 'Статистика' %}</a>
-  <a href="{% url 'journal_board' journal.pk %}?{{ base_query }}"{% if active_tab == 'board' %} class="active" aria-current="page"{% endif %}>{% translate 'Доска' %}</a>
+  <a href="{% if active_tab == 'data' %}{{ request.get_full_path }}{% else %}{{ records_url }}{% endif %}"{% if active_tab == 'data' %} class="active" aria-current="page"{% endif %}>{% translate 'Записи' %}</a>
+  <a href="{% if active_tab == 'pivot' %}{{ request.get_full_path }}{% else %}{% url 'journal_pivot' journal.pk %}?{{ pivot_query }}{% endif %}"{% if active_tab == 'pivot' %} class="active" aria-current="page"{% endif %}>{% translate 'Статистика' %}</a>
+  <a href="{% if active_tab == 'board' %}{{ request.get_full_path }}{% else %}{% url 'journal_board' journal.pk %}?{{ base_query }}{% endif %}"{% if active_tab == 'board' %} class="active" aria-current="page"{% endif %}>{% translate 'Доска' %}</a>
 </nav>

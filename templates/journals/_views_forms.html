@@ -1,14 +1,15 @@
 {% load i18n %}{% if saved_views %}
 <form id="view-action-form" method="post" hidden>{% csrf_token %}
   <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <input type="hidden" name="selection" value="{{ selection_query }}">
 </form>
 {% endif %}
-
-{% if current_query %}
+{% if view_query %}
 <div id="save-panel" class="panel" hidden>
   <form method="post" action="{% url 'view_save' journal.pk %}" class="inline-form">{% csrf_token %}
     {% if view_kind %}<input type="hidden" name="kind" value="{{ view_kind }}">{% endif %}
-    <input type="hidden" name="query" value="{{ current_query }}">
+    <input type="hidden" name="query" value="{{ view_query }}">
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
     <input name="name" placeholder="{% translate 'Название представления' %}" required maxlength="200">
     {% if can_edit %}<label class="check"><input type="checkbox" name="shared"> {% translate 'общее для всех пользователей журнала' %}</label>{% endif %}
     <button class="btn btn-primary">{% translate 'Сохранить' %}</button>

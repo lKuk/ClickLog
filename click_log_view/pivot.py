@@ -149,10 +149,34 @@ def fetch_pivot(journal, columns, state, *, row, column, aggregate, measure):
     missing = 0 if aggregate == 'count' else None
     return {
         'column_bands': list(axis_headers(header_keys, len(column))),
+        'column_keys': header_keys,
         'row_labels': [dimensions[name].label for name in row] or [gettext('Группа')],
-        'rows': [{'headers': cells, 'subtotal': len(key) < max(1, row_depth),
+        'rows': [{'headers': cells, 'key': key, 'subtotal': len(key) < max(1, row_depth),
                   'values': [(values.get((key, header), missing), len(header) < max(1, len(column)))
                              for header in header_keys]}
                  for key, cells in zip(row_keys, row_headers)],
         'errors': builder.errors,
     }
+
+
+def pivot_csv_rows(pivot):
+    def axis_label(value):
+        if value is None:
+            return gettext('Нет значения')
+        if value == '':
+            return gettext('Пустая строка')
+        return value
+
+    def axis_cells(key, depth):
+        labels = [axis_label(value) for value in key]
+        if len(labels) < depth:
+            labels.append(gettext('Итого'))
+        return labels + [''] * (depth - len(labels))
+
+    row_labels = [str(label) for label in pivot['row_labels']]
+    column_depth = len(pivot['column_bands'])
+    columns = [axis_cells(key, column_depth) for key in pivot['column_keys']]
+    for level, labels in enumerate(zip(*columns)):
+        yield [*(row_labels if level == 0 else [''] * len(row_labels)), *labels]
+    for row in pivot['rows']:
+        yield axis_cells(row['key'], len(row_labels)) + [value for value, _ in row['values']]

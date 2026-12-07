@@ -1,31 +1,22 @@
-{% extends 'base.html' %}
+{% extends 'journals/_journal.html' %}
 {% load i18n %}
 {% load static %}
 {% block title %}{% blocktranslate with name=journal.name %}{{ name }} · Доска{% endblocktranslate %}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=16">{% endblock %}
-{% block content %}
-<header class="page-head">
-  <div>
-    <h1>{{ journal.name }}</h1>
-    {% if journal.description %}<div class="muted">{{ journal.description }}</div>{% endif %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=17">{% endblock %}
+{% block journal_tab_actions %}
+  <div class="journal-actions tab-actions">
+    {% if can_add %}
+      <a class="btn" href="{{ board_url }}&amp;new=1#widget-editor">
+        <span class="action-icon icon-add-widget" aria-hidden="true"></span>
+        {% translate 'Добавить виджет' %}
+      </a>
+    {% else %}
+      <span class="muted">{% blocktranslate with cards=cards|length %}Личная доска · {{ cards }} / {{ max_widgets }} виджетов{% endblocktranslate %}</span>
+    {% endif %}
   </div>
-</header>
-{% include 'journals/_data_tabs.html' with active_tab='board' %}
+{% endblock %}
 
-<div class="board-toolbar">
-  <p class="muted">{% blocktranslate with cards=cards|length %}Личная доска · {{ cards }} / {{ max_widgets }} виджетов{% endblocktranslate %}</p>
-  {% if can_add %}
-    <a class="btn btn-primary" href="{{ board_url }}&amp;new=1#widget-editor">{% translate '+ Добавить виджет' %}</a>
-  {% endif %}
-</div>
-{% if state.q or state.has_filter %}
-  <div class="board-filters">
-    <span>{% translate 'Действуют поиск или фильтры журнала' %}</span>
-    <a href="{% url 'journal_data' journal.pk %}?{{ base_query }}">{% translate 'Изменить в записях' %}</a>
-    <a href="{{ clear_url }}">{% translate 'Сбросить' %}</a>
-  </div>
-{% endif %}
-
+{% block journal_content %}
 {% if form %}
   <section class="panel board-editor" id="widget-editor" aria-labelledby="widget-editor-title">
     <h2 id="widget-editor-title">{% if selected %}{% translate 'Настройки виджета' %}{% else %}{% translate 'Новый виджет' %}{% endif %}</h2>
@@ -113,6 +104,6 @@
 </section>
 {% endblock %}
 {% block scripts %}
-  {% if form %}<script src="{% static 'js/filter-editor.js' %}?v=2"></script>{% endif %}
+  {{ block.super }}
   <script src="{% static 'js/board.js' %}?v=11"></script>
 {% endblock %}

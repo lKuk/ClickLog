@@ -10,7 +10,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from django.http import Http404, JsonResponse, QueryDict, StreamingHttpResponse
+from django.http import Http404, HttpResponse, JsonResponse, QueryDict, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -21,7 +21,7 @@ from . import ch
 from .forms import ImportForm, RecordForm, default_initial
 from .models import DefaultSavedView, FieldType, SavedView
 from .permissions import can_edit, get_journal, is_admin, visible_journals
-from .pivot import MAX_LEVELS, PivotForm, PivotLimitError, fetch_pivot
+from .pivot import MAX_LEVELS, PivotForm, PivotLimitError, fetch_pivot, pivot_csv_rows
 from .query import PAGE_SIZES, ViewState, distinct_values, fetch_page, filter_client_config, iter_rows
 from .schema import empty_value, journal_columns, normalize_ch_value, parse_value
 
@@ -31,6 +31,7 @@ SAVED_VIEW_ROUTES = {
     SavedView.Kind.RECORDS: 'journal_data',
     SavedView.Kind.PIVOT: 'journal_pivot',
 }
+FILTER_KEYS = ('q', 'filter')
 
 
 def _next_url(request, default):
@@ -61,8 +62,59 @@ def _default_views(request, journal):
     return {default.kind: default.view for default in defaults}
 
 
-def _view_url(pk, kind, query):
-    return reverse(SAVED_VIEW_ROUTES[kind], args=[pk]) + '?' + (QueryDict(query).urlencode() or 'reset=1')
+def _selection(params):
+    return {key: params[key] for key in FILTER_KEYS if params.get(key)}
+
+
+def _layout_params(query):
+    params = QueryDict(query, mutable=True)
+    for key in FILTER_KEYS:
+        params.pop(key, None)
+    return params
+
+
+def _view_url(pk, kind, query, selection=None):
+    params = _layout_params(query)
+    params.update(selection or {})
+    return reverse(SAVED_VIEW_ROUTES[kind], args=[pk]) + '?' + (params.urlencode() or 'reset=1')
+
+
+def _layout_views(request, journal, kind, state):
+    views = list(_saved_views(request, journal).filter(kind=kind))
+    selection = _selection(state.params())
+    for view in views:
+        view.apply_url = _view_url(journal.pk, kind, view.query, selection)
+    return views
+
+
+def journal_controls(request, journal, columns, state, default_views, *, extra_params=()):
+    params = state.params(page=1)
+    extra = [(name, value) for name in extra_params for value in request.GET.getlist(name)]
+    filter_params = [(key, value) for key, value in params.items() if key not in FILTER_KEYS] + extra
+    filter_views = list(_saved_views(request, journal).filter(kind=SavedView.Kind.FILTERS))
+    for view in filter_views:
+        view.apply_url = '?' + urlencode(filter_params + list(_selection(QueryDict(view.query)).items()))
+    default_pivot = default_views.get(SavedView.Kind.PIVOT)
+    pivot_params = _layout_params(default_pivot.query if default_pivot else '')
+    for key, value in params.items():
+        pivot_params[key] = value
+    records_url = reverse('journal_data', args=[journal.pk])
+    if state.q or state.has_filter or SavedView.Kind.RECORDS not in default_views:
+        records_url += '?' + urlencode(params)
+    return {
+        'records_url': records_url,
+        'pivot_query': pivot_params.urlencode(),
+        'filter_client': {
+            **filter_client_config(columns, reverse('journal_values', args=[journal.pk])),
+            'filter': state.filter,
+        },
+        'filter_params': filter_params,
+        'filter_views': filter_views,
+        'selection_query': urlencode(_selection(params)),
+        'can_edit': can_edit(request.user, journal),
+        'clear_filter_url': '?' + urlencode(list(state.params(page=1, q='', filter='').items()) + extra),
+        'filter_value': params.get('filter', ''),
+    }
 
 
 @login_required
@@ -77,12 +129,6 @@ def journal_data(request, pk):
     colmap = {c.name: c for c in columns}
     state = ViewState.from_params(request.GET, journal, columns)
     base_params = state.params(page=1)
-    default_pivot = default_views.get(SavedView.Kind.PIVOT)
-    pivot_params = QueryDict(default_pivot.query if default_pivot else '', mutable=True)
-    pivot_params.pop('q', None)
-    pivot_params.pop('filter', None)
-    for key, value in base_params.items():
-        pivot_params[key] = value
 
     page, error = None, None
     try:
@@ -100,29 +146,26 @@ def journal_data(request, pk):
             rows.append({'id': r[0], 'cells': [(c, normalize_ch_value(v)) for c, v in zip(visible, r[1:])]})
 
     client = {
-        **filter_client_config(columns, reverse('journal_values', args=[journal.pk])),
-        'filter': state.filter or {'logic': 'and', 'items': []},
         'sort': [[n, d] for n, d in state.sort],
         'cols': state.cols,
         'defaultCols': [c.name for c in columns if c.show_in_list],
     }
     return render(request, 'journals/data.html', {
+        **journal_controls(request, journal, columns, state, default_views),
+        'active_tab': 'data',
         'journal': journal,
         'state': state,
         'page': page,
         'error': error,
         'headers': headers,
         'rows': rows,
-        'can_edit': can_edit(request.user, journal),
-        'saved_views': _saved_views(request, journal).filter(kind=kind),
-        'default_views': default_views,
+        'saved_views': _layout_views(request, journal, kind, state),
         'default_view': default_view,
         'page_sizes': sorted({*PAGE_SIZES, state.per}),
         'client': client,
-        'current_query': state.querystring(),
+        'view_query': state.querystring(q='', filter=''),
         'export_query': state.querystring(page=1),
         'base_query': urlencode(base_params),
-        'pivot_query': pivot_params.urlencode(),
     })
 
 
@@ -147,7 +190,11 @@ def journal_pivot(request, pk):
             pivot = fetch_pivot(journal, columns, state, **form.cleaned_data)
         except (ch.ClickHouseError, PivotLimitError) as e:
             error = str(e)
+    if pivot is not None and request.GET.get('export') == 'csv':
+        return _pivot_csv_response(journal, pivot)
     return render(request, 'journals/pivot.html', {
+        **journal_controls(request, journal, columns, state, default_views, extra_params=tuple(form.fields)),
+        'active_tab': 'pivot',
         'journal': journal,
         'form': form,
         'axes': [(field, (field.value() or [])[:MAX_LEVELS] or [''])
@@ -158,11 +205,10 @@ def journal_pivot(request, pk):
         'state': state,
         'params': params,
         'base_query': state.querystring(page=1),
-        'can_edit': can_edit(request.user, journal),
-        'saved_views': _saved_views(request, journal).filter(kind=kind),
-        'default_views': default_views,
+        'saved_views': _layout_views(request, journal, kind, state),
         'default_view': default_view,
         'current_query': current_query,
+        'view_query': _layout_params(current_query).urlencode(),
     })
 
 
@@ -181,7 +227,7 @@ def journal_values(request, pk):
     values = []
     for v, n in rows:
         v = normalize_ch_value(v)
-        values.append({'value': filter_value(v), 'label': display_text(col, v), 'count': n})
+        values.append({'value': filter_value(v), 'label': display_text(v), 'count': n})
     return JsonResponse({'values': values})
 
 
@@ -196,7 +242,7 @@ def filter_value(v):
     return str(v)
 
 
-def display_text(col, v, *, boolean_labels=None):
+def display_text(v, *, boolean_labels=None):
     if v is None:
         return ''
     if isinstance(v, bool):
@@ -211,6 +257,23 @@ def display_text(col, v, *, boolean_labels=None):
 
 
 # ---------------------------------------------------------------- выгрузка
+
+def _pivot_csv_response(journal, pivot):
+    def cell(value):
+        if isinstance(value, str) and (
+            value.startswith(('\t', '\r', '\n')) or value.lstrip().startswith(('=', '+', '-', '@'))
+        ):
+            return "'" + value
+        return display_text(value)
+
+    filename = f'{journal.table_name}_pivot_{datetime.now():%Y%m%d_%H%M}.csv'
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    response.write('\ufeff')
+    writer = csv.writer(response, delimiter=';')
+    writer.writerows(map(cell, row) for row in pivot_csv_rows(pivot))
+    return response
+
 
 @login_required
 def journal_export(request, pk):
@@ -230,8 +293,7 @@ def journal_export(request, pk):
         buf.write('﻿')
         w.writerow(headers)
         for row in iter_rows(journal, columns, state, state.cols, settings.EXPORT_MAX_ROWS):
-            w.writerow([display_text(c, normalize_ch_value(v), boolean_labels=boolean_labels)
-                        for c, v in zip(cols, row)])
+            w.writerow([display_text(normalize_ch_value(v), boolean_labels=boolean_labels) for v in row])
             if buf.tell() > 65536:
                 yield buf.getvalue()
                 buf.seek(0)
@@ -489,11 +551,20 @@ def journal_import(request, pk):
 def view_save(request, pk):
     journal = get_journal(request, pk)
     kind = request.POST.get('kind', SavedView.Kind.RECORDS)
-    if kind not in SAVED_VIEW_ROUTES:
+    if kind not in SavedView.Kind.values:
         raise Http404
     name = (request.POST.get('name') or '').strip()[:200]
-    query = (request.POST.get('query') or '').lstrip('?')
-    return_url = _view_url(pk, kind, query)
+    raw_query = (request.POST.get('query') or '').lstrip('?')
+    if kind == SavedView.Kind.FILTERS:
+        state = ViewState.from_params(QueryDict(raw_query), journal, journal_columns(journal))
+        query = urlencode(_selection(state.params()))
+        return_url = _next_url(request, reverse('journal_data', args=[pk]))
+        if not (state.q or state.has_filter):
+            messages.error(request, gettext('Добавьте условие фильтра или введите поисковый запрос.'))
+            return redirect(return_url)
+    else:
+        query = _layout_params(raw_query).urlencode()
+        return_url = _next_url(request, _view_url(pk, kind, query, _selection(QueryDict(raw_query))))
     if not name:
         messages.error(request, gettext('Укажите название представления.'))
         return redirect(return_url)
@@ -508,14 +579,16 @@ def view_save(request, pk):
 @require_POST
 def view_set_default(request, pk, vid):
     journal = get_journal(request, pk)
-    view = get_object_or_404(_saved_views(request, journal), pk=vid)
+    view = get_object_or_404(_saved_views(request, journal), pk=vid, kind__in=SAVED_VIEW_ROUTES)
+    selection = _selection(QueryDict(request.POST.get('selection') or ''))
+    view_url = _view_url(pk, view.kind, view.query, selection)
     scope = {'journal': journal, 'user': request.user, 'kind': view.kind}
     if request.POST.get('clear'):
         DefaultSavedView.objects.filter(**scope, view=view).delete()
-        return redirect(_next_url(request, _view_url(pk, view.kind, view.query)))
+        return redirect(_next_url(request, view_url))
 
     DefaultSavedView.objects.update_or_create(**scope, defaults={'view': view})
-    return redirect(_view_url(pk, view.kind, view.query))
+    return redirect(view_url)
 
 
 @login_required
@@ -527,4 +600,4 @@ def view_delete(request, pk, vid):
         raise PermissionDenied
     view.delete()
     messages.success(request, gettext('Представление «%(name)s» удалено.') % {'name': view.name})
-    return redirect(_next_url(request, reverse(SAVED_VIEW_ROUTES[view.kind], args=[pk])))
+    return redirect(_next_url(request, reverse(SAVED_VIEW_ROUTES.get(view.kind, 'journal_data'), args=[pk])))

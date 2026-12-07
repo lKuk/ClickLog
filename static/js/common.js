@@ -2,13 +2,20 @@
 (function () {
   'use strict';
 
+  function setDropdown(dropdown, open) {
+    dropdown.classList.toggle('open', open);
+    var toggle = dropdown.querySelector('[data-toggle="dropdown"][aria-expanded]');
+    if (toggle) toggle.setAttribute('aria-expanded', open);
+  }
+
   document.addEventListener('click', function (e) {
     var toggle = e.target.closest('[data-toggle="dropdown"]');
     document.querySelectorAll('.dropdown.open').forEach(function (d) {
-      if (!toggle || d !== toggle.parentElement) d.classList.remove('open');
+      if (!toggle || d !== toggle.parentElement) setDropdown(d, false);
     });
     if (toggle) {
-      toggle.parentElement.classList.toggle('open');
+      var dropdown = toggle.parentElement;
+      setDropdown(dropdown, !dropdown.classList.contains('open'));
       return;
     }
 
@@ -17,6 +24,7 @@
       var panel = document.getElementById(panelBtn.dataset.panel);
       if (panel) {
         panel.hidden = !panel.hidden;
+        if (panelBtn.hasAttribute('aria-expanded')) panelBtn.setAttribute('aria-expanded', !panel.hidden);
         if (!panel.hidden) {
           var input = panel.querySelector('input:not([type=hidden]), select');
           if (input) input.focus();
@@ -52,7 +60,12 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
-      document.querySelectorAll('.dropdown.open').forEach(function (d) { d.classList.remove('open'); });
+      document.querySelectorAll('.dropdown.open').forEach(function (d) {
+        var restoreFocus = d.contains(document.activeElement);
+        setDropdown(d, false);
+        var toggle = d.querySelector('[data-toggle="dropdown"][aria-expanded]');
+        if (restoreFocus && toggle) toggle.focus();
+      });
     }
   });
 

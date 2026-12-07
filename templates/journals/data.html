@@ -1,66 +1,36 @@
-{% extends 'base.html' %}
+{% extends 'journals/_journal.html' %}
 {% load i18n %}
 {% load journal_tags %}
 {% block title %}{{ journal.name }}{% endblock %}
 {% block main_class %} journal-main{% endblock %}
-{% block content %}
-<div class="page-head">
-  <div>
-    <h1>{{ journal.name }}</h1>
-    {% if journal.description %}<div class="muted">{{ journal.description }}</div>{% endif %}
-  </div>
-  <div class="head-actions">
+{% block journal_tab_actions %}
+  <div class="journal-actions tab-actions">
     {% if can_edit %}
-      <a class="btn btn-primary" href="{% url 'record_create' journal.pk %}?next={{ request.get_full_path|urlencode }}">{% translate '+ Запись' %}</a>
-      <a class="btn" href="{% url 'journal_import' journal.pk %}">{% translate 'Импорт CSV' %}</a>
+      <a class="btn" href="{% url 'record_create' journal.pk %}?next={{ request.get_full_path|urlencode }}">
+        <span class="action-icon icon-add-record" aria-hidden="true"></span>
+        {% translate 'Новая запись' %}
+      </a>
+    {% endif %}
+    <button type="button" class="btn" data-panel="cols-panel" aria-controls="cols-panel" aria-expanded="false">
+      <span class="action-icon icon-columns" aria-hidden="true"></span>
+      {% translate 'Настройки колонок' %}
+    </button>
+    {% include 'journals/_views_menu.html' %}
+    {% if can_edit %}
+      <a class="btn btn-icon" href="{% url 'journal_import' journal.pk %}" aria-label="{% translate 'Импорт CSV' %}" title="{% translate 'Импорт CSV' %}"><span class="action-icon icon-import" aria-hidden="true"></span></a>
     {% endif %}
     <div class="dropdown">
-      <button type="button" class="btn" data-toggle="dropdown">{% translate 'Экспорт ▾' %}</button>
-      <div class="dropdown-menu right">
+      <button type="button" class="btn btn-icon" data-toggle="dropdown" aria-controls="journal-export" aria-expanded="false" aria-label="{% translate 'Экспорт CSV' %}" title="{% translate 'Экспорт CSV' %}"><span class="action-icon icon-export" aria-hidden="true"></span></button>
+      <div id="journal-export" class="dropdown-menu right">
         <a href="{% url 'journal_export' journal.pk %}?{{ export_query }}">{% translate 'CSV — видимые столбцы' %}</a>
         <a href="{% url 'journal_export' journal.pk %}?{{ export_query }}&all_cols=1">{% translate 'CSV — все столбцы' %}</a>
       </div>
     </div>
-    {% if user_is_admin %}<a class="btn btn-ghost" href="{% url 'manage_fields' journal.pk %}" title="{% translate 'Настройка журнала' %}">⚙</a>{% endif %}
   </div>
-</div>
+{% endblock %}
 
-<div class="journal-controls">
-  {% include 'journals/_data_tabs.html' with active_tab='data' %}
-
-  <form id="view-form" method="get" class="toolbar journal-toolbar">
-    <div class="search-box grow">
-      <input type="search" name="q" value="{{ state.q }}" placeholder="{% translate 'Поиск по всем полям' %}" title="{% translate 'Каждое слово должно встретиться. Для поиска фразы используйте кавычки.' %}" aria-label="{% translate 'Поиск по всем полям' %}" autocomplete="off">
-      <button type="submit" class="btn btn-primary">{% translate 'Найти' %}</button>
-    </div>
-    <input type="hidden" name="filter" value="">
-    <input type="hidden" name="sort" value="{{ state.sort_param }}">
-    <input type="hidden" name="cols" value="{{ state.cols|join:',' }}">
-    <input type="hidden" name="per" value="{{ state.per }}">
-    <div class="toolbar-actions">
-      <button type="button" class="btn{% if state.has_filter %} btn-active{% endif %}" data-panel="filter-panel">{% translate 'Фильтры' %}<span class="count" id="filter-count"></span></button>
-      <button type="button" class="btn" data-panel="cols-panel">{% translate 'Столбцы' %}</button>
-      {% include 'journals/_views_menu.html' %}
-      {% if state.q or state.has_filter or request.GET.sort or request.GET.cols %}
-        <a class="btn btn-ghost" href="{% url 'journal_data' journal.pk %}?reset=1" title="{% translate 'Сбросить поиск, фильтры, сортировку и столбцы' %}">{% translate 'Сбросить' %}</a>
-      {% endif %}
-    </div>
-  </form>
-</div>
-
-{% include 'journals/_views_forms.html' with view_help=_('Сохраняются поиск, фильтры, сортировка, набор и порядок столбцов, размер страницы.') %}
-
-<div id="filter-panel" class="panel"{% if not page.errors %} hidden{% endif %}>
-  <div id="filter-builder"></div>
-  {% if page.errors %}
-    <div class="msg msg-warning">{% translate 'Часть условий не применена:' %}<ul>{% for e in page.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
-  {% endif %}
-  <div class="panel-actions">
-    <button type="button" class="btn btn-primary" id="filter-apply">{% translate 'Применить' %}</button>
-    <button type="button" class="btn" id="filter-clear">{% translate 'Очистить' %}</button>
-    <span class="help">{% translate 'Совет: щёлкните правой кнопкой по ячейке таблицы, чтобы отфильтровать по её значению.' %}</span>
-  </div>
-</div>
+{% block journal_content %}
+{% include 'journals/_views_forms.html' with view_help=_('Сохраняются сортировка, набор и порядок столбцов, размер страницы.') %}
 
 <div id="cols-panel" class="panel" hidden>
   <div class="help">{% translate 'Отметьте нужные столбцы и перетащите их, чтобы изменить порядок.' %}</div>
@@ -71,8 +41,6 @@
     <button type="button" class="btn" id="cols-default">{% translate 'По умолчанию' %}</button>
   </div>
 </div>
-
-<div id="filter-chips" class="chips-line"></div>
 
 {% if error %}
   <div class="msg msg-error"><b>{% translate 'Ошибка запроса к ClickHouse.' %}</b> {{ error }}</div>
@@ -145,6 +113,6 @@
 {{ client|json_script:'journal-client' }}
 {% endblock %}
 {% block scripts %}{% load static %}
-  <script src="{% static 'js/filter-editor.js' %}?v=2"></script>
-  <script src="{% static 'js/journal.js' %}?v=7"></script>
+  {{ block.super }}
+  <script src="{% static 'js/journal.js' %}?v=8"></script>
 {% endblock %}

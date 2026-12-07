@@ -129,11 +129,12 @@ class JournalAccess(models.Model):
 
 
 class SavedView(models.Model):
-    """Сохранённые настройки записей или сводной таблицы журнала."""
+    """Сохранённые настройки записей, статистики или фильтров журнала."""
 
     class Kind(models.TextChoices):
         RECORDS = 'records', gettext_lazy('Записи')
         PIVOT = 'pivot', gettext_lazy('Статистика')
+        FILTERS = 'filters', gettext_lazy('Фильтры')
 
     journal = models.ForeignKey(Journal, on_delete=models.CASCADE, related_name='saved_views')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='saved_views')
@@ -148,13 +149,17 @@ class SavedView(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['journal', 'user', 'name'],
                                     condition=models.Q(kind='pivot'), name='unique_pivot_view_name'),
+            models.UniqueConstraint(fields=['journal', 'user', 'name'],
+                                    condition=models.Q(kind='filters'), name='unique_filter_view_name'),
         ]
 
 
 class DefaultSavedView(models.Model):
     journal = models.ForeignKey(Journal, on_delete=models.CASCADE)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    kind = models.CharField(max_length=7, choices=SavedView.Kind.choices)
+    kind = models.CharField(max_length=7, choices=[
+        (kind.value, kind.label) for kind in (SavedView.Kind.RECORDS, SavedView.Kind.PIVOT)
+    ])
     view = models.ForeignKey(SavedView, on_delete=models.CASCADE)
 
     class Meta:

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ClickLog{% endblock %} · ClickLog</title>
   {% include 'includes/theme_head.html' %}
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=18">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=26">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -55,7 +55,7 @@
   {% block anon %}{% endblock %}
 {% endif %}
 <script src="{% url 'javascript_catalog' %}"></script>
-<script src="{% static 'js/common.js' %}"></script>
+<script src="{% static 'js/common.js' %}?v=2"></script>
 <script src="{% static 'js/column-resize.js' %}?v=5" data-user="{{ user.pk }}"></script>
 {% block scripts %}{% endblock %}
 </body>

@@ -1,85 +1,12 @@
-// Таблица журнала: конструктор фильтров, сортировка, выбор столбцов, контекстное меню, выделение строк.
+// Таблица журнала: сортировка, выбор столбцов, контекстное меню, выделение строк.
 (function () {
   'use strict';
 
   var cfg = JSON.parse(document.getElementById('journal-client').textContent);
-  var form = document.getElementById('view-form');
+  var { columns, fmtValue, submit, editCondition, addCondition } = window.JournalQuery;
+  var { el } = window.JournalFilters;
   var colmap = {};
-  cfg.columns.forEach(function (c) { colmap[c.name] = c; });
-  var { createEditor, el, normalize, prune } = window.JournalFilters;
-  var model = normalize(cfg.filter);
-  var builder = document.getElementById('filter-builder');
-  var editor = createEditor(builder, cfg, function (count) {
-    document.getElementById('filter-count').textContent = count ? ' · ' + count : '';
-    renderChips();
-  });
-  var { describe, fmtValue, newCond } = editor;
-
-  function render() { editor.render(model); }
-
-  // ------------------------------------------------------------------ применение
-
-  function submit(extra) {
-    var f = prune(model);
-    form.elements.filter.value = f ? JSON.stringify(f) : '';
-    Object.keys(extra || {}).forEach(function (k) { form.elements[k].value = extra[k]; });
-    // не засоряем адрес пустыми параметрами
-    Array.from(form.elements).forEach(function (i) { if (i.name && !i.value) i.disabled = true; });
-    form.submit();
-  }
-
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    submit();
-  });
-
-  function addCondition(cond) {
-    if (model.logic === 'or' && model.items.length) {
-      model = { logic: 'and', not: false, items: [model] };
-    }
-    model.items.push(cond);
-    submit();
-  }
-
-  builder.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); submit(); }
-  });
-  document.getElementById('filter-apply').addEventListener('click', function () { submit(); });
-  document.getElementById('filter-clear').addEventListener('click', function () {
-    model = { logic: 'and', not: false, items: [] };
-    submit();
-  });
-
-  // Активные условия «фишками» над таблицей
-  function renderChips() {
-    var box = document.getElementById('filter-chips');
-    box.innerHTML = '';
-    var applied = normalize(cfg.filter);
-    if (!applied.items.length) return;
-    if (applied.logic === 'or' || applied.not) {
-      box.appendChild(el('span', { class: 'fchip' }, [describe(applied)]));
-    } else {
-      applied.items.forEach(function (item, i) {
-        box.appendChild(el('span', { class: 'fchip' }, [
-          describe(item),
-          el('button', {
-            type: 'button', title: gettext('Убрать условие'), text: '×', onclick: function () {
-              model = JSON.parse(JSON.stringify(applied));
-              model.items.splice(i, 1);
-              submit();
-            },
-          }),
-        ]));
-      });
-    }
-    box.appendChild(el('button', {
-      type: 'button', class: 'linklike', text: gettext('очистить все'), onclick: function () {
-        model = { logic: 'and', not: false, items: [] }; submit();
-      },
-    }));
-  }
-
-  render();
+  columns.forEach(function (c) { colmap[c.name] = c; });
 
   // ------------------------------------------------------------------ сортировка
 
@@ -151,10 +78,7 @@
           { label: gettext('+ Добавить к сортировке ↑'), action: function () { applySort(sort.filter(function (s) { return s[0] !== name; }).concat([[name, false]])); } },
           { label: gettext('+ Добавить к сортировке ↓'), action: function () { applySort(sort.filter(function (s) { return s[0] !== name; }).concat([[name, true]])); } },
           '-',
-          { label: gettext('Фильтр по столбцу…'), action: function () {
-            model.items.push(newCond(name)); render();
-            document.getElementById('filter-panel').hidden = false; focusLast();
-          } },
+          { label: gettext('Фильтр по столбцу…'), action: function () { editCondition(name); } },
           { label: gettext('Пустые значения'), action: function () { addCondition({ col: name, op: 'empty' }); } },
           { label: gettext('Непустые значения'), action: function () { addCondition({ col: name, op: 'not_empty' }); } },
           '-',
@@ -303,7 +227,7 @@
 
   function renderCols(selected) {
     colsList.innerHTML = '';
-    var order = selected.concat(cfg.columns.map(function (c) { return c.name; }).filter(function (n) { return selected.indexOf(n) < 0; }));
+    var order = selected.concat(columns.map(function (c) { return c.name; }).filter(function (n) { return selected.indexOf(n) < 0; }));
     order.forEach(function (name) {
       var c = colmap[name];
       colsList.appendChild(el('li', { draggable: 'true', 'data-col': name }, [

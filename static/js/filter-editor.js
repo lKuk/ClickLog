@@ -290,7 +290,7 @@
       input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(load, 250); });
     }
 
-    return { render, newCond, describe, fmtValue };
+    return { render, newCond, describe, fmtValue, focusLast };
   }
 
   window.JournalFilters = { createEditor, el, normalize, prune };

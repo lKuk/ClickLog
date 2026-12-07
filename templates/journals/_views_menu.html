@@ -1,22 +1,25 @@
 {% load i18n %}<div class="dropdown">
-  <button type="button" class="btn" data-toggle="dropdown">{% translate 'Представления ▾' %}</button>
-  <div class="dropdown-menu right views-menu">
+  <button type="button" class="btn" data-toggle="dropdown" aria-controls="journal-views" aria-expanded="false">
+    <span class="action-icon icon-views" aria-hidden="true"></span>
+    {% translate 'Представления' %}
+  </button>
+  <div id="journal-views" class="dropdown-menu right views-menu">
     {% for v in saved_views %}
       <div class="view-item">
-        <a href="?{{ v.query|default:'reset=1' }}">{{ v.name }}{% if v.shared %} <span class="chip">{% translate 'общее' %}</span>{% endif %}</a>
+        <a href="{{ v.apply_url }}">{{ v.name }}{% if v.shared %} <span class="chip">{% translate 'общее' %}</span>{% endif %}</a>
         {% if v.pk == default_view.pk %}
-        <button type="submit" class="icon-btn on" form="view-action-form" formaction="{% url 'view_set_default' journal.pk v.pk %}" name="clear" value="1" aria-label="{% blocktranslate with name=v.name %}Снять отметку по умолчанию для «{{ name }}»{% endblocktranslate %}" title="{% translate 'Снять отметку по умолчанию' %}">★</button>
+          <button type="submit" class="icon-btn on" form="view-action-form" formaction="{% url 'view_set_default' journal.pk v.pk %}" name="clear" value="1" aria-label="{% blocktranslate with name=v.name %}Снять отметку по умолчанию для «{{ name }}»{% endblocktranslate %}" title="{% translate 'Снять отметку по умолчанию' %}">★</button>
         {% else %}
-        <button type="submit" class="icon-btn" form="view-action-form" formaction="{% url 'view_set_default' journal.pk v.pk %}" aria-label="{% blocktranslate with name=v.name %}Сделать «{{ name }}» представлением по умолчанию{% endblocktranslate %}" title="{% translate 'Сделать представлением по умолчанию' %}">☆</button>
+          <button type="submit" class="icon-btn" form="view-action-form" formaction="{% url 'view_set_default' journal.pk v.pk %}" aria-label="{% blocktranslate with name=v.name %}Сделать «{{ name }}» представлением по умолчанию{% endblocktranslate %}" title="{% translate 'Сделать представлением по умолчанию' %}">☆</button>
         {% endif %}
         {% if v.user_id == user.pk or user_is_admin %}
-        <button type="submit" class="icon-btn" form="view-action-form" formaction="{% url 'view_delete' journal.pk v.pk %}" data-confirm="{% blocktranslate with name=v.name %}Удалить представление «{{ name }}»?{% endblocktranslate %}" title="{% translate 'Удалить' %}">×</button>
+          <button type="submit" class="icon-btn" form="view-action-form" formaction="{% url 'view_delete' journal.pk v.pk %}" data-confirm="{% blocktranslate with name=v.name %}Удалить представление «{{ name }}»?{% endblocktranslate %}" title="{% translate 'Удалить' %}">×</button>
         {% endif %}
       </div>
     {% empty %}
       <div class="muted pad">{% translate 'Сохранённых представлений нет' %}</div>
     {% endfor %}
-    {% if current_query %}
+    {% if view_query %}
       <div class="divider"></div>
       <button type="button" class="linklike pad" data-panel="save-panel">{% translate 'Сохранить текущее…' %}</button>
     {% endif %}
