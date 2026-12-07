@@ -3,7 +3,7 @@
         data-layout-key="clicklog:record-layout:{{ user.pk }}:{{ journal.pk }}"
         {% if record_dialog_size %}data-width="{{ record_dialog_size.width|stringformat:'d' }}" data-height="{{ record_dialog_size.height|stringformat:'d' }}"{% endif %}
         data-load-error="{% translate 'Не удалось загрузить форму.' %}"
-        data-save-error="{% translate 'Не удалось получить ответ о сохранении. Проверьте, появилась ли запись в журнале.' %}">
+        data-save-error="{% translate 'Не удалось получить ответ о сохранении. Проверьте запись в журнале.' %}">
   <header class="record-dialog-header">
     <div class="record-dialog-heading">
       <div>

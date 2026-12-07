@@ -1,5 +1,5 @@
 {% load i18n %}
-<form method="post" action="{% url 'record_create' journal.pk %}" data-record-form>
+<form method="post" action="{{ action }}" data-record-form>
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ back }}">
   {% if added %}<div class="msg msg-success" role="status">{% translate 'Запись добавлена.' %}</div>{% endif %}
@@ -74,9 +74,22 @@
   {% else %}
     <p class="muted">{% translate 'В журнале нет столбцов.' %}{% if user_is_admin %} <a href="{% url 'manage_fields' journal.pk %}">{% translate 'Настроить столбцы' %}</a>{% endif %}</p>
   {% endif %}
+  {% include 'journals/_record_system_fields.html' %}
   <div class="actions record-dialog-actions">
     <button class="btn btn-primary" type="submit">{% translate 'Сохранить' %}</button>
-    <button class="btn" type="submit" name="add_another" value="1">{% translate 'Сохранить и добавить ещё' %}</button>
+    {% if rid and journal.allow_record_delete %}
+      <button class="btn btn-danger-ghost" type="submit" form="record-dialog-delete">{% translate 'Удалить' %}</button>
+    {% elif not rid %}
+      <button class="btn" type="submit" name="add_another" value="1">{% translate 'Сохранить и продолжить' %}</button>
+    {% endif %}
     <button class="btn btn-ghost" type="button" data-record-close>{% translate 'Отмена' %}</button>
   </div>
 </form>
+{% if rid and journal.allow_record_delete %}
+  <form id="record-dialog-delete" method="post" action="{% url 'records_delete' journal.pk %}"
+        data-confirm="{% translate 'Удалить запись? Действие необратимо.' %}">
+    {% csrf_token %}
+    <input type="hidden" name="ids" value="{{ rid }}">
+    <input type="hidden" name="next" value="{{ back }}">
+  </form>
+{% endif %}

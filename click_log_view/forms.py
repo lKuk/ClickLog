@@ -14,7 +14,7 @@ class JournalForm(forms.ModelForm):
         model = Journal
         fields = [
             'name', 'table_name', 'description', 'is_public', 'allow_manual_records',
-            'allow_csv_import', 'allow_csv_export', 'page_size', 'default_sort',
+            'allow_record_delete', 'allow_csv_import', 'allow_csv_export', 'page_size', 'default_sort',
         ]
         widgets = {'description': forms.Textarea(attrs={'rows': 3})}
 

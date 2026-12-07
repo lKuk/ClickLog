@@ -5,6 +5,7 @@ from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlencode, urlsplit
+from uuid import uuid4
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -14,7 +15,8 @@ from django.urls import reverse
 
 from . import ch
 from .board import WIDGET_PALETTES, WidgetForm, _pie_layout, gradient_stops
-from .models import DashboardLayout, DefaultSavedView, Journal, JournalBoard, SavedView
+from .models import DashboardLayout, DefaultSavedView, FieldType, Journal, JournalBoard, SavedView
+from .query import Page
 from .schema import SYSTEM_COLUMNS
 
 
@@ -73,6 +75,111 @@ class JournalControlsTests(TestCase):
         self.assertIn('Введённый текст', unavailable.json()['html'])
         insert.assert_called_once()
 
+    @patch('click_log_view.views.fetch_page')
+    @patch('click_log_view.views.ch.query')
+    @patch('click_log_view.views.ch.update_row')
+    def test_existing_record_uses_shared_dialog_without_manual_creation(self, update, query, fetch_page):
+        self.journal.allow_manual_records = False
+        self.journal.save(update_fields=['allow_manual_records'])
+        self.journal.fields.create(name='next', label='Маршрут', required=True)
+        self.journal.fields.create(name='flag', label='Признак', type=FieldType.BOOL, nullable=True)
+        rid = uuid4()
+        fetch_page.return_value = Page([(rid, 'Старый путь', None)], 1, 1, 50, [])
+        query.return_value = SimpleNamespace(result_rows=[('Старый путь', None, None, 'admin', None, rid)])
+        back = reverse('journal_data', args=[self.journal.pk]) + '?q=active'
+        edit = reverse('record_edit', args=[self.journal.pk, rid])
+        headers = {'X-Requested-With': 'XMLHttpRequest'}
+
+        page = self.client.get(back)
+        self.assertContains(page, 'id="record-create-dialog"', count=1)
+        self.assertContains(page, 'data-record-open="Редактирование записи"')
+        self.assertNotContains(page, 'id="record-create-open"')
+
+        response = self.client.get(edit, {'next': back}, headers=headers)
+        self.assertEqual(response.status_code, 200)
+        html = response.json()['html']
+        self.assertIn(f'action="{edit}"', html)
+        self.assertIn('value="Старый путь"', html)
+        self.assertIn('<option value="" selected></option>', html)
+        self.assertNotIn('id="record-dialog-delete"', html)
+        self.assertIn('Служебные поля', html)
+        self.assertNotIn('name="add_another"', html)
+
+        data = {'next': back, 'record-next': 'Новый путь', 'record-flag': '0'}
+        invalid = self.client.post(edit, {**data, 'record-next': ''}, headers=headers)
+        self.assertEqual(invalid.status_code, 422)
+        self.assertIn('<option value="0" selected>', invalid.json()['html'])
+        update.assert_not_called()
+
+        update.side_effect = ch.ClickHouseError('Нет соединения')
+        unavailable = self.client.post(edit, data, headers=headers)
+        self.assertEqual(unavailable.status_code, 422)
+        self.assertIn('Нет соединения', unavailable.json()['html'])
+        self.assertIn('Новый путь', unavailable.json()['html'])
+
+        update.side_effect = None
+        saved = self.client.post(edit, data, headers=headers)
+        self.assertEqual(saved.json(), {'redirect': back})
+        journal, updated_id, values = update.call_args.args
+        self.assertEqual((journal, updated_id), (self.journal, rid))
+        self.assertEqual([(col.name, value) for col, value in values], [('next', 'Новый путь'), ('flag', False)])
+        update.reset_mock()
+        unchanged = self.client.post(edit, {**data, 'record-next': 'Старый путь', 'record-flag': ''}, headers=headers)
+        self.assertEqual(unchanged.json(), {'redirect': back})
+        update.assert_not_called()
+
+        self.journal.is_public = True
+        self.journal.save(update_fields=['is_public'])
+        self.client.force_login(get_user_model().objects.create_user(username='viewer'))
+        self.assertNotContains(self.client.get(back), 'data-record-open')
+        self.assertContains(self.client.get(edit), 'value="Старый путь"')
+        self.assertEqual(self.client.get(edit, headers=headers).status_code, 403)
+        self.assertEqual(self.client.post(edit, data, headers=headers).status_code, 403)
+        update.assert_not_called()
+
+    @patch('click_log_view.views.fetch_page')
+    @patch('click_log_view.views.ch.query')
+    @patch('click_log_view.views.ch.delete_rows')
+    def test_journal_setting_controls_record_deletion(self, delete_rows, query, fetch_page):
+        rid, another_id = uuid4(), uuid4()
+        fetch_page.return_value = Page([(rid,), (another_id,)], 2, 1, 50, [])
+        query.return_value = SimpleNamespace(result_rows=[(None, 'admin', None, rid)])
+        args = [self.journal.pk]
+        settings_url = reverse('manage_journal_edit', args=args)
+        data_url = reverse('journal_data', args=args)
+        delete_url = reverse('records_delete', args=args)
+        edit_url = reverse('record_edit', args=[*args, rid])
+        headers = {'X-Requested-With': 'XMLHttpRequest'}
+        settings_data = {
+            'name': self.journal.name, 'table_name': self.journal.table_name,
+            'page_size': self.journal.page_size, 'default_sort': self.journal.default_sort,
+            'is_public': 'on',
+        }
+
+        self.assertContains(self.client.get(settings_url), 'name="allow_record_delete"')
+        self.assertNotContains(self.client.get(data_url), 'id="rows-form"')
+        self.assertNotContains(self.client.get(edit_url), f'action="{delete_url}"')
+        self.assertEqual(self.client.post(delete_url, {'ids': rid}).status_code, 403)
+        delete_rows.assert_not_called()
+
+        enabled = self.client.post(settings_url, {**settings_data, 'allow_record_delete': 'on'})
+        self.assertRedirects(enabled, settings_url)
+        self.assertContains(self.client.get(data_url), 'id="rows-form"')
+        self.assertContains(self.client.get(edit_url), f'action="{delete_url}"')
+        self.assertIn('id="record-dialog-delete"', self.client.get(edit_url, headers=headers).json()['html'])
+        self.assertRedirects(self.client.post(delete_url, {'ids': [rid, another_id]}), data_url,
+                             fetch_redirect_response=False)
+        delete_rows.assert_called_once_with(self.journal, [rid, another_id])
+
+        self.client.force_login(get_user_model().objects.create_user(username='read_only'))
+        self.assertNotContains(self.client.get(data_url), 'id="rows-form"')
+        self.assertNotContains(self.client.get(edit_url), f'action="{delete_url}"')
+        self.assertEqual(self.client.post(delete_url, {'ids': rid}).status_code, 403)
+        self.client.force_login(self.user)
+        self.assertRedirects(self.client.post(settings_url, settings_data), settings_url)
+        self.assertEqual(self.client.post(delete_url, {'ids': rid}).status_code, 403)
+        self.assertEqual(delete_rows.call_count, 1)
+
     @patch('click_log_view.views.fetch_page', return_value=None)
     def test_record_dialog_size_is_restored_for_the_same_user_and_journal(self, fetch_page):
         size = reverse('record_dialog_size', args=[self.journal.pk])
@@ -112,7 +219,7 @@ class JournalControlsTests(TestCase):
         self.assertNotContains(self.client.get(data), 'id="record-create-dialog"')
         self.assertEqual(self.client.get(create, headers=headers).status_code, 403)
         self.assertEqual(self.client.post(create, headers=headers).status_code, 403)
-        self.assertEqual(self.client.post(size, {'width': 740, 'height': 490}).status_code, 403)
+        self.assertEqual(self.client.post(size, {'width': 740, 'height': 490}).status_code, 204)
         insert.assert_not_called()
 
     @patch('click_log_view.views.fetch_page', return_value=None)

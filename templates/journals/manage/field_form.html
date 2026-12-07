@@ -31,7 +31,7 @@
   </div>
   <div class="actions sticky-actions">
     <button class="btn btn-primary">{% translate 'Сохранить' %}</button>
-    {% if not field %}<button class="btn" name="add_another" value="1">{% translate 'Сохранить и добавить ещё' %}</button>{% endif %}
+    {% if not field %}<button class="btn" name="add_another" value="1">{% translate 'Сохранить и продолжить' %}</button>{% endif %}
     <a class="btn" href="{% url 'manage_fields' journal.pk %}">{% translate 'Отмена' %}</a>
   </div>
 </form>

@@ -2,7 +2,7 @@
   const dialog = document.getElementById('record-create-dialog');
   if (!dialog || typeof dialog.showModal !== 'function') return;
 
-  const opener = document.getElementById('record-create-open');
+  const title = dialog.querySelector('#record-create-title');
   const content = dialog.querySelector('[data-record-content]');
   const loading = dialog.querySelector('[data-record-loading]');
   const error = dialog.querySelector('[data-record-error]');
@@ -15,6 +15,7 @@
   const headers = {'X-Requested-With': 'XMLHttpRequest'};
   const editorSelector = '[data-layout-field]:not([hidden]) .record-layout-editor :is(input, select, textarea)';
   const dateInputSelector = 'input:is([type="date"], [type="datetime-local"])';
+  let opener;
   let loadingRequest;
   let saving = false;
   let journalChanged = false;
@@ -824,10 +825,15 @@
   }
 
   setupResize();
-  opener.setAttribute('aria-haspopup', 'dialog');
-  opener.addEventListener('click', event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  document.querySelectorAll('a[data-record-open]').forEach(link => link.setAttribute('aria-haspopup', 'dialog'));
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[data-record-open]');
+    if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    if (dialog.open) return;
+    opener = link;
+    title.textContent = link.dataset.recordOpen;
+    link.focus({preventScroll: true});
     dialog.showModal();
     loadForm();
   });

@@ -5,14 +5,14 @@
 {% block main_class %} journal-main{% endblock %}
 {% block head %}
   {{ block.super }}
-  {% if can_edit and journal.allow_manual_records %}
+  {% if record_dialog_enabled %}
     <link rel="stylesheet" href="{% static 'css/record-create.css' %}?v=20">
   {% endif %}
 {% endblock %}
 {% block journal_tab_actions %}
   <div class="journal-actions tab-actions">
     {% if can_edit and journal.allow_manual_records %}
-      <a class="btn" id="record-create-open" href="{% url 'record_create' journal.pk %}?next={{ request.get_full_path|urlencode }}">
+      <a class="btn" id="record-create-open" data-record-open="{% translate 'Новая запись' %}" href="{% url 'record_create' journal.pk %}?next={{ request.get_full_path|urlencode }}">
         <span class="action-icon icon-add-record" aria-hidden="true"></span>
         {% translate 'Новая запись' %}
       </a>
@@ -55,6 +55,7 @@
 {% endif %}
 
 {% if page %}
+{% if can_delete_records %}
 <form id="rows-form" method="post" action="{% url 'records_delete' journal.pk %}">{% csrf_token %}
 <input type="hidden" name="next" value="{{ request.get_full_path }}">
 <div class="bulk-bar" id="bulk-bar" hidden>
@@ -62,10 +63,11 @@
   <button class="btn btn-danger btn-sm" data-confirm="{% translate 'Удалить выбранные записи? Действие необратимо.' %}">{% translate 'Удалить' %}</button>
   <button type="button" class="btn btn-ghost btn-sm" id="bulk-clear">{% translate 'Снять выделение' %}</button>
 </div>
+{% endif %}
 <div class="table-wrap data-wrap">
 <table class="grid data-grid" id="data-grid">
   <thead><tr>
-    <th class="sel">{% if can_edit %}<input type="checkbox" id="check-all" title="{% translate 'Выделить все на странице' %}">{% endif %}</th>
+    <th class="sel">{% if can_delete_records %}<input type="checkbox" id="check-all" title="{% translate 'Выделить все на странице' %}">{% endif %}</th>
     {% for h in headers %}
       <th class="sortable{% if h.sort %}{% if h.sort.1 %} desc{% else %} asc{% endif %}{% endif %}{% if h.col|is_numeric_col %} num{% endif %}" data-col="{{ h.col.name }}" title="{{ h.col.label }}{% if h.col.label != h.col.name %} ({{ h.col.name }}){% endif %} {% translate '· щелчок — сортировка, Shift+щелчок — добавить к сортировке' %}{% if headers|length > 1 %}{% translate ', перетаскивание заголовка — перемещение столбца' %}{% endif %}">
         <div class="th-content">
@@ -87,7 +89,12 @@
   <tbody>
   {% for r in rows %}
     <tr data-id="{{ r.id }}">
-      <td class="sel">{% if can_edit %}<input type="checkbox" name="ids" value="{{ r.id }}">{% endif %}<a class="open" href="{% url 'record_edit' journal.pk r.id %}?next={{ request.get_full_path|urlencode }}" title="{% translate 'Открыть запись' %}">↗</a></td>
+      <td class="sel">
+        {% if can_delete_records %}<input type="checkbox" name="ids" value="{{ r.id }}">{% endif %}
+        <a class="open" href="{% url 'record_edit' journal.pk r.id %}?next={{ request.get_full_path|urlencode }}"
+           {% if can_edit %}data-record-open="{% translate 'Редактирование записи' %}"{% endif %}
+           title="{% translate 'Открыть запись' %}">↗</a>
+      </td>
       {% for col, v in r.cells %}<td data-col="{{ col.name }}" data-v="{{ v|raw_value }}"{% if v is None %} data-null="1"{% endif %}{% if col|is_numeric_col %} class="num"{% endif %}>{{ v|cell:col }}</td>{% endfor %}
     </tr>
   {% empty %}
@@ -96,7 +103,7 @@
   </tbody>
 </table>
 </div>
-</form>
+{% if can_delete_records %}</form>{% endif %}
 
 <div class="table-footer">
   <div class="muted">{% if page.total %}{% blocktranslate with start=page.start|thousands end=page.end|thousands %}Показано {{ start }}–{{ end }} из{% endblocktranslate %} <b>{{ page.total|thousands }}</b>{% else %}{% translate 'Записей: 0' %}{% endif %}</div>
@@ -118,15 +125,15 @@
 {% endif %}
 
 <div id="ctx-menu" class="ctx-menu" hidden></div>
-{% if can_edit and journal.allow_manual_records %}
+{% if record_dialog_enabled %}
   {% include 'journals/_record_create_dialog.html' %}
 {% endif %}
 {{ client|json_script:'journal-client' }}
 {% endblock %}
 {% block scripts %}
   {{ block.super }}
-  <script src="{% static 'js/journal.js' %}?v=8"></script>
-  {% if can_edit and journal.allow_manual_records %}
-    <script src="{% static 'js/record-create.js' %}?v=19"></script>
+  <script src="{% static 'js/journal.js' %}?v=9"></script>
+  {% if record_dialog_enabled %}
+    <script src="{% static 'js/record-create.js' %}?v=20"></script>
   {% endif %}
 {% endblock %}

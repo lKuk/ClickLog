@@ -154,8 +154,9 @@ def journal_data(request, pk):
         'defaultCols': [c.name for c in columns if c.show_in_list],
     }
     controls = journal_controls(request, journal, columns, state, default_views)
+    record_dialog_enabled = controls['can_edit'] and (journal.allow_manual_records or bool(rows))
     dialog_size = None
-    if controls['can_edit'] and journal.allow_manual_records:
+    if record_dialog_enabled:
         dialog_size = RecordDialogSize.objects.filter(journal=journal, user=request.user).first()
     return render(request, 'journals/data.html', {
         **controls,
@@ -173,6 +174,8 @@ def journal_data(request, pk):
         'view_query': state.querystring(q='', filter=''),
         'export_query': state.querystring(page=1),
         'base_query': urlencode(base_params),
+        'can_delete_records': controls['can_edit'] and journal.allow_record_delete,
+        'record_dialog_enabled': record_dialog_enabled,
         'record_dialog_size': dialog_size,
     })
 
@@ -347,10 +350,25 @@ def _manual_record_journal(request, pk):
     return journal
 
 
+def _record_form_options(fields, modal):
+    if modal:
+        return {'journal_fields': fields, 'prefix': 'record', 'empty_choice_label': ''}
+    return {'journal_fields': fields}
+
+
+def _record_dialog_response(request, fields, form, *, journal, back, added=False, rid=None, system=()):
+    html = render_to_string('journals/_record_create_form.html', {
+        'journal': journal, 'form': form, 'back': back, 'action': request.path,
+        'added': added, 'rid': rid, 'system': system,
+        'layout_fields': [(f.pk, f.type == FieldType.TEXT, form[f.name]) for f in fields],
+    }, request)
+    return JsonResponse({'html': html, 'added': added}, status=422 if form.errors else 200)
+
+
 @login_required
 @require_POST
 def record_dialog_size(request, pk):
-    journal = _manual_record_journal(request, pk)
+    journal = get_journal(request, pk, edit=True)
     form = RecordDialogSizeForm(request.POST)
     if not form.is_valid():
         return HttpResponseBadRequest()
@@ -366,12 +384,7 @@ def record_create(request, pk):
     fields = list(journal.fields.all())
     back = _next_url(request, reverse('journal_data', args=[pk]))
     modal = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
-    form_options = {
-        'journal_fields': fields,
-        'prefix': 'record' if modal else None,
-    }
-    if modal:
-        form_options['empty_choice_label'] = ''
+    form_options = _record_form_options(fields, modal)
     added = False
     if request.method == 'POST':
         form = RecordForm(request.POST, **form_options)
@@ -394,20 +407,21 @@ def record_create(request, pk):
     if request.method != 'POST' or added:
         form = RecordForm(initial={f.name: default_initial(f) for f in fields}, **form_options)
     if modal:
-        html = render_to_string('journals/_record_create_form.html', {
-            'journal': journal, 'form': form, 'back': back, 'added': added,
-            'layout_fields': [(f.pk, f.type == FieldType.TEXT, form[f.name]) for f in fields],
-        }, request)
-        return JsonResponse({'html': html, 'added': added}, status=422 if form.errors else 200)
+        return _record_dialog_response(request, fields, form, journal=journal, back=back, added=added)
     return render(request, 'journals/record_form.html', {
         'journal': journal, 'form': form, 'back': back, 'creating': True, 'can_edit': True,
     })
 
 
 @login_required
+@never_cache
+@vary_on_headers('X-Requested-With')
 def record_edit(request, pk, rid):
     journal = get_journal(request, pk)
     editable = can_edit(request.user, journal)
+    modal = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+    if not editable and (modal or request.method == 'POST'):
+        raise PermissionDenied
     fields = list(journal.fields.all())
     columns = journal_columns(journal, fields)
     back = _next_url(request, reverse('journal_data', args=[pk]))
@@ -415,6 +429,8 @@ def record_edit(request, pk, rid):
         res = ch.query(f'SELECT {", ".join(ch.qi(c.name) for c in columns)} FROM {ch.table(journal)} '
                        'WHERE `_id` = {id:UUID} LIMIT 1', {'id': rid})
     except ch.ClickHouseError as e:
+        if modal:
+            return HttpResponse(status=503)
         messages.error(request, str(e))
         return redirect(back)
     if not res.result_rows:
@@ -425,31 +441,32 @@ def record_edit(request, pk, rid):
         v = record[f.name]
         initial[f.name] = ('1' if v else '0') if f.type == FieldType.BOOL and v is not None else v
 
+    form_options = _record_form_options(fields, modal)
     if request.method == 'POST':
-        if not editable:
-            raise PermissionDenied
-        form = RecordForm(request.POST, journal_fields=fields, initial=initial)
+        form = RecordForm(request.POST, initial=initial, **form_options)
         if form.is_valid():
             colmap = {c.name: c for c in columns}
             changes = [(colmap[f.name], _to_ch(f, form.cleaned_data[f.name])) for f in fields
                        if f.name in form.changed_data]
             if not changes:
                 messages.info(request, gettext('Изменений нет.'))
-                return redirect(back)
+                return JsonResponse({'redirect': back}) if modal else redirect(back)
             try:
                 ch.update_row(journal, rid, changes)
             except ch.ClickHouseError as e:
                 form.add_error(None, gettext('Ошибка ClickHouse: %(e)s') % {'e': e})
             else:
                 messages.success(request, gettext('Запись сохранена.'))
-                return redirect(back)
+                return JsonResponse({'redirect': back}) if modal else redirect(back)
     else:
-        form = RecordForm(journal_fields=fields, initial=initial)
+        form = RecordForm(initial=initial, **form_options)
     if not editable:
         for fld in form.fields.values():
             fld.disabled = True
 
     system = [(c, record[c.name]) for c in columns if c.system]
+    if modal:
+        return _record_dialog_response(request, fields, form, journal=journal, back=back, rid=rid, system=system)
     return render(request, 'journals/record_form.html', {
         'journal': journal, 'form': form, 'back': back, 'creating': False, 'can_edit': editable,
         'system': system, 'rid': rid,
@@ -460,6 +477,8 @@ def record_edit(request, pk, rid):
 @require_POST
 def records_delete(request, pk):
     journal = get_journal(request, pk, edit=True)
+    if not journal.allow_record_delete:
+        raise PermissionDenied(gettext('В этом журнале запрещено удалять записи.'))
     back = _next_url(request, reverse('journal_data', args=[pk]))
     ids = []
     for raw in request.POST.getlist('ids'):

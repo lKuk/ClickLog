@@ -2071,8 +2071,8 @@ msgid "Сохранить"
 msgstr "Save"
 
 #: templates/journals/manage/field_form.html templates/journals/record_form.html
-msgid "Сохранить и добавить ещё"
-msgstr "Save and add another"
+msgid "Сохранить и продолжить"
+msgstr "Save and add"
 
 #: templates/integrations/detail.html
 msgid "Сохранить настройки"

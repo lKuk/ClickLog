@@ -127,7 +127,7 @@
       var tr = e.target.closest('tr[data-id]');
       if (!tr || e.target.closest('a, input')) return;
       var link = tr.querySelector('a.open');
-      if (link) window.location = link.href;
+      if (link) link.click();
     });
   }
 
