@@ -14,6 +14,7 @@ import pyodbc
 PROTOCOL = 1
 MAX_MESSAGE = 1024 * 1024
 NETWORK_TIMEOUT = 4
+PAGE_SIZE = 100
 ODBC_DRIVERS = ('ODBC Driver 18 for SQL Server', 'ODBC Driver 17 for SQL Server')
 FIELD_KEY = re.compile(r'[a-z][a-z0-9_]*')
 TEXT_TYPES = {
@@ -27,6 +28,10 @@ FIELD_TYPES = {
     **dict.fromkeys(('float', 'real'), 'number'),
     **dict.fromkeys(('smalldatetime', 'datetime', 'datetime2'), 'datetime'),
     **dict.fromkeys(TEXT_TYPES, 'string'),
+}
+SIMPLE_CURSOR_TYPES = {
+    'tinyint', 'smallint', 'int', 'bigint', 'money', 'smallmoney',
+    'date', 'smalldatetime', 'datetime', 'uniqueidentifier',
 }
 
 
@@ -87,7 +92,7 @@ def parse_start(command):
         raise CommandError('Проверьте instance_id, state_dir и settings.')
     settings = {'port': 1433, 'schema': 'dbo', 'trust_server_certificate': False,
                 'interval_seconds': 60, **settings}
-    for key in ('host', 'database', 'schema', 'table', 'username', 'password'):
+    for key in ('host', 'database', 'schema', 'table', 'cursor_column', 'username', 'password'):
         value = settings.get(key)
         if not isinstance(value, str) or not value.strip() or '\x00' in value:
             raise CommandError(f'Проверьте строковую настройку {key}.')
@@ -101,9 +106,10 @@ def parse_start(command):
             raise CommandError(f'Настройка {key} должна быть целым числом от 1 до {maximum}.')
     if type(settings['trust_server_certificate']) is not bool:
         raise CommandError('Настройка trust_server_certificate должна быть логической.')
-    if any(len(settings[key].encode('utf-16-le')) > 256 for key in ('database', 'schema', 'table')):
-        raise CommandError('Имя базы, схемы или таблицы превышает допустимую длину.')
-    source = [settings[key] for key in ('host', 'port', 'database', 'schema', 'table')]
+    if any(len(settings[key].encode('utf-16-le')) > 256
+           for key in ('database', 'schema', 'table', 'cursor_column')):
+        raise CommandError('Имя базы, схемы, таблицы или столбца превышает допустимую длину.')
+    source = [settings[key] for key in ('host', 'port', 'database', 'schema', 'table', 'cursor_column')]
     digest = hashlib.sha256(json.dumps(source).encode('ascii')).hexdigest()
     return settings, Path(directory) / f'checkpoint_{digest}.json'
 
@@ -136,16 +142,17 @@ def load_checkpoint(path):
         data = json.loads(path.read_text(encoding='utf-8'))
     except FileNotFoundError:
         return None
-    if (not isinstance(data, dict) or type(data.get('version')) is not int
-            or data['version'] < 0 or not isinstance(data.get('table'), list)):
+    if (not isinstance(data, dict) or 'position' not in data
+            or (data['position'] is not None and not isinstance(data['position'], str))
+            or not isinstance(data.get('source'), list)):
         raise ValueError('Повреждён файл позиции.')
     return data
 
 
-def save_checkpoint(path, table, version):
+def save_checkpoint(path, source, position):
     temporary = path.with_suffix('.tmp')
     with temporary.open('w', encoding='utf-8') as stream:
-        json.dump({'table': table, 'version': version}, stream)
+        json.dump({'source': source, 'position': position}, stream)
         stream.flush()
         os.fsync(stream.fileno())
     temporary.replace(path)
@@ -163,7 +170,9 @@ def column_field(name, sql_type):
 
 def column_expression(name, sql_type):
     column = 'src.' + identifier(name)
-    if sql_type in ('datetimeoffset', 'time'):
+    if sql_type == 'datetimeoffset':
+        return f'CONVERT(nvarchar(48), {column})'
+    if sql_type == 'time':
         return f'CONVERT(nvarchar(48), {column}, 127)'
     return column
 
@@ -184,6 +193,29 @@ def record_value(value, kind):
     return value
 
 
+def cursor_sql(column, sql_type, length, precision, scale):
+    parameter_type = sql_type
+    style = 0
+    if sql_type in ('decimal', 'numeric'):
+        parameter_type = f'{sql_type}({precision},{scale})'
+    elif sql_type in ('datetime2', 'datetimeoffset', 'time'):
+        parameter_type = f'{sql_type}({scale})'
+        style = 127 if sql_type == 'datetimeoffset' else 126
+    elif sql_type in ('binary', 'varbinary', 'timestamp'):
+        parameter_type = 'binary(8)' if sql_type == 'timestamp' else f'{sql_type}({length})'
+        binary_column = f'CONVERT(binary(8), {column})' if sql_type == 'timestamp' else column
+        return (f'CONVERT(varchar(max), {binary_column}, 2)',
+                f'CONVERT({parameter_type}, CAST(? AS varchar(max)), 2)')
+    elif sql_type not in SIMPLE_CURSOR_TYPES:
+        raise SourceError('Тип выбранного столбца не поддерживается для хранения позиции опроса.')
+    elif sql_type in ('date', 'smalldatetime', 'datetime'):
+        style = 126
+    elif sql_type in ('money', 'smallmoney'):
+        style = 2
+    expression = f'CONVERT(nvarchar(64), {column}, {style})'
+    return expression, f'CONVERT({parameter_type}, ?, {126 if style == 126 else 0})'
+
+
 def poll(settings, path, stop, announced):
     table = '.'.join(identifier(settings[key]) for key in ('schema', 'table'))
     checkpoint = load_checkpoint(path)
@@ -192,52 +224,85 @@ def poll(settings, path, stop, announced):
         if stop.is_set():
             return
         cursor = connection.cursor()
-        cursor.execute('SET TRANSACTION ISOLATION LEVEL SNAPSHOT')
         metadata = cursor.execute(
-            """SELECT object_id, create_date, CHANGE_TRACKING_MIN_VALID_VERSION(object_id),
-                      CHANGE_TRACKING_CURRENT_VERSION(), HAS_PERMS_BY_NAME(?, 'OBJECT', 'VIEW CHANGE TRACKING')
-               FROM sys.tables WHERE object_id = OBJECT_ID(?, 'U')""",
-            table, table,
+            "SELECT object_id, create_date FROM sys.tables WHERE object_id = OBJECT_ID(?, 'U')", table,
         ).fetchone()
-        if not metadata or metadata[2] is None or metadata[3] is None or metadata[4] != 1:
-            raise SourceError('Проверьте таблицу, права доступа и настройки Change Tracking.')
-        object_id, created, minimum, current, _ = metadata
-        table_identity = [object_id, created.isoformat()]
-        if checkpoint and (checkpoint['table'] != table_identity or not minimum <= checkpoint['version'] <= current):
-            raise SourceError('Сохранённая позиция недоступна в Change Tracking. Проверьте срок хранения и состояние таблицы.')
+        if not metadata:
+            raise SourceError('Таблица не найдена. Проверьте базу, схему, имя таблицы и право SELECT.')
+        object_id, created = metadata
         if stop.is_set():
             return
         columns = cursor.execute(
-            """SELECT c.name, TYPE_NAME(c.system_type_id), ic.key_ordinal
+            """SELECT c.name, TYPE_NAME(c.system_type_id), c.is_nullable,
+                      c.max_length, c.precision, c.scale,
+                      CASE WHEN c.name = ? THEN 1 ELSE 0 END
                FROM sys.columns AS c
-               LEFT JOIN sys.indexes AS i ON i.object_id = c.object_id AND i.is_primary_key = 1
-               LEFT JOIN sys.index_columns AS ic ON ic.object_id = i.object_id
-                   AND ic.index_id = i.index_id AND ic.column_id = c.column_id
-               WHERE c.object_id = ? AND c.is_hidden = 0
+               WHERE c.object_id = ? AND COALESCE(COLUMNPROPERTY(c.object_id, c.name, 'IsHidden'), 0) = 0
                ORDER BY c.column_id""",
-            object_id,
+            settings['cursor_column'], object_id,
         ).fetchall()
-        primary_key = [identifier(name) for name, _, ordinal in columns if ordinal]
-        supported = [(name, sql_type) for name, sql_type, _ in columns if sql_type in FIELD_TYPES]
-        if not primary_key or not supported:
-            raise SourceError('Требуется первичный ключ и хотя бы один столбец поддерживаемого типа.')
+        selected = next((column for column in columns if column[-1]), None)
+        if selected is None:
+            raise SourceError('Указанный столбец для опроса не найден в таблице.')
+        name, sql_type, nullable, length, precision, scale, _ = selected
+        if nullable:
+            raise SourceError('Для опроса нужен столбец с ограничением NOT NULL.')
+        column = 'src.' + identifier(name)
+        encoded, parameter = cursor_sql(column, sql_type, length, precision, scale)
+        source = [object_id, created.isoformat(), name, sql_type, length, precision, scale]
+        if checkpoint and checkpoint['source'] != source:
+            raise SourceError('Таблица или тип столбца изменились после сохранения позиции. Создайте новый экземпляр.')
+        if sql_type != 'timestamp':
+            unique_index = cursor.execute(
+                """SELECT TOP (1) 1
+                   FROM sys.indexes AS i
+                   JOIN sys.index_columns AS ic
+                     ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+                   JOIN sys.columns AS c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+                   WHERE i.object_id = ? AND c.name = ? AND ic.key_ordinal = 1
+                     AND i.is_unique = 1 AND i.is_disabled = 0 AND i.has_filter = 0
+                     AND NOT EXISTS (
+                         SELECT 1 FROM sys.index_columns AS other
+                         WHERE other.object_id = i.object_id AND other.index_id = i.index_id
+                           AND other.key_ordinal > 1
+                     )""",
+                object_id, name,
+            ).fetchone()
+            if not unique_index:
+                raise SourceError('Для столбца опроса нужен уникальный индекс с одним ключевым столбцом без фильтра.')
         if stop.is_set():
             return
+        supported = [(name, sql_type) for name, sql_type, *_ in columns if sql_type in FIELD_TYPES]
         fields = [column_field(name, sql_type) for name, sql_type in supported]
         new_fields = [field for field in fields if field['key'] not in announced]
         if new_fields:
             emit('fields', fields=new_fields)
             announced.update(field['key'] for field in new_fields)
-        if checkpoint and checkpoint['version'] < current:
-            projection = ', '.join(column_expression(name, sql_type) for name, sql_type in supported)
-            join = ' AND '.join(f'src.{key} = ct.{key}' for key in primary_key)
-            cursor.execute(
-                f"""SELECT {projection} FROM CHANGETABLE(CHANGES {table}, ?) AS ct
-                    INNER JOIN {table} AS src ON {join}
-                    WHERE ct.SYS_CHANGE_OPERATION = 'I' AND ct.SYS_CHANGE_VERSION <= ?""",
-                checkpoint['version'], current,
-            )
-            for row in cursor:
+        # Короткая блокировка чтения синхронизирует выборку с текущими записями в таблицу.
+        source_table = f'{table} AS src WITH (TABLOCK, HOLDLOCK)'
+        if checkpoint is None:
+            row = cursor.execute(
+                f'SELECT TOP (1) {encoded} FROM {source_table} ORDER BY {column} DESC',
+            ).fetchone()
+            connection.commit()
+            if not stop.is_set():
+                save_checkpoint(path, source, row[0] if row else None)
+            return
+
+        projection = ', '.join(column_expression(name, sql_type) for name, sql_type in supported)
+        position = checkpoint['position']
+        for _ in range(10):
+            if stop.is_set():
+                return
+            where = '' if position is None else f'WHERE {column} > {parameter}'
+            parameters = () if position is None else (position,)
+            rows = cursor.execute(
+                f'SELECT TOP ({PAGE_SIZE}) {projection}, {encoded} FROM {source_table} '
+                f'{where} ORDER BY {column}',
+                *parameters,
+            ).fetchall()
+            connection.commit()
+            for row in rows:
                 if stop.is_set():
                     return
                 try:
@@ -247,9 +312,11 @@ def poll(settings, path, stop, announced):
                     emit('error', code='invalid_record',
                          message='Строка пропущена. Значение несовместимо с JSON или запись превышает 1 МиБ.',
                          fatal=False)
-        connection.commit()
-        if not stop.is_set() and (checkpoint is None or checkpoint['version'] != current):
-            save_checkpoint(path, table_identity, current)
+            if rows:
+                position = rows[-1][-1]
+                save_checkpoint(path, source, position)
+            if len(rows) < PAGE_SIZE:
+                return
 
 
 def wait_for_stop(stream, stop, errors):
@@ -286,7 +353,7 @@ def run(stream):
             emit('error', code='source_error', message=str(exc), fatal=False)
         except pyodbc.Error:
             emit('error', code='mssql_error',
-                 message='Ошибка SQL Server. Проверьте подключение, драйвер, права и режим SNAPSHOT.', fatal=False)
+                 message='Ошибка SQL Server. Проверьте подключение, драйвер и право SELECT на таблицу.', fatal=False)
         except BrokenPipeError:
             return 1
         except (OSError, ValueError):

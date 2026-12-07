@@ -2,12 +2,12 @@
   "v": 1,
   "id": "db_mssql_table",
   "name": "Таблица Microsoft SQL Server",
-  "description": "Периодически получает новые строки указанной таблицы через SQL Server Change Tracking.",
-  "version": "1.0.0",
+  "description": "Периодически читает строки указанной таблицы по уникальному возрастающему столбцу.",
+  "version": "1.1.0",
   "mode": "poll",
   "entrypoints": {
-    "windows-x86_64": "dist/1.0.0/db_mssql_table.exe",
-    "linux-x86_64": "dist/1.0.0/db_mssql_table"
+    "windows-x86_64": "dist/1.1.0/db_mssql_table.exe",
+    "linux-x86_64": "dist/1.1.0/db_mssql_table"
   },
   "settings": [
     {"key": "host", "label": "Адрес SQL Server", "type": "string", "required": true},
@@ -15,6 +15,7 @@
     {"key": "database", "label": "База данных", "type": "string", "required": true},
     {"key": "schema", "label": "Схема", "type": "string", "required": true, "default": "dbo"},
     {"key": "table", "label": "Таблица", "type": "string", "required": true},
+    {"key": "cursor_column", "label": "Уникальный столбец для опроса", "type": "string", "required": true, "description": "Значения должны возрастать при вставке. Для rowversion также передаются изменённые строки."},
     {"key": "username", "label": "Логин SQL Server", "type": "string", "required": true},
     {"key": "password", "label": "Пароль SQL Server", "type": "secret", "required": true},
     {"key": "trust_server_certificate", "label": "Доверять сертификату сервера", "type": "boolean", "required": false, "default": false},
