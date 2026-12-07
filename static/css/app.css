@@ -271,6 +271,10 @@ th:is(:hover, :has(.th-menu:focus-visible)) .th-caption { max-width: calc(100% -
   .journal-main .bulk-bar { flex-shrink: 0; }
   .journal-main .data-wrap { flex: 1 1 auto; min-height: 0; }
 }
+/* In the pivot header, the rightmost total spans all header rows. */
+.data-grid :is(th, td):where(:not(:last-child)),
+.pivot-grid :is(th, td):where(:not(:last-child)),
+.pivot-grid thead tr:not(:first-child) > th { box-shadow: inset -1px 0 var(--border); }
 .data-grid .columns-movable th[data-col] { cursor: grab; }
 .data-grid .columns-movable th.column-dragging { opacity: .5; cursor: grabbing; }
 .data-grid th.column-drop-target { background: var(--row-hover); box-shadow: inset 3px 0 var(--primary); }

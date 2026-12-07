@@ -95,7 +95,7 @@
            {% if can_edit %}data-record-open="{% translate 'Редактирование записи' %}"{% endif %}
            title="{% translate 'Открыть запись' %}">↗</a>
       </td>
-      {% for col, v in r.cells %}<td data-col="{{ col.name }}" data-v="{{ v|raw_value }}"{% if v is None %} data-null="1"{% endif %}{% if col|is_numeric_col %} class="num"{% endif %}>{{ v|cell:col }}</td>{% endfor %}
+      {% for col, v in r.cells %}<td data-col="{{ col.name }}" data-v="{{ v|raw_value }}"{% if v is None %} data-null="1"{% endif %}{% if col|is_numeric_col %} class="num"{% endif %}>{% if v is not None and v != '' %}{{ v|cell:col }}{% endif %}</td>{% endfor %}
     </tr>
   {% empty %}
     <tr><td colspan="{{ headers|length|add:1 }}" class="empty">{% if state.q or state.has_filter %}{% translate 'Ничего не найдено. Измените условия поиска.' %}{% else %}{% translate 'В журнале пока нет записей.' %}{% endif %}</td></tr>
