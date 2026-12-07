@@ -1,11 +1,11 @@
 {% load static i18n %}{% get_current_language as language %}<!doctype html>
-<html lang="{{ language }}">
+<html lang="{{ language }}"{% block html_attrs %}{% endblock %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ClickLog{% endblock %} · ClickLog</title>
   {% include 'includes/theme_head.html' %}
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=26">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=27">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -58,5 +58,6 @@
 <script src="{% static 'js/common.js' %}?v=2"></script>
 <script src="{% static 'js/column-resize.js' %}?v=5" data-user="{{ user.pk }}"></script>
 {% block scripts %}{% endblock %}
+{% block after_scripts %}{% endblock %}
 </body>
 </html>

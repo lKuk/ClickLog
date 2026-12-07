@@ -155,9 +155,11 @@ textarea { resize: vertical; }
 .tabs a.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 500; }
 
 /* ------------------------------------------------ таблицы */
+html.journal-page { scrollbar-gutter: stable; }
 .toolbar { display: flex; gap: 5px; align-items: center; margin-bottom: 7px; flex-wrap: wrap; }
 .journal-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 7px; }
 .journal-controls .tabs { margin: 0; }
+.journal-controls .tabs a { font-weight: 500; }
 .journal-toolbar { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; gap: 5px; margin: 0; }
 .journal-toolbar:has(.search-box:not([hidden])) { flex-basis: 21rem; }
 .journal-actions, .search-box { display: flex; align-items: center; gap: 5px; }

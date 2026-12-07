@@ -1,6 +1,12 @@
 {% extends 'base.html' %}
 {% load i18n static %}
 
+{% block html_attrs %} class="journal-page"{% endblock %}
+{% block head %}
+  {# Дождаться применения ширины колонок и отрисовки активных фильтров. #}
+  <link rel="expect" href="#journal-ready" blocking="render">
+{% endblock %}
+
 {% block content %}
 <header class="page-head">
   <div>
@@ -88,3 +94,5 @@
   <script src="{% static 'js/filter-editor.js' %}?v=3"></script>
   <script src="{% static 'js/journal-filters.js' %}?v=2"></script>
 {% endblock %}
+
+{% block after_scripts %}<span id="journal-ready" hidden></span>{% endblock %}

@@ -2,7 +2,10 @@
 {% load i18n %}
 {% load static %}
 {% block title %}{% blocktranslate with name=journal.name %}{{ name }} · Доска{% endblocktranslate %}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'css/board.css' %}?v=17">{% endblock %}
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/board.css' %}?v=17">
+{% endblock %}
 {% block journal_tab_actions %}
   <div class="journal-actions tab-actions">
     {% if can_add %}
