@@ -93,7 +93,7 @@
         {% if can_delete_records %}<input type="checkbox" name="ids" value="{{ r.id }}">{% endif %}
         <a class="open" href="{% url 'record_edit' journal.pk r.id %}?next={{ request.get_full_path|urlencode }}"
            {% if can_edit %}data-record-open="{% translate 'Редактирование записи' %}"{% endif %}
-           title="{% translate 'Открыть запись' %}">↗</a>
+           title="{% translate 'Открыть запись' %}"></a>
       </td>
       {% for col, v in r.cells %}<td data-col="{{ col.name }}" data-v="{{ v|raw_value }}"{% if v is None %} data-null="1"{% endif %}{% if col|is_numeric_col %} class="num"{% endif %}>{% if v is not None and v != '' %}{{ v|cell:col }}{% endif %}</td>{% endfor %}
     </tr>
