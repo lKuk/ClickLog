@@ -63,6 +63,9 @@ class Journal(models.Model):
     )
     description = models.TextField(gettext_lazy('Описание'), blank=True)
     is_public = models.BooleanField(gettext_lazy('Доступен всем пользователям на просмотр'), default=False)
+    allow_manual_records = models.BooleanField(gettext_lazy('Разрешить добавлять записи вручную'), default=True)
+    allow_csv_import = models.BooleanField(gettext_lazy('Разрешить импорт из CSV'), default=True)
+    allow_csv_export = models.BooleanField(gettext_lazy('Разрешить экспорт в CSV'), default=True)
     page_size = models.PositiveIntegerField(
         gettext_lazy('Строк на странице по умолчанию'), default=DEFAULT_PAGE_SIZE,
         validators=[MinValueValidator(5), MaxValueValidator(1000)],

@@ -5,7 +5,7 @@
 {% block main_class %} journal-main{% endblock %}
 {% block journal_tab_actions %}
   <div class="journal-actions tab-actions">
-    {% if can_edit %}
+    {% if can_edit and journal.allow_manual_records %}
       <a class="btn" href="{% url 'record_create' journal.pk %}?next={{ request.get_full_path|urlencode }}">
         <span class="action-icon icon-add-record" aria-hidden="true"></span>
         {% translate 'Новая запись' %}
@@ -16,16 +16,18 @@
       {% translate 'Настройки колонок' %}
     </button>
     {% include 'journals/_views_menu.html' %}
-    {% if can_edit %}
+    {% if can_edit and journal.allow_csv_import %}
       <a class="btn btn-icon" href="{% url 'journal_import' journal.pk %}" aria-label="{% translate 'Импорт CSV' %}" title="{% translate 'Импорт CSV' %}"><span class="action-icon icon-import" aria-hidden="true"></span></a>
     {% endif %}
-    <div class="dropdown">
-      <button type="button" class="btn btn-icon" data-toggle="dropdown" aria-controls="journal-export" aria-expanded="false" aria-label="{% translate 'Экспорт CSV' %}" title="{% translate 'Экспорт CSV' %}"><span class="action-icon icon-export" aria-hidden="true"></span></button>
-      <div id="journal-export" class="dropdown-menu right">
-        <a href="{% url 'journal_export' journal.pk %}?{{ export_query }}">{% translate 'CSV — видимые столбцы' %}</a>
-        <a href="{% url 'journal_export' journal.pk %}?{{ export_query }}&all_cols=1">{% translate 'CSV — все столбцы' %}</a>
+    {% if journal.allow_csv_export %}
+      <div class="dropdown">
+        <button type="button" class="btn btn-icon" data-toggle="dropdown" aria-controls="journal-export" aria-expanded="false" aria-label="{% translate 'Экспорт CSV' %}" title="{% translate 'Экспорт CSV' %}"><span class="action-icon icon-export" aria-hidden="true"></span></button>
+        <div id="journal-export" class="dropdown-menu right">
+          <a href="{% url 'journal_export' journal.pk %}?{{ export_query }}">{% translate 'CSV — видимые столбцы' %}</a>
+          <a href="{% url 'journal_export' journal.pk %}?{{ export_query }}&all_cols=1">{% translate 'CSV — все столбцы' %}</a>
+        </div>
       </div>
-    </div>
+    {% endif %}
   </div>
 {% endblock %}
 

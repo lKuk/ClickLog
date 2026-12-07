@@ -9,7 +9,7 @@
       {% translate 'Настройки расчёта' %}
     </button>
     {% include 'journals/_views_menu.html' %}
-    {% if pivot %}
+    {% if pivot and journal.allow_csv_export %}
       <a class="btn btn-icon" href="?{{ current_query }}&amp;export=csv" aria-label="{% translate 'Экспорт CSV' %}" title="{% translate 'Экспорт CSV' %}">
         <span class="action-icon icon-export" aria-hidden="true"></span>
       </a>

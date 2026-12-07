@@ -172,6 +172,9 @@ def journal_data(request, pk):
 @login_required
 def journal_pivot(request, pk):
     journal = get_journal(request, pk)
+    export_csv = request.GET.get('export') == 'csv'
+    if export_csv and not journal.allow_csv_export:
+        raise PermissionDenied(gettext('В этом журнале запрещён экспорт в CSV.'))
     kind = SavedView.Kind.PIVOT
     default_views = _default_views(request, journal)
     default_view = default_views.get(kind)
@@ -190,7 +193,7 @@ def journal_pivot(request, pk):
             pivot = fetch_pivot(journal, columns, state, **form.cleaned_data)
         except (ch.ClickHouseError, PivotLimitError) as e:
             error = str(e)
-    if pivot is not None and request.GET.get('export') == 'csv':
+    if pivot is not None and export_csv:
         return _pivot_csv_response(journal, pivot)
     return render(request, 'journals/pivot.html', {
         **journal_controls(request, journal, columns, state, default_views, extra_params=tuple(form.fields)),
@@ -278,6 +281,8 @@ def _pivot_csv_response(journal, pivot):
 @login_required
 def journal_export(request, pk):
     journal = get_journal(request, pk)
+    if not journal.allow_csv_export:
+        raise PermissionDenied(gettext('В этом журнале запрещён экспорт в CSV.'))
     columns = journal_columns(journal)
     colmap = {c.name: c for c in columns}
     state = ViewState.from_params(request.GET, journal, columns)
@@ -330,6 +335,8 @@ def _to_ch(f, value):
 @login_required
 def record_create(request, pk):
     journal = get_journal(request, pk, edit=True)
+    if not journal.allow_manual_records:
+        raise PermissionDenied(gettext('В этом журнале запрещено добавлять записи вручную.'))
     fields = list(journal.fields.all())
     back = _next_url(request, reverse('journal_data', args=[pk]))
     if request.method == 'POST':
@@ -441,6 +448,8 @@ def _decode(raw, encoding):
 @login_required
 def journal_import(request, pk):
     journal = get_journal(request, pk, edit=True)
+    if not journal.allow_csv_import:
+        raise PermissionDenied(gettext('В этом журнале запрещён импорт из CSV.'))
     fields = list(journal.fields.all())
     columns = journal_columns(journal, fields)
     required = {f.name for f in fields if f.required}

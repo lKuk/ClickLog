@@ -167,6 +167,40 @@ class JournalControlsTests(TestCase):
         self.assertNotContains(response, 'aria-label="Экспорт CSV"')
         self.assertNotIn('Content-Disposition', response)
 
+    @patch('click_log_view.views.fetch_page', return_value=None)
+    @patch('click_log_view.pivot.ch.query', return_value=SimpleNamespace(result_rows=[]))
+    def test_csv_permissions_independently_control_buttons_and_requests(self, query, fetch_page):
+        args = [self.journal.pk]
+        settings_url = reverse('manage_journal_edit', args=args)
+        data_url = reverse('journal_data', args=args)
+        import_url = reverse('journal_import', args=args)
+        export_url = reverse('journal_export', args=args)
+        pivot_url = reverse('journal_pivot', args=args)
+        settings_data = {
+            'name': self.journal.name, 'table_name': self.journal.table_name,
+            'page_size': self.journal.page_size, 'default_sort': self.journal.default_sort,
+            'allow_manual_records': 'on',
+        }
+
+        self.assertRedirects(self.client.post(settings_url, {**settings_data, 'allow_csv_import': 'on'}), settings_url)
+        page = self.client.get(data_url)
+        self.assertContains(page, f'href="{import_url}"')
+        self.assertNotContains(page, 'aria-label="Экспорт CSV"')
+        self.assertEqual(self.client.get(import_url).status_code, 200)
+        self.assertEqual(self.client.get(export_url).status_code, 403)
+        self.assertEqual(self.client.get(pivot_url, {'export': 'csv'}).status_code, 403)
+        query.assert_not_called()
+        page = self.client.get(pivot_url, {'row': '_created_by'})
+        self.assertIsNotNone(page.context['pivot'])
+        self.assertNotContains(page, 'aria-label="Экспорт CSV"')
+
+        self.assertRedirects(self.client.post(settings_url, {**settings_data, 'allow_csv_export': 'on'}), settings_url)
+        page = self.client.get(data_url)
+        self.assertNotContains(page, f'href="{import_url}"')
+        self.assertContains(page, 'aria-label="Экспорт CSV"')
+        self.assertEqual(self.client.get(import_url).status_code, 403)
+        self.assertEqual(self.client.post(import_url).status_code, 403)
+
 
 class WidgetPaletteTests(SimpleTestCase):
     def test_pie_uses_palette_order_for_visible_sectors_and_legend(self):

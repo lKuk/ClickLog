@@ -12,7 +12,10 @@ RESERVED_NAMES = {c.name for c in SYSTEM_COLUMNS}
 class JournalForm(forms.ModelForm):
     class Meta:
         model = Journal
-        fields = ['name', 'table_name', 'description', 'is_public', 'page_size', 'default_sort']
+        fields = [
+            'name', 'table_name', 'description', 'is_public', 'allow_manual_records',
+            'allow_csv_import', 'allow_csv_export', 'page_size', 'default_sort',
+        ]
         widgets = {'description': forms.Textarea(attrs={'rows': 3})}
 
     def __init__(self, *args, **kwargs):
