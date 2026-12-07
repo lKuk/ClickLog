@@ -5,11 +5,27 @@
         data-load-error="{% translate 'Не удалось загрузить форму.' %}"
         data-save-error="{% translate 'Не удалось получить ответ о сохранении. Проверьте, появилась ли запись в журнале.' %}">
   <header class="record-dialog-header">
-    <div>
-      <h2 id="record-create-title">{% translate 'Новая запись' %}</h2>
-      <div class="muted">{{ journal.name }}</div>
+    <div class="record-dialog-heading">
+      <div>
+        <h2 id="record-create-title">{% translate 'Новая запись' %}</h2>
+        <div class="muted">{{ journal.name }}</div>
+      </div>
+      <div class="record-layout-header-actions" data-layout-header-actions hidden>
+        <button class="btn btn-icon" type="button" data-layout-action="reset"
+                aria-label="{% translate 'По умолчанию' %}" title="{% translate 'По умолчанию' %}">
+          <span class="action-icon icon-reset" aria-hidden="true"></span>
+        </button>
+        <button class="btn btn-primary" type="button" data-layout-action="apply">{% translate 'Применить' %}</button>
+        <button class="btn" type="button" data-layout-action="cancel">{% translate 'Отмена' %}</button>
+      </div>
     </div>
     <div class="record-dialog-header-actions">
+      <label class="record-layout-grid-control" data-layout-grid-control hidden>
+        {% translate 'Сетка' %}
+        <input type="text" data-grid-size placeholder="7-9" autocomplete="off" spellcheck="false"
+               aria-label="{% translate 'Размер сетки' %}" aria-describedby="record-grid-format"
+               title="{% translate 'Число строк и столбцов через дефис' %}">
+      </label>
       <button class="icon-btn" type="button" data-layout-action="edit" aria-expanded="false" aria-controls="record-layout-tools"
               aria-label="{% translate 'Расположение полей' %}" title="{% translate 'Расположение полей' %}" hidden>
         <span class="action-icon icon-settings" aria-hidden="true"></span>

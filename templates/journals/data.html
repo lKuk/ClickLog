@@ -6,7 +6,7 @@
 {% block head %}
   {{ block.super }}
   {% if can_edit and journal.allow_manual_records %}
-    <link rel="stylesheet" href="{% static 'css/record-create.css' %}?v=5">
+    <link rel="stylesheet" href="{% static 'css/record-create.css' %}?v=16">
   {% endif %}
 {% endblock %}
 {% block journal_tab_actions %}
@@ -127,6 +127,6 @@
   {{ block.super }}
   <script src="{% static 'js/journal.js' %}?v=8"></script>
   {% if can_edit and journal.allow_manual_records %}
-    <script src="{% static 'js/record-create.js' %}?v=5"></script>
+    <script src="{% static 'js/record-create.js' %}?v=12"></script>
   {% endif %}
 {% endblock %}

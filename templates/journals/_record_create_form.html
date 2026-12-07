@@ -8,45 +8,63 @@
   {% endif %}
   {% if layout_fields %}
     <div id="record-layout-tools" class="record-layout-toolbar" hidden>
-      <div class="actions">
-        <button class="btn btn-primary" type="button" data-layout-action="apply">{% translate 'Применить' %}</button>
-        <button class="btn" type="button" data-layout-action="reset">{% translate 'По умолчанию' %}</button>
-        <button class="btn btn-ghost" type="button" data-layout-action="cancel">{% translate 'Отмена' %}</button>
-      </div>
-      <p class="help">{% translate 'Перетащите поле за значок ⋮⋮ или переместите его стрелками. Ширина задаёт долю строки.' %}</p>
-    </div>
-    <div class="record-layout" data-record-layout>
-      {% for field_id, multiline, field in layout_fields %}
-        <div class="record-layout-item" data-layout-field="{{ field_id }}" data-span="{% if multiline or layout_fields|length == 1 %}6{% else %}3{% endif %}">
-          <div class="record-layout-controls" role="group" aria-label="{{ field.label }}" hidden>
-            <span class="record-layout-handle" draggable="true" aria-hidden="true">⋮⋮</span>
-            <button type="button" class="btn btn-icon btn-sm" data-layout-action="previous" aria-label="{% translate 'Переместить раньше' %}" title="{% translate 'Переместить раньше' %}">↑</button>
-            <button type="button" class="btn btn-icon btn-sm" data-layout-action="next" aria-label="{% translate 'Переместить позже' %}" title="{% translate 'Переместить позже' %}">↓</button>
-            <select data-layout-width aria-label="{% translate 'Ширина поля' %}" title="{% translate 'Ширина поля' %}">
-              <option value="2">⅓</option>
-              <option value="3">½</option>
-              <option value="4">⅔</option>
-              <option value="6">{% translate 'Вся строка' %}</option>
-            </select>
-            <div class="record-layout-caption-options">
-              <span class="record-layout-hidden-caption" aria-hidden="true">{{ field.label }}</span>
-              <label class="check">
-                <input type="checkbox" data-caption-visible checked> {% translate 'Показывать подпись' %}
-              </label>
-              <select data-caption-position aria-label="{% translate 'Положение подписи' %}">
-                <option value="top">{% translate 'Сверху' %}</option>
-                <option value="left">{% translate 'Слева' %}</option>
-                <option value="right">{% translate 'Справа' %}</option>
-              </select>
-              <label class="record-layout-caption-width" hidden>
-                {% translate 'Ширина подписи, пкс' %}
-                <input type="number" data-caption-width min="40" max="480" step="1" value="120" disabled>
-              </label>
-            </div>
-          </div>
-          <div class="record-layout-editor">{% include 'includes/field.html' %}</div>
+      <fieldset class="record-layout-settings" disabled>
+        <div class="record-layout-position-controls">
+          <button class="btn btn-icon record-layout-toggle" type="button" data-field-visible aria-pressed="true"
+                  aria-label="{% translate 'Показывать поле' %}" title="{% translate 'Показывать поле' %}">
+            <span class="action-icon" aria-hidden="true"></span>
+          </button>
+          <label>{% translate 'Позиция' %}<input type="text" data-grid-position placeholder="1-2" autocomplete="off" spellcheck="false" aria-describedby="record-grid-format"></label>
         </div>
-      {% endfor %}
+        <label>{% translate 'Размер' %}<input type="text" data-grid-span placeholder="2-3" autocomplete="off" spellcheck="false" aria-describedby="record-grid-format"></label>
+        <label>{% translate 'Подпись' %}
+          <select data-caption-position>
+            <option value="none">{% translate 'Нет' %}</option>
+            <option value="top">{% translate 'Сверху' %}</option>
+            <option value="left">{% translate 'Слева' %}</option>
+            <option value="right">{% translate 'Справа' %}</option>
+          </select>
+        </label>
+        <label data-caption-align-option>{% translate 'Выравнивание' %}
+          <select data-caption-align>
+            <option value="left">{% translate 'По левому краю' %}</option>
+            <option value="right">{% translate 'По правому краю' %}</option>
+          </select>
+        </label>
+        <label data-caption-width-option hidden>{% translate 'Отступ' %}
+          <input type="number" data-caption-width min="40" max="480" step="1" value="120"
+                 title="{% translate 'Отступ в пикселях' %}" disabled>
+        </label>
+      </fieldset>
+      <p class="error" data-grid-error role="alert" hidden
+         data-format="{% translate 'Введите два целых положительных числа через дефис, например 1-2.' %}"
+         data-bounds="{% translate 'Укажите целые положительные числа и убедитесь, что все поля помещаются в сетке.' %}"
+         data-size="{% translate 'Сетка может содержать до 12 000 клеток и до 1 000 строк или столбцов.' %}"
+         data-overlap="{% translate 'Поля перекрывают друг друга. Выберите свободные клетки или измените размеры поля.' %}"></p>
+      <span class="record-layout-hint" id="record-grid-format">{% translate 'Сначала укажите строки, затем столбцы, например 7-9.' %}</span>
+    </div>
+    <div class="record-layout-scroll">
+      <div class="record-layout" data-record-layout>
+        {% for field_id, multiline, field in layout_fields %}
+          <div class="record-layout-item" data-layout-field="{{ field_id }}"{% if multiline %} data-layout-multiline{% endif %}>
+            <button type="button" class="icon-btn record-layout-field-grip" data-layout-select="{{ field_id }}"
+                    aria-label="{{ field.label }}" aria-pressed="false" draggable="true"
+                    title="{{ field.label }} · {% translate 'Выберите поле или перетащите его в свободную клетку' %}" hidden></button>
+            <div class="record-layout-editor">{% include 'includes/field.html' %}</div>
+            <div class="record-layout-hidden-preview" data-layout-hidden-status hidden>
+              {{ field.label }} <span class="muted small">{% translate 'Скрыто' %}</span>
+            </div>
+            <span class="record-layout-resize-edge" data-layout-resize-edge="n" aria-hidden="true"></span>
+            <span class="record-layout-resize-edge" data-layout-resize-edge="s" aria-hidden="true"></span>
+            <span class="record-layout-resize-edge" data-layout-resize-edge="w" aria-hidden="true"></span>
+            <span class="record-layout-resize-edge" data-layout-resize-edge="e" aria-hidden="true"></span>
+            <span class="record-layout-resize-edge" data-layout-resize-edge="nw" aria-hidden="true"></span>
+            <span class="record-layout-resize-edge" data-layout-resize-edge="ne" aria-hidden="true"></span>
+            <span class="record-layout-resize-edge" data-layout-resize-edge="sw" aria-hidden="true"></span>
+            <span class="record-layout-resize-edge" data-layout-resize-edge="se" aria-hidden="true"></span>
+          </div>
+        {% endfor %}
+      </div>
     </div>
   {% else %}
     <p class="muted">{% translate 'В журнале нет столбцов.' %}{% if user_is_admin %} <a href="{% url 'manage_fields' journal.pk %}">{% translate 'Настроить столбцы' %}</a>{% endif %}</p>
