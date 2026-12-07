@@ -8,7 +8,7 @@
   {% endif %}
   {% if layout_fields %}
     <div id="record-layout-tools" class="record-layout-toolbar" data-mixed="{% translate 'Разные' %}" hidden>
-      <fieldset class="record-layout-settings" disabled>
+      <fieldset class="record-layout-settings" aria-describedby="record-layout-instructions" disabled>
         <div class="record-layout-position-controls">
           <button class="btn btn-icon record-layout-toggle" type="button" data-field-visible aria-pressed="true"
                   aria-label="{% translate 'Показывать поле' %}" title="{% translate 'Показывать поле' %}">
@@ -37,10 +37,17 @@
           <input type="number" data-caption-width min="40" max="480" step="1" value="120" placeholder="{% translate 'Разные' %}"
                  title="{% translate 'Отступ в пикселях' %}" disabled>
         </label>
+        <label class="record-layout-grid-control">{% translate 'Сетка' %}
+          <input type="text" data-grid-size placeholder="7-9" autocomplete="off" spellcheck="false"
+                 aria-label="{% translate 'Размер сетки' %}" aria-describedby="record-grid-format"
+                 title="{% translate 'Число строк и столбцов через дефис' %}">
+        </label>
       </fieldset>
-      <p class="muted small">{% translate 'Shift + щелчок — выбрать диапазон, Ctrl + щелчок — добавить или снять выделение карточки.' %}</p>
-      <p class="muted small">{% translate 'Удерживайте Shift или Ctrl при перетаскивании края выделенной карточки, чтобы изменить размер всей группы.' %}</p>
-      <p class="muted small">{% translate 'Удерживайте Shift или Ctrl при перетаскивании за ручку выделенной карточки, чтобы переместить всю группу.' %}</p>
+      <div class="record-layout-hint" id="record-layout-instructions">
+        <p>{% translate 'Shift + щелчок — выбрать диапазон, Ctrl + щелчок — добавить или снять выделение карточки.' %}</p>
+        <p>{% translate 'Удерживайте Shift или Ctrl при перетаскивании края выделенной карточки, чтобы изменить размер всей группы.' %}</p>
+        <p>{% translate 'Удерживайте Shift или Ctrl при перетаскивании за ручку выделенной карточки, чтобы переместить всю группу.' %}</p>
+      </div>
       <p class="error" data-grid-error role="alert" hidden
          data-format="{% translate 'Введите два целых положительных числа через дефис, например 1-2.' %}"
          data-bounds="{% translate 'Укажите целые положительные числа и убедитесь, что все поля помещаются в сетке.' %}"

@@ -110,6 +110,8 @@ class JournalControlsTests(TestCase):
         self.assertIn('<dt>Создано</dt>', html)
         self.assertIn('<dt>Автор</dt><dd>admin</dd>', html)
         self.assertIn('<dt>Изменено</dt><dd><span class="null">—</span></dd>', html)
+        self.assertLess(html.index('<dt>Автор</dt>'), html.index('<dt>Создано</dt>'))
+        self.assertLess(html.index('<dt>Создано</dt>'), html.index('<dt>Изменено</dt>'))
         self.assertNotIn('<dt>ID записи</dt>', html)
         self.assertNotIn('name="add_another"', html)
 

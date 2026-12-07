@@ -359,7 +359,8 @@ def _record_form_options(fields, modal):
 def _record_dialog_response(request, fields, form, *, journal, back, added=False, rid=None, system=()):
     html = render_to_string('journals/_record_create_form.html', {
         'journal': journal, 'form': form, 'back': back, 'action': request.path,
-        'added': added, 'rid': rid, 'system': system,
+        'added': added, 'rid': rid,
+        'system': sorted(system, key=lambda field: field[0].name != '_created_by'),
         'layout_fields': [(f.pk, f.type == FieldType.TEXT, form[f.name]) for f in fields],
     }, request)
     return JsonResponse({'html': html, 'added': added}, status=422 if form.errors else 200)

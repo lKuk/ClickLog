@@ -6,7 +6,7 @@
 {% block head %}
   {{ block.super }}
   {% if record_dialog_enabled %}
-    <link rel="stylesheet" href="{% static 'css/record-create.css' %}?v=22">
+    <link rel="stylesheet" href="{% static 'css/record-create.css' %}?v=23">
   {% endif %}
 {% endblock %}
 {% block journal_tab_actions %}
@@ -134,6 +134,6 @@
   {{ block.super }}
   <script src="{% static 'js/journal.js' %}?v=9"></script>
   {% if record_dialog_enabled %}
-    <script src="{% static 'js/record-create.js' %}?v=21"></script>
+    <script src="{% static 'js/record-create.js' %}?v=22"></script>
   {% endif %}
 {% endblock %}

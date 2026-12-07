@@ -10,8 +10,6 @@
   const retry = dialog.querySelector('[data-record-retry]');
   const layoutButton = dialog.querySelector('[data-layout-action="edit"]');
   const layoutActions = dialog.querySelector('[data-layout-header-actions]');
-  const gridControl = dialog.querySelector('[data-layout-grid-control]');
-  const sizeInput = gridControl.querySelector('[data-grid-size]');
   const closeButton = dialog.querySelector('[data-record-close]');
   const headers = {'X-Requested-With': 'XMLHttpRequest'};
   const editorSelector = '[data-layout-field]:not([hidden]) .record-layout-editor :is(input, select, textarea)';
@@ -132,12 +130,13 @@
     layoutButton.hidden = !layout;
     layoutButton.onclick = null;
     layoutButton.setAttribute('aria-expanded', 'false');
-    layoutActions.hidden = gridControl.hidden = true;
-    layoutActions.onclick = sizeInput.onchange = null;
+    layoutActions.hidden = true;
+    layoutActions.onclick = null;
     if (!layout) return;
 
     const items = new Map(Array.from(layout.children, item => [item.dataset.layoutField, item]));
     const tools = form.querySelector('#record-layout-tools');
+    const sizeInput = tools.querySelector('[data-grid-size]');
     const settings = tools.querySelector('fieldset');
     const positionInput = tools.querySelector('[data-grid-position]');
     const spanInput = tools.querySelector('[data-grid-span]');
@@ -443,7 +442,7 @@
       draggedField = null;
       tools.hidden = !editing;
       settings.disabled = !editing;
-      layoutActions.hidden = gridControl.hidden = !editing;
+      layoutActions.hidden = !editing;
       layoutButton.setAttribute('aria-expanded', editing);
       layout.classList.toggle('is-editing', editing);
       form.querySelector('.record-dialog-actions').hidden = editing;
