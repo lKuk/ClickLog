@@ -263,15 +263,6 @@ th:is(:hover, :has(.th-menu:focus-visible)) .th-caption { max-width: calc(100% -
   .th-sort-hint, .th-menu { width: 12px; }
 }
 
-@media (min-width: 721px) {
-  .journal-main { display: flex; flex-direction: column; height: 100vh; }
-  .journal-main > * { flex-shrink: 0; }
-  .journal-main > #rows-form {
-    display: flex; flex-direction: column; flex-shrink: 1; min-height: 7rem;
-  }
-  .journal-main .bulk-bar { flex-shrink: 0; }
-  .journal-main :is(.data-wrap, .pivot-wrap) { flex: 1 1 auto; min-height: 0; }
-}
 /* In the pivot header, the rightmost total spans all header rows. */
 .data-grid :is(th, td):where(:not(:last-child)),
 .pivot-grid :is(th, td):where(:not(:last-child)),

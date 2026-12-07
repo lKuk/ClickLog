@@ -2,7 +2,6 @@
 {% load static i18n %}
 {% load journal_tags %}
 {% block title %}{{ journal.name }}{% endblock %}
-{% block main_class %} journal-main{% endblock %}
 {% block head %}
   {{ block.super }}
   {% if record_dialog_enabled %}
@@ -64,7 +63,7 @@
   <button type="button" class="btn btn-ghost btn-sm" id="bulk-clear">{% translate 'Снять выделение' %}</button>
 </div>
 {% endif %}
-<div class="table-wrap data-wrap">
+<div class="table-wrap">
 <table class="grid data-grid" id="data-grid">
   <thead><tr>
     <th class="sel">{% if can_delete_records %}<input type="checkbox" id="check-all" title="{% translate 'Выделить все на странице' %}">{% endif %}</th>
