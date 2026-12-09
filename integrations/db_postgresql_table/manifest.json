@@ -1,0 +1,26 @@
+{
+  "v": 1,
+  "id": "db_postgresql_table",
+  "name": "Таблица PostgreSQL",
+  "description": "Периодически читает строки указанной таблицы по уникальному возрастающему столбцу.",
+  "version": "1.0.0",
+  "mode": "poll",
+  "entrypoints": {
+    "windows-x86_64": "dist/1.0.0/db_postgresql_table.exe",
+    "linux-x86_64": "dist/1.0.0/db_postgresql_table"
+  },
+  "settings": [
+    {"key": "host", "label": "Адрес PostgreSQL", "type": "string", "required": true},
+    {"key": "port", "label": "Порт PostgreSQL", "type": "integer", "required": true, "default": 5432, "min": 1, "max": 65535},
+    {"key": "database", "label": "База данных", "type": "string", "required": true},
+    {"key": "schema", "label": "Схема", "type": "string", "required": true, "default": "public"},
+    {"key": "table", "label": "Таблица", "type": "string", "required": true},
+    {"key": "cursor_column", "label": "Уникальный столбец для опроса", "type": "string", "required": true, "description": "Значения должны возрастать в порядке фиксации транзакций."},
+    {"key": "username", "label": "Логин PostgreSQL", "type": "string", "required": true},
+    {"key": "password", "label": "Пароль PostgreSQL", "type": "secret", "required": true},
+    {"key": "sslmode", "label": "Режим TLS", "type": "string", "required": true, "default": "verify-full", "choices": ["verify-full", "verify-ca", "require", "disable"]},
+    {"key": "interval_seconds", "label": "Интервал опроса, с", "type": "integer", "required": true, "default": 60, "min": 1, "max": 2147483647}
+  ],
+  "fields": [],
+  "dynamic": true
+}
