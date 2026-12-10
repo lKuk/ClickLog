@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+{% block title %}{% if rule %}{% translate 'Редактирование уведомления' %}{% else %}{% translate 'Новое уведомление' %}{% endif %}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{% if rule %}{% translate 'Редактирование уведомления' %}{% else %}{% translate 'Новое уведомление' %}{% endif %}</h1>
+    <a href="{% url 'journal_data' journal.pk %}">{{ journal.name }}</a>
+  </div>
+</header>
+<form class="card" method="post" id="notification-form">
+  {% csrf_token %}
+  {% include 'includes/form_errors.html' %}
+  {% include 'includes/field.html' with field=form.name %}
+  {% include 'includes/field.html' with field=form.search %}
+  <fieldset>
+    <legend>{% translate 'Условия фильтра' %}</legend>
+    {{ form.filter }}
+    {{ form.filter.errors }}
+    <div id="notification-filter-builder"></div>
+  </fieldset>
+  {% if form.shared %}{% include 'includes/field.html' with field=form.shared %}{% endif %}
+  <div class="actions">
+    <button class="btn btn-primary">{% translate 'Сохранить' %}</button>
+    <a class="btn" href="{% url 'notification_list' %}">{% translate 'Отмена' %}</a>
+  </div>
+</form>
+{{ filter_client|json_script:'notification-filter-client' }}
+{% endblock %}
+{% block scripts %}
+  <script src="{% static 'js/filter-editor.js' %}?v=3"></script>
+  <script src="{% static 'js/notification-form.js' %}"></script>
+{% endblock %}

@@ -23,6 +23,7 @@ from django.views.decorators.vary import vary_on_headers
 from . import ch
 from .forms import ImportForm, RecordDialogSizeForm, RecordForm, default_initial
 from .models import DefaultSavedView, FieldType, RecordDialogSize, SavedView
+from .notifications import update_record
 from .permissions import can_edit, get_journal, is_admin, visible_journals
 from .pivot import MAX_LEVELS, PivotForm, PivotLimitError, fetch_pivot, pivot_csv_rows
 from .query import PAGE_SIZES, ViewState, distinct_values, fetch_page, filter_client_config, iter_rows
@@ -453,7 +454,7 @@ def record_edit(request, pk, rid):
                 messages.info(request, gettext('Изменений нет.'))
                 return JsonResponse({'redirect': back}) if modal else redirect(back)
             try:
-                ch.update_row(journal, rid, changes)
+                update_record(journal, rid, columns, changes)
             except ch.ClickHouseError as e:
                 form.add_error(None, gettext('Ошибка ClickHouse: %(e)s') % {'e': e})
             else:

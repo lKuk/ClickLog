@@ -200,3 +200,41 @@ class RecordDialogSize(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['journal', 'user'], name='unique_record_dialog_size'),
         ]
+
+
+class NotificationRule(models.Model):
+    journal = models.ForeignKey(Journal, on_delete=models.CASCADE)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    name = models.CharField(max_length=200)
+    search = models.CharField(max_length=500, blank=True)
+    filter = models.JSONField(null=True, blank=True)
+    shared = models.BooleanField(default=False)
+    revision = models.PositiveIntegerField(default=0)
+    start_second = models.PositiveBigIntegerField()
+    existing_ids = models.JSONField(default=list)
+
+    class Meta:
+        ordering = ['name', 'pk']
+
+
+class NotificationCursor(models.Model):
+    rule = models.ForeignKey(NotificationRule, on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    revision = models.PositiveIntegerField()
+    second = models.PositiveBigIntegerField()
+    row_id = models.UUIDField(null=True)
+    last_update_id = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['rule', 'user', 'revision'], name='unique_notification_cursor'),
+        ]
+
+
+class NotificationUpdate(models.Model):
+    rule = models.ForeignKey(NotificationRule, on_delete=models.CASCADE)
+    revision = models.PositiveIntegerField()
+    row_id = models.UUIDField()
+
+    class Meta:
+        indexes = [models.Index(fields=['rule', 'revision', 'row_id'])]

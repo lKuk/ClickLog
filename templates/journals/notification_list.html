@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% translate 'Уведомления' %}{% endblock %}
+{% block content %}
+<header class="page-head"><h1>{% translate 'Уведомления' %}</h1></header>
+{% if rules %}
+<div class="table-wrap">
+  <table class="grid">
+    <thead><tr>
+      <th>{% translate 'Название' %}</th>
+      <th>{% translate 'Журнал' %}</th>
+      <th>{% translate 'Получатели' %}</th>
+      <th>{% translate 'Действия' %}</th>
+    </tr></thead>
+    <tbody>
+      {% for rule in rules %}
+      <tr>
+        <td>{{ rule.name }}</td>
+        <td><a href="{% url 'journal_data' rule.journal_id %}?{{ rule.query }}" title="{% translate 'Открыть журнал с фильтром' %}">{{ rule.journal.name }}</a></td>
+        <td>{% if rule.shared %}{% translate 'Все с доступом к журналу' %}{% else %}{% translate 'Только я' %}{% endif %}</td>
+        <td>
+          {% if rule.can_manage %}
+            <form class="inline-form" method="post" action="{% url 'notification_delete' rule.pk %}">{% csrf_token %}
+              <a class="btn btn-sm" href="{% url 'notification_edit' rule.pk %}">{% translate 'Редактировать' %}</a>
+              <button class="btn btn-sm btn-danger" data-confirm="{% blocktranslate with name=rule.name %}Удалить уведомление «{{ name }}»?{% endblocktranslate %}">{% translate 'Удалить' %}</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="muted">{% translate 'Настроенных уведомлений пока нет. Откройте фильтр нужного журнала и нажмите «Уведомлять о появлении нового события по этому фильтру».' %}</p>
+{% endif %}
+{% endblock %}

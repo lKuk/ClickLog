@@ -1,10 +1,14 @@
 from django.urls import path
 
-from . import board_views, manage_views, views
+from . import board_views, manage_views, notifications, views
 
 urlpatterns = [
     path('', views.home, name='home'),
     path('dashboard/', board_views.dashboard, name='dashboard'),
+    path('notifications/', notifications.notification_list, name='notification_list'),
+    path('notifications/poll/', notifications.notification_poll, name='notification_poll'),
+    path('notifications/<int:pk>/', notifications.notification_edit, name='notification_edit'),
+    path('notifications/<int:pk>/delete/', notifications.notification_delete, name='notification_delete'),
 
     path('j/<int:pk>/', views.journal_data, name='journal_data'),
     path('j/<int:pk>/pivot/', views.journal_pivot, name='journal_pivot'),
@@ -14,6 +18,7 @@ urlpatterns = [
     path('j/<int:pk>/export/', views.journal_export, name='journal_export'),
     path('j/<int:pk>/import/', views.journal_import, name='journal_import'),
     path('j/<int:pk>/values/', views.journal_values, name='journal_values'),
+    path('j/<int:pk>/notifications/new/', notifications.notification_create, name='notification_create'),
     path('j/<int:pk>/records/new/', views.record_create, name='record_create'),
     path('j/<int:pk>/records/new/size/', views.record_dialog_size, name='record_dialog_size'),
     path('j/<int:pk>/records/delete/', views.records_delete, name='records_delete'),

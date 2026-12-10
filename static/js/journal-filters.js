@@ -26,13 +26,22 @@
     });
   });
 
-  document.getElementById('filter-save-form').addEventListener('submit', function (e) {
+  function selectionParams() {
     var params = new URLSearchParams();
     var filter = prune(model);
     var q = form.elements.q.value.trim();
     if (q) params.set('q', q);
     if (filter) params.set('filter', JSON.stringify(filter));
-    e.currentTarget.elements.query.value = params.toString();
+    return params.toString();
+  }
+
+  document.getElementById('filter-save-form').addEventListener('submit', function (e) {
+    e.currentTarget.elements.query.value = selectionParams();
+  });
+
+  document.getElementById('notification-create').addEventListener('click', function (e) {
+    var params = selectionParams();
+    window.location.assign(e.currentTarget.dataset.url + (params ? '?' + params : ''));
   });
 
   var search = document.getElementById('journal-search');

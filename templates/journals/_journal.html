@@ -64,7 +64,9 @@
         <button type="button" class="linklike pad" data-panel="filter-save-panel" aria-controls="filter-save-panel" aria-expanded="false">{% translate 'Сохранить текущий набор…' %}</button>
       </div>
     </div>
-    {% if active_tab == 'data' %}<span class="help">{% translate 'Совет: щёлкните правой кнопкой по ячейке таблицы, чтобы отфильтровать по её значению.' %}</span>{% endif %}
+    {% translate 'Уведомлять о появлении нового события по этому фильтру' as notification_hint %}
+    <button type="button" class="btn btn-icon" id="notification-create" data-url="{% url 'notification_create' journal.pk %}"
+            title="{{ notification_hint }}" aria-label="{{ notification_hint }}"><span class="action-icon icon-bell" aria-hidden="true"></span></button>
   </div>
   {% if filter_views %}
     <form id="filter-delete-form" method="post" hidden>{% csrf_token %}
@@ -92,7 +94,7 @@
 
 {% block scripts %}
   <script src="{% static 'js/filter-editor.js' %}?v=3"></script>
-  <script src="{% static 'js/journal-filters.js' %}?v=2"></script>
+  <script src="{% static 'js/journal-filters.js' %}?v=3"></script>
 {% endblock %}
 
 {% block after_scripts %}<span id="journal-ready" hidden></span>{% endblock %}

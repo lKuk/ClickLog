@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ClickLog{% endblock %} · ClickLog</title>
   {% include 'includes/theme_head.html' %}
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=34">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=36">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -16,6 +16,7 @@
     <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">▦</span> ClickLog</a>
     <nav>
       <a class="nav-link{% if request.resolver_match.url_name == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}>{% translate 'Доска' %}</a>
+      <a class="nav-link{% if request.resolver_match.url_name|slice:':13' == 'notification_' %} active{% endif %}" href="{% url 'notification_list' %}"{% if request.resolver_match.url_name == 'notification_list' %} aria-current="page"{% endif %}>{% translate 'Уведомления' %}</a>
       <div class="nav-title">{% translate 'Журналы' %}</div>
       {% for j in nav_journals %}
         <a class="nav-link{% if journal.pk == j.pk %} active{% endif %}" href="{% url 'journal_data' j.pk %}" title="{{ j.name }}">{{ j.name }}</a>
@@ -51,11 +52,14 @@
     {% block content %}{% endblock %}
   </main>
 </div>
+<div id="notification-toasts" role="region" aria-label="{% translate 'Новые события' %}" aria-live="polite"
+     data-url="{% url 'notification_poll' %}" data-csrf="{{ csrf_token }}"></div>
 {% else %}
   {% block anon %}{% endblock %}
 {% endif %}
 <script src="{% url 'javascript_catalog' %}"></script>
 <script src="{% static 'js/common.js' %}?v=2"></script>
+{% if user.is_authenticated %}<script src="{% static 'js/notifications.js' %}?v=3"></script>{% endif %}
 <script src="{% static 'js/column-resize.js' %}?v=5" data-user="{{ user.pk }}"></script>
 {% block scripts %}{% endblock %}
 {% block after_scripts %}{% endblock %}

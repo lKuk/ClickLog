@@ -8,7 +8,7 @@ import clickhouse_connect
 from django.conf import settings
 from django.utils.translation import gettext
 
-from .models import CH_TYPES, IDENT_RE
+from .models import CH_TYPES, IDENT_RE, NotificationRule
 
 _local = threading.local()
 _db_ready = False
@@ -79,6 +79,12 @@ def insert(journal, rows, column_names):
     tz = ZoneInfo(settings.TIME_ZONE)
     data = [[v.replace(tzinfo=tz) if isinstance(v, datetime) and v.tzinfo is None else v for v in row]
             for row in rows]
+    if '_created_at' in column_names and NotificationRule.objects.filter(journal=journal).exists():
+        # Импорт может сохранять историческую дату. Для уведомлений нужна дата поступления.
+        second = query('SELECT toUnixTimestamp(now())').result_rows[0][0]
+        column_names = [*column_names, '_received_at']
+        for row in data:
+            row.append(second)
     try:
         client().insert(journal.table_name, data, column_names=column_names,
                         database=settings.CLICKHOUSE['DATABASE'])
@@ -139,6 +145,11 @@ def rename_table(old_name, journal):
 
 def add_column(journal, field):
     run(f'ALTER TABLE {table(journal)} ADD COLUMN {_column_def(field)}', settings_={'mutations_sync': 2})
+
+
+def enable_notification_tracking(journal):
+    run(f'ALTER TABLE {table(journal)} ADD COLUMN IF NOT EXISTS `_received_at` Nullable(DateTime), '
+        'ADD INDEX IF NOT EXISTS notification_received_idx `_received_at` TYPE minmax GRANULARITY 1')
 
 
 def drop_column(journal, field):
