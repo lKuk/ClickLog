@@ -19,6 +19,11 @@
     {{ form.filter.errors }}
     <div id="notification-filter-builder"></div>
   </fieldset>
+  <fieldset class="notification-column-options">
+    <legend>{{ form.detail_columns.label }}</legend>
+    {{ form.detail_columns }}
+    {{ form.detail_columns.errors }}
+  </fieldset>
   {% if form.shared %}{% include 'includes/field.html' with field=form.shared %}{% endif %}
   <div class="actions">
     <button class="btn btn-primary">{% translate 'Сохранить' %}</button>

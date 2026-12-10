@@ -45,7 +45,29 @@
       click.stopPropagation();
       dismiss(event, close);
     });
-    toast.append(title, details, link, close);
+    toast.append(title, details);
+    if (event.details?.length) {
+      if (event.count > 1) {
+        const caption = document.createElement('div');
+        caption.textContent = gettext('Последняя запись');
+        toast.append(caption);
+      }
+      const values = document.createElement('dl');
+      values.className = 'notification-values';
+      for (const column of event.details) {
+        const label = document.createElement('dt');
+        label.textContent = column.label;
+        const value = document.createElement('dd');
+        if (typeof column.value === 'boolean') {
+          value.textContent = column.value ? gettext('Да') : gettext('Нет');
+        } else {
+          value.textContent = column.value ?? '—';
+        }
+        values.append(label, value);
+      }
+      toast.append(values);
+    }
+    toast.append(link, close);
     return toast;
   }
 

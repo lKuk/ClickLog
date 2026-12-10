@@ -1,5 +1,6 @@
 """Правила уведомлений и доставка новых событий из журналов."""
 import logging
+from datetime import date, datetime
 from itertools import islice
 from uuid import UUID
 
@@ -19,10 +20,10 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import ch
-from .models import NotificationCursor, NotificationMatch, NotificationNotice, NotificationRule, NotificationUpdate
+from .models import FieldType, NotificationCursor, NotificationMatch, NotificationNotice, NotificationRule, NotificationUpdate
 from .permissions import can_edit, get_journal, is_admin, visible_journals
 from .query import MAX_CONDITIONS, MAX_DEPTH, QueryBuilder, ViewState, filter_client_config
-from .schema import journal_columns
+from .schema import journal_columns, normalize_ch_value
 
 logger = logging.getLogger(__name__)
 EVENT_LIMIT = 50
@@ -67,12 +68,15 @@ class NotificationForm(forms.Form):
     name = forms.CharField(label=gettext_lazy('Название'), max_length=200)
     search = forms.CharField(label=gettext_lazy('Поиск по журналу'), max_length=500, required=False)
     filter = forms.JSONField(required=False, widget=forms.HiddenInput)
+    detail_columns = forms.MultipleChoiceField(label=gettext_lazy('Колонки в уведомлении'), required=False,
+                                               widget=forms.CheckboxSelectMultiple)
     shared = forms.BooleanField(label=gettext_lazy('Общее для всех пользователей с доступом к журналу'),
                                 required=False)
 
     def __init__(self, *args, columns, allow_shared, **kwargs):
         super().__init__(*args, **kwargs)
         self.columns = columns
+        self.fields['detail_columns'].choices = [(column.name, column.label) for column in columns]
         self.allow_shared = allow_shared
         if not allow_shared:
             del self.fields['shared']
@@ -84,6 +88,10 @@ class NotificationForm(forms.Form):
         if not self.errors:
             _selection(self.columns, data['search'], data['filter'])
         return data
+
+    def clean_detail_columns(self):
+        chosen = set(self.cleaned_data['detail_columns'])
+        return [column.name for column in self.columns if column.name in chosen]
 
 
 def _rules(user):
@@ -121,7 +129,8 @@ def _rule_form(request, journal, rule=None):
     columns = journal_columns(journal)
     allow_shared = can_edit(request.user, journal)
     if rule:
-        initial = {'name': rule.name, 'search': rule.search, 'filter': rule.filter, 'shared': rule.shared}
+        initial = {'name': rule.name, 'search': rule.search, 'filter': rule.filter,
+                   'shared': rule.shared, 'detail_columns': rule.detail_columns}
     else:
         state = ViewState.from_params(request.GET, journal, columns)
         initial = {'search': state.q, 'filter': state.filter}
@@ -213,11 +222,45 @@ def notification_delete(request, pk):
     return redirect('notification_list')
 
 
-def _record_matches(journal, row_id, where, params):
-    return bool(ch.query(
-        f'SELECT 1 FROM {ch.table(journal)} {where} AND `_id` = {{record_id:UUID}} LIMIT 1',
+def _detail_columns(rule, columns):
+    by_name = {column.name: column for column in columns}
+    return [by_name[name] for name in rule.detail_columns if name in by_name]
+
+
+def _detail_value(column, value):
+    if value is None or value == '':
+        return None
+    if column.type == FieldType.BOOL:
+        return bool(value)
+    if isinstance(value, datetime):
+        return normalize_ch_value(value).strftime('%d.%m.%Y %H:%M:%S')
+    if isinstance(value, date):
+        return value.strftime('%d.%m.%Y')
+    text = str(value)
+    return text if len(text) <= 2000 else text[:1999] + '…'
+
+
+def _details(columns, values):
+    return [{'name': column.name, 'label': str(column.label), 'value': _detail_value(column, value)}
+            for column, value in zip(columns, values)]
+
+
+def _detail_projection(columns, *, empty=False):
+    return ''.join(f', {"NULL" if empty else ch.qi(column.name)} AS `_notice_value_{index}`'
+                   for index, column in enumerate(columns))
+
+
+def _detail_select(columns):
+    return ''.join(f', `_notice_value_{index}`' for index in range(len(columns)))
+
+
+def _matching_record(journal, row_id, where, params, columns=()):
+    select = ', '.join(ch.qi(column.name) for column in columns) or '1'
+    rows = ch.query(
+        f'SELECT {select} FROM {ch.table(journal)} {where} AND `_id` = {{record_id:UUID}} LIMIT 1',
         {**params, 'record_id': str(row_id)},
-    ).result_rows)
+    ).result_rows
+    return rows[0] if rows else None
 
 
 def update_record(journal, row_id, columns, changes):
@@ -225,7 +268,7 @@ def update_record(journal, row_id, columns, changes):
     for rule in NotificationRule.objects.filter(journal=journal):
         try:
             where, params = _selection(columns, rule.search, rule.filter)
-            before = _record_matches(journal, row_id, where, params)
+            before = _matching_record(journal, row_id, where, params) is not None
             checks.append((rule, where, params, before))
         except forms.ValidationError:
             continue
@@ -237,13 +280,15 @@ def update_record(journal, row_id, columns, changes):
     results = []
     for rule, where, params, before in checks:
         try:
-            results.append((rule, before, _record_matches(journal, row_id, where, params)))
+            detail_columns = _detail_columns(rule, columns) if not before else []
+            record = _matching_record(journal, row_id, where, params, detail_columns)
+            results.append((rule, before, record is not None, _details(detail_columns, record or ())))
         except ch.ClickHouseError:
             logger.warning('Ошибка проверки уведомления %s после изменения записи', rule.pk, exc_info=True)
 
     if results:
         with transaction.atomic():
-            for rule, before, after in results:
+            for rule, before, after, details in results:
                 # Не даём параллельному опросу применить снимок, сделанный до сохранения.
                 current = NotificationRule.objects.filter(pk=rule.pk, revision=rule.revision)
                 if not current.update(observation_version=F('observation_version') + 1):
@@ -251,12 +296,13 @@ def update_record(journal, row_id, columns, changes):
                 if after:
                     _save_matches(rule, [row_id])
                     if not before:
-                        NotificationUpdate.objects.create(rule=rule, revision=rule.revision, row_id=row_id)
+                        NotificationUpdate.objects.create(rule=rule, revision=rule.revision, row_id=row_id,
+                                                          details=details)
                 else:
                     NotificationMatch.objects.filter(rule=rule, row_id=row_id).delete()
 
 
-def _observed_rows(rule, where, params, cutoff):
+def _observed_rows(rule, where, params, cutoff, detail_columns):
     params.update(lower=rule.observed_second, upper=cutoff)
     if rule.observed_row_id is not None:
         params['after'] = str(rule.observed_row_id)
@@ -269,20 +315,20 @@ def _observed_rows(rule, where, params, cutoff):
         if rule.observed_row_id is not None:
             bounds += f' AND ({timestamp}, `_id`) > (toDateTime({{lower:UInt32}}), {{after:UUID}})'
         return (f'SELECT `_id`, {timestamp} AS `_observation_time`, {edited} AS edited, '
-                f'ifNull(({predicate}), 0) AS matched FROM {table} '
+                f'ifNull(({predicate}), 0) AS matched{_detail_projection(detail_columns, empty=not edited)} FROM {table} '
                 f'WHERE {bounds} AND {condition} ORDER BY {timestamp}, `_id` LIMIT {OBSERVATION_LIMIT}')
 
     regular = scan('_created_at', '`_received_at` IS NULL AND ifNull(`_updated_at` < `_created_at`, 1)', 0)
     imported = scan('_received_at', 'ifNull(`_updated_at` < `_received_at`, 1)', 0)
     edited = scan('_updated_at', '`_updated_at` >= ifNull(`_received_at`, `_created_at`)', 1)
     return ch.query(
-        'SELECT `_id`, toUnixTimestamp(`_observation_time`), matched, edited '
+        f'SELECT `_id`, toUnixTimestamp(`_observation_time`), matched, edited{_detail_select(detail_columns)} '
         f'FROM (({regular}) UNION ALL ({imported}) UNION ALL ({edited})) '
         f'ORDER BY `_observation_time`, `_id` LIMIT {OBSERVATION_LIMIT}', params,
     ).result_rows
 
 
-def _observe_changes(rule, columns, cutoff):
+def _observe_changes(rule, columns, cutoff, detail_columns):
     if cutoff is None or (rule.observed_second is not None and cutoff <= rule.observed_second):
         return
     current = NotificationRule.objects.filter(pk=rule.pk, revision=rule.revision,
@@ -296,7 +342,7 @@ def _observe_changes(rule, columns, cutoff):
                 if current.update(observed_second=cutoff, observation_version=F('observation_version') + 1):
                     _save_matches(rule, (row[0] for row in snapshot))
             return
-        rows = _observed_rows(rule, where, params, cutoff)
+        rows = _observed_rows(rule, where, params, cutoff, detail_columns)
     except forms.ValidationError:
         return
     except ch.ClickHouseError:
@@ -306,7 +352,7 @@ def _observe_changes(rule, columns, cutoff):
     if not rows and cutoff - rule.observed_second < 60:
         return
     if len(rows) == OBSERVATION_LIMIT:
-        last_id, last_second, _, _ = rows[-1]
+        last_id, last_second = rows[-1][:2]
     else:
         last_id, last_second = None, cutoff
     with transaction.atomic():
@@ -314,15 +360,16 @@ def _observe_changes(rule, columns, cutoff):
                               observation_version=F('observation_version') + 1):
             return
         matches = NotificationMatch.objects.filter(rule=rule)
-        matching = {row_id for row_id, _, matched, _ in rows if matched}
-        edited = {row_id for row_id, _, matched, changed in rows if matched and changed}
-        left = [row_id for row_id, _, matched, _ in rows if not matched]
-        already_matching = set(matches.filter(row_id__in=edited).values_list('row_id', flat=True))
+        matching = {row_id for row_id, _, matched, *_ in rows if matched}
+        edited = [row for row in rows if row[2] and row[3]]
+        left = [row_id for row_id, _, matched, *_ in rows if not matched]
+        already_matching = set(matches.filter(row_id__in=[row[0] for row in edited]).values_list('row_id', flat=True))
         matches.filter(row_id__in=left).delete()
         _save_matches(rule, matching)
         NotificationUpdate.objects.bulk_create(
-            NotificationUpdate(rule=rule, revision=rule.revision, row_id=row_id)
-            for row_id in edited - already_matching
+            NotificationUpdate(rule=rule, revision=rule.revision, row_id=row_id,
+                               details=_details(detail_columns, values))
+            for row_id, _, _, _, *values in edited if row_id not in already_matching
         )
 
 
@@ -343,7 +390,7 @@ def _pending_mutations(rules, cutoff):
     return dict(rows)
 
 
-def _matches(rule, columns, second, row_id, cutoff):
+def _matches(rule, columns, second, row_id, cutoff, detail_columns):
     where, params = _selection(columns, rule.search, rule.filter)
     params.update(lower=second, upper=cutoff)
     extra = ''
@@ -353,49 +400,52 @@ def _matches(rule, columns, second, row_id, cutoff):
     if row_id is not None:
         params['after'] = str(row_id)
     table = ch.table(rule.journal)
+    projection = _detail_projection(detail_columns)
 
     def scan(column, condition=''):
         timestamp = ch.qi(column)
         bounds = f'{timestamp} >= toDateTime({{lower:UInt32}}) AND {timestamp} < toDateTime({{upper:UInt32}})'
         if row_id is not None:
             bounds += f' AND ({timestamp}, `_id`) > (toDateTime({{lower:UInt32}}), {{after:UUID}})'
-        return (f'SELECT `_id`, {timestamp} AS `_arrival` FROM {table} '
+        return (f'SELECT `_id`, {timestamp} AS `_arrival`{projection} FROM {table} '
                 f'{where} AND {bounds}{condition}{extra} '
                 f'ORDER BY {timestamp}, `_id` LIMIT {EVENT_LIMIT}')
 
     regular = scan('_created_at', ' AND `_received_at` IS NULL')
     imported = scan('_received_at')
     return ch.query(
-        f'SELECT `_id`, toUnixTimestamp(`_arrival`) FROM (({regular}) UNION ALL ({imported})) '
+        f'SELECT `_id`, toUnixTimestamp(`_arrival`){_detail_select(detail_columns)} '
+        f'FROM (({regular}) UNION ALL ({imported})) '
         f'ORDER BY `_arrival`, `_id` LIMIT {EVENT_LIMIT}', params,
     ).result_rows
 
 
-def _creation_batch(rule, columns, updates, second, row_id, cutoff):
+def _creation_batch(rule, columns, updates, second, row_id, cutoff, detail_columns):
     if cutoff is None or cutoff <= second:
-        return second, row_id, 0
+        return second, row_id, 0, []
     try:
-        rows = _matches(rule, columns, second, row_id, cutoff)
+        rows = _matches(rule, columns, second, row_id, cutoff, detail_columns)
     except forms.ValidationError:
         # После изменения схемы журнала правило может потребовать правки.
-        return second, row_id, 0
+        return second, row_id, 0, []
     except ch.ClickHouseError:
         logger.warning('Ошибка проверки уведомления %s в ClickHouse', rule.pk, exc_info=True)
-        return second, row_id, 0
+        return second, row_id, 0, []
     if not rows and cutoff - second < 60:
-        return second, row_id, 0
-    ids = {UUID(str(record_id)) for record_id, _ in rows}
+        return second, row_id, 0, []
+    records = {UUID(str(record_id)): values for record_id, _, *values in rows}
     # Запись могла попасть под фильтр в результате правки до первой проверки вставок.
     # В этом случае её доставит очередь изменений.
-    edited = set(updates.filter(row_id__in=ids).values_list('row_id', flat=True))
-    count = len(ids - edited)
+    for edited_id in updates.filter(row_id__in=records).values_list('row_id', flat=True).distinct():
+        records.pop(edited_id, None)
+    details = _details(detail_columns, records[next(reversed(records))]) if records else []
     if len(rows) == EVENT_LIMIT:
-        last_id, last_second = rows[-1]
-        return last_second, UUID(str(last_id)), count
-    return cutoff, None, count
+        last_id, last_second = rows[-1][:2]
+        return last_second, UUID(str(last_id)), len(records), details
+    return cutoff, None, len(records), details
 
 
-def _event(rule, count, kind):
+def _event(rule, count, kind, details):
     journal_url = reverse('journal_data', args=[rule.journal_id])
     query = ViewState(q=rule.search, filter=rule.filter).querystring(sort='-_created_at', per='')
     return {
@@ -404,6 +454,7 @@ def _event(rule, count, kind):
         'count': count,
         'kind': kind,
         'url': f'{journal_url}?{query}',
+        'details': [detail for detail in details if detail['name'] in rule.detail_columns],
     }
 
 
@@ -417,7 +468,7 @@ def active_notifications(user):
     ).order_by('-updated_at', '-pk')
     return [
         {
-            **_event(notice.rule, notice.total - notice.dismissed, notice.kind),
+            **_event(notice.rule, notice.total - notice.dismissed, notice.kind, notice.details),
             'id': notice.pk,
             'total': notice.total,
             'dismiss_url': reverse('notification_dismiss', args=[notice.pk]),
@@ -426,12 +477,13 @@ def active_notifications(user):
     ]
 
 
-def _add_notice(user, rule, kind, count):
+def _add_notice(user, rule, kind, count, details):
     notice, created = NotificationNotice.objects.get_or_create(
-        user=user, rule=rule, kind=kind, defaults={'total': count},
+        user=user, rule=rule, kind=kind, defaults={'total': count, 'details': details},
     )
     if not created:
-        NotificationNotice.objects.filter(pk=notice.pk).update(total=F('total') + count, updated_at=Now())
+        NotificationNotice.objects.filter(pk=notice.pk).update(total=F('total') + count, details=details,
+                                                               updated_at=Now())
 
 
 @never_cache
@@ -476,19 +528,22 @@ def notification_poll(request):
     events = []
     for rule in rules:
         columns = journal_columns(rule.journal)
+        detail_columns = _detail_columns(rule, columns)
         observation_cutoff = cutoff
         if rule.journal.table_name in pending:
             # Мутация может опубликовать _updated_at через несколько секунд после запуска.
             observation_cutoff = min(cutoff, pending[rule.journal.table_name])
-        _observe_changes(rule, columns, observation_cutoff)
+        _observe_changes(rule, columns, observation_cutoff, detail_columns)
         revisions = cursors.filter(rule=rule, revision=rule.revision)
         cursor = revisions.first()
         second, row_id = (cursor.second, cursor.row_id) if cursor else (rule.start_second, None)
         last_update_id = cursor.last_update_id if cursor else 0
         updates = NotificationUpdate.objects.filter(rule=rule, revision=rule.revision)
-        new_second, new_row_id, created_count = _creation_batch(rule, columns, updates, second, row_id, cutoff)
-        edit_ids = list(updates.filter(id__gt=last_update_id).order_by('id').values_list('id', flat=True)[:EVENT_LIMIT])
-        if not edit_ids and (new_second, new_row_id) == (second, row_id):
+        new_second, new_row_id, created_count, created_details = _creation_batch(
+            rule, columns, updates, second, row_id, cutoff, detail_columns,
+        )
+        edits = list(updates.filter(id__gt=last_update_id).order_by('id').values_list('id', 'details')[:EVENT_LIMIT])
+        if not edits and (new_second, new_row_id) == (second, row_id):
             continue
         # Условное обновление не даёт двум вкладкам показать одну и ту же порцию событий.
         current_rule = _rules(request.user).filter(pk=rule.pk, revision=rule.revision)
@@ -503,12 +558,16 @@ def notification_poll(request):
             with transaction.atomic():
                 claimed = revisions.filter(
                     pk=cursor.pk, second=second, row_id=row_id, last_update_id=last_update_id, rule__in=current_rule,
-                ).update(second=new_second, row_id=new_row_id, last_update_id=edit_ids[-1] if edit_ids else last_update_id)
+                ).update(second=new_second, row_id=new_row_id, last_update_id=edits[-1][0] if edits else last_update_id)
                 if claimed:
-                    for kind, count in ((NotificationNotice.Kind.CREATED, created_count),
-                                        (NotificationNotice.Kind.UPDATED, len(edit_ids))):
-                        if count:
-                            _add_notice(request.user, rule, kind, count)
-                            events.append(_event(rule, count, kind))
+                    if created_count:
+                        kind = NotificationNotice.Kind.CREATED
+                        _add_notice(request.user, rule, kind, created_count, created_details)
+                        events.append(_event(rule, created_count, kind, created_details))
+                    if edits:
+                        kind = NotificationNotice.Kind.UPDATED
+                        details = edits[-1][1]
+                        _add_notice(request.user, rule, kind, len(edits), details)
+                        events.append(_event(rule, len(edits), kind, details))
     return JsonResponse({'events': events, 'active': active_notifications(request.user)},
                         status=503 if cutoff is None and not events else 200)

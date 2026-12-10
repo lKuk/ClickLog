@@ -32,19 +32,27 @@ class NotificationTests(TestCase):
     def test_create_edit_and_delete_filter(self, query, enable_tracking):
         existing = str(uuid4())
         query.side_effect = [SimpleNamespace(result_rows=[(100, [existing])]), SimpleNamespace(result_rows=[])]
-        self.assertContains(self.client.get(self.create, {'filter': json.dumps(self.tree)}), 'notification-filter-client')
-        response = self.client.post(self.create, {'name': 'Ошибки', 'filter': json.dumps(self.tree)})
+        page = self.client.get(self.create, {'filter': json.dumps(self.tree)})
+        self.assertContains(page, 'notification-filter-client')
+        self.assertContains(page, 'Колонки в уведомлении')
+        response = self.client.post(self.create, {'name': 'Ошибки', 'filter': json.dumps(self.tree),
+                                                 'detail_columns': ['status', '_created_at']})
         self.assertRedirects(response, reverse('notification_list'))
         rule = NotificationRule.objects.get()
         self.assertEqual(rule.filter, self.tree)
         self.assertEqual(rule.existing_ids, [existing])
+        self.assertEqual(rule.detail_columns, ['status', '_created_at'])
         enable_tracking.assert_called_once_with(self.journal)
         edit = reverse('notification_edit', args=[rule.pk])
-        self.assertContains(self.client.get(edit), '"op": "eq"')
-        self.assertRedirects(self.client.post(edit, {'name': 'Сбои', 'filter': json.dumps(self.tree)}),
+        page = self.client.get(edit)
+        self.assertContains(page, '"op": "eq"')
+        self.assertContains(page, 'name="detail_columns" value="status" id="id_detail_columns_0" checked')
+        self.assertRedirects(self.client.post(edit, {'name': 'Сбои', 'filter': json.dumps(self.tree),
+                                                    'detail_columns': ['_created_by']}),
                              reverse('notification_list'))
         rule.refresh_from_db()
         self.assertEqual((rule.name, rule.start_second, rule.revision), ('Сбои', 100, 0))
+        self.assertEqual(rule.detail_columns, ['_created_by'])
         query.side_effect = [SimpleNamespace(result_rows=[(120, [])]), SimpleNamespace(result_rows=[])]
         self.assertRedirects(self.client.post(edit, {'name': 'Сбои', 'search': 'сбой'}),
                              reverse('notification_list'))
@@ -62,6 +70,38 @@ class NotificationTests(TestCase):
                             'Проверьте условия фильтра')
         self.assertFalse(NotificationRule.objects.exists())
         query.assert_not_called()
+
+    @patch('click_log_view.notifications.ch.query')
+    def test_notification_rejects_columns_from_another_journal(self, query):
+        response = self.client.post(self.create, {'name': 'Ошибка', 'filter': json.dumps(self.tree),
+                                                 'detail_columns': ['other_column']})
+        self.assertTrue(response.context['form']['detail_columns'].errors)
+        self.assertFalse(NotificationRule.objects.exists())
+        query.assert_not_called()
+
+    @patch('click_log_view.notifications._observe_changes')
+    @patch('click_log_view.notifications.ch.query')
+    def test_created_notice_stores_selected_values_from_latest_record(self, query, observe):
+        self.journal.fields.create(name='flag', label='Признак', type='bool')
+        rule = NotificationRule.objects.create(
+            name='Сбои', owner=self.owner, journal=self.journal, start_second=100, filter=self.tree,
+            detail_columns=['status', 'flag'],
+        )
+        query.side_effect = [
+            SimpleNamespace(result_rows=[(115,)]),
+            SimpleNamespace(result_rows=[(uuid4(), 101, 'первая', True), (uuid4(), 102, 'последняя', False)]),
+        ]
+        notice, = self.client.post(self.poll).json()['active']
+        self.assertEqual(notice['count'], 2)
+        self.assertEqual(notice['details'], [
+            {'name': 'status', 'label': 'Статус', 'value': 'последняя'},
+            {'name': 'flag', 'label': 'Признак', 'value': False},
+        ])
+        self.assertEqual(self.client.get(self.poll).json()['active'], [notice])
+        self.assertIn('`flag` AS `_notice_value_1`', query.call_args.args[0])
+
+        NotificationRule.objects.filter(pk=rule.pk).update(detail_columns=['flag'])
+        self.assertEqual(self.client.get(self.poll).json()['active'][0]['details'], notice['details'][1:])
 
     @patch('click_log_view.notifications._observe_changes')
     @patch('click_log_view.notifications.ch.query')
@@ -131,6 +171,7 @@ class NotificationTests(TestCase):
     def test_edit_notifies_when_record_enters_filter(self, query, observe, update):
         rule = NotificationRule.objects.create(
             name='Сбои', owner=self.owner, journal=self.journal, shared=True, start_second=100, filter=self.tree,
+            detail_columns=['status', 'details'],
         )
         row_id = uuid4()
         edit = reverse('record_edit', args=[self.journal.pk, row_id])
@@ -143,7 +184,10 @@ class NotificationTests(TestCase):
                 return SimpleNamespace(result_rows=[(115,)])
             if 'record_id' in params:
                 self.assertEqual(params['record_id'], str(row_id))
-                return SimpleNamespace(result_rows=[(1,)] if values['status'] == params['p0'] else [])
+                if values['status'] != params['p0']:
+                    return SimpleNamespace(result_rows=[])
+                result = (1,) if sql.startswith('SELECT 1') else (values['status'], values['details'])
+                return SimpleNamespace(result_rows=[result])
             if 'lower' in params:
                 return SimpleNamespace(result_rows=[])
             return SimpleNamespace(result_rows=[
@@ -164,6 +208,7 @@ class NotificationTests(TestCase):
         self.client.force_login(self.reader)
         events = self.client.post(self.poll).json()['events']
         self.assertEqual([(event['kind'], event['count']) for event in events], [('updated', 1)])
+        self.assertEqual([detail['value'] for detail in events[0]['details']], ['ошибка', 'описание'])
         self.assertEqual(self.client.post(self.poll).json()['events'], [])
         self.client.force_login(self.outsider)
         self.assertEqual(self.client.post(self.poll).json()['events'], [])
@@ -172,6 +217,7 @@ class NotificationTests(TestCase):
         self.assertEqual(self.client.post(edit, {**values, 'status': 'ошибка'}).status_code, 302)
         events = self.client.post(self.poll).json()['events']
         self.assertEqual([(event['kind'], event['count']) for event in events], [('updated', 2)])
+        self.assertEqual(events[0]['details'][1]['value'], 'новое описание')
 
     @patch('click_log_view.notifications._observe_changes')
     @patch('click_log_view.notifications.ch.query')
@@ -192,7 +238,7 @@ class NotificationTests(TestCase):
     def test_external_edits_notify_only_on_entry_into_filter(self, query, enable_tracking):
         rule = NotificationRule.objects.create(
             name='Сбои', owner=self.owner, journal=self.journal, shared=True,
-            start_second=100, filter=self.tree,
+            start_second=100, filter=self.tree, detail_columns=['status'],
         )
         already_matching, changed = uuid4(), uuid4()
         second = 115
@@ -217,21 +263,23 @@ class NotificationTests(TestCase):
         self.assertEqual(self.client.post(self.poll).json()['events'], [])
         enable_tracking.assert_called_once_with(self.journal)
         self.assertTrue(NotificationMatch.objects.filter(rule=rule, row_id=already_matching).exists())
-        edited = [(already_matching, 111, 1, 1), (changed, 112, 1, 1)]
+        edited = [(already_matching, 111, 1, 1, 'ошибка'), (changed, 112, 1, 1, 'ошибка')]
         second = 120
         pending = [(self.journal.table_name, 111)]
         self.assertEqual(self.client.post(self.poll).json()['events'], [])
         pending = []
-        self.assertEqual([item['count'] for item in self.client.post(self.poll).json()['events']], [1])
+        event, = self.client.post(self.poll).json()['events']
+        self.assertEqual(event['count'], 1)
+        self.assertEqual(event['details'][0]['value'], 'ошибка')
         self.assertEqual(self.client.post(self.poll).json()['events'], [])
         self.client.force_login(self.reader)
         self.assertEqual([item['kind'] for item in self.client.post(self.poll).json()['events']], ['updated'])
         self.assertEqual(self.client.post(self.poll).json()['events'], [])
 
-        edited = [(changed, 116, 0, 1)]
+        edited = [(changed, 116, 0, 1, 'ок')]
         second = 125
         self.assertEqual(self.client.post(self.poll).json()['events'], [])
-        edited = [(changed, 121, 1, 1)]
+        edited = [(changed, 121, 1, 1, 'ошибка')]
         second = 130
         self.assertEqual([item['count'] for item in self.client.post(self.poll).json()['events']], [1])
         self.assertEqual(list(NotificationUpdate.objects.values_list('row_id', flat=True)), [changed, changed])

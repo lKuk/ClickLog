@@ -208,6 +208,7 @@ class NotificationRule(models.Model):
     name = models.CharField(max_length=200)
     search = models.CharField(max_length=500, blank=True)
     filter = models.JSONField(null=True, blank=True)
+    detail_columns = models.JSONField(default=list, blank=True)
     shared = models.BooleanField(default=False)
     revision = models.PositiveIntegerField(default=0)
     start_second = models.PositiveBigIntegerField()
@@ -238,6 +239,7 @@ class NotificationUpdate(models.Model):
     rule = models.ForeignKey(NotificationRule, on_delete=models.CASCADE)
     revision = models.PositiveIntegerField()
     row_id = models.UUIDField()
+    details = models.JSONField(default=list, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=['rule', 'revision', 'row_id'])]
@@ -263,6 +265,7 @@ class NotificationNotice(models.Model):
     kind = models.CharField(max_length=7, choices=Kind.choices)
     total = models.PositiveBigIntegerField()
     dismissed = models.PositiveBigIntegerField(default=0)
+    details = models.JSONField(default=list, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
