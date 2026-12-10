@@ -7,6 +7,8 @@ urlpatterns = [
     path('dashboard/', board_views.dashboard, name='dashboard'),
     path('notifications/', notifications.notification_list, name='notification_list'),
     path('notifications/poll/', notifications.notification_poll, name='notification_poll'),
+    path('notifications/notices/dismiss-all/', notifications.notification_dismiss_all, name='notification_dismiss_all'),
+    path('notifications/notices/<int:pk>/dismiss/', notifications.notification_dismiss, name='notification_dismiss'),
     path('notifications/<int:pk>/', notifications.notification_edit, name='notification_edit'),
     path('notifications/<int:pk>/delete/', notifications.notification_delete, name='notification_delete'),
 

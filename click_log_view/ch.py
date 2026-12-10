@@ -149,7 +149,8 @@ def add_column(journal, field):
 
 def enable_notification_tracking(journal):
     run(f'ALTER TABLE {table(journal)} ADD COLUMN IF NOT EXISTS `_received_at` Nullable(DateTime), '
-        'ADD INDEX IF NOT EXISTS notification_received_idx `_received_at` TYPE minmax GRANULARITY 1')
+        'ADD INDEX IF NOT EXISTS notification_received_idx `_received_at` TYPE minmax GRANULARITY 1, '
+        'ADD INDEX IF NOT EXISTS notification_updated_idx `_updated_at` TYPE minmax GRANULARITY 1')
 
 
 def drop_column(journal, field):

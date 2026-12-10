@@ -9,7 +9,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from . import ch
-from .models import Journal, JournalAccess, NotificationRule, NotificationUpdate
+from .models import Journal, JournalAccess, NotificationMatch, NotificationNotice, NotificationRule, NotificationUpdate
 
 
 class NotificationTests(TestCase):
@@ -31,7 +31,7 @@ class NotificationTests(TestCase):
     @patch('click_log_view.notifications.ch.query')
     def test_create_edit_and_delete_filter(self, query, enable_tracking):
         existing = str(uuid4())
-        query.side_effect = [SimpleNamespace(result_rows=[]), SimpleNamespace(result_rows=[(100, [existing])])]
+        query.side_effect = [SimpleNamespace(result_rows=[(100, [existing])]), SimpleNamespace(result_rows=[])]
         self.assertContains(self.client.get(self.create, {'filter': json.dumps(self.tree)}), 'notification-filter-client')
         response = self.client.post(self.create, {'name': 'Ошибки', 'filter': json.dumps(self.tree)})
         self.assertRedirects(response, reverse('notification_list'))
@@ -45,7 +45,7 @@ class NotificationTests(TestCase):
                              reverse('notification_list'))
         rule.refresh_from_db()
         self.assertEqual((rule.name, rule.start_second, rule.revision), ('Сбои', 100, 0))
-        query.side_effect = [SimpleNamespace(result_rows=[]), SimpleNamespace(result_rows=[(120, [])])]
+        query.side_effect = [SimpleNamespace(result_rows=[(120, [])]), SimpleNamespace(result_rows=[])]
         self.assertRedirects(self.client.post(edit, {'name': 'Сбои', 'search': 'сбой'}),
                              reverse('notification_list'))
         rule.refresh_from_db()
@@ -63,8 +63,9 @@ class NotificationTests(TestCase):
         self.assertFalse(NotificationRule.objects.exists())
         query.assert_not_called()
 
+    @patch('click_log_view.notifications._observe_changes')
     @patch('click_log_view.notifications.ch.query')
-    def test_delivery_is_separate_for_each_user_and_checks_permissions(self, query):
+    def test_delivery_is_separate_for_each_user_and_checks_permissions(self, query, observe):
         existing, event = str(uuid4()), uuid4()
         rule = NotificationRule.objects.create(
             name='Общее', owner=self.owner, journal=self.journal, shared=True,
@@ -103,8 +104,9 @@ class NotificationTests(TestCase):
         self.assertEqual(len(self.client.post(self.poll).json()['events']), 2)
 
     @patch('click_log_view.notifications.EVENT_LIMIT', 2)
+    @patch('click_log_view.notifications._observe_changes')
     @patch('click_log_view.notifications.ch.query')
-    def test_poll_retries_errors_and_pages_events_in_the_same_second(self, query):
+    def test_poll_retries_errors_and_pages_events_in_the_same_second(self, query, observe):
         NotificationRule.objects.create(
             name='Сбои', owner=self.owner, journal=self.journal, start_second=100, filter=self.tree,
         )
@@ -124,8 +126,9 @@ class NotificationTests(TestCase):
         self.assertEqual(self.client.post(self.poll).json()['events'], [])
 
     @patch('click_log_view.notifications.ch.update_row')
+    @patch('click_log_view.notifications._observe_changes')
     @patch('click_log_view.notifications.ch.query')
-    def test_edit_notifies_when_record_enters_filter(self, query, update):
+    def test_edit_notifies_when_record_enters_filter(self, query, observe, update):
         rule = NotificationRule.objects.create(
             name='Сбои', owner=self.owner, journal=self.journal, shared=True, start_second=100, filter=self.tree,
         )
@@ -170,8 +173,9 @@ class NotificationTests(TestCase):
         events = self.client.post(self.poll).json()['events']
         self.assertEqual([(event['kind'], event['count']) for event in events], [('updated', 2)])
 
+    @patch('click_log_view.notifications._observe_changes')
     @patch('click_log_view.notifications.ch.query')
-    def test_poll_delivers_edit_once_even_if_row_is_also_in_insertion_window(self, query):
+    def test_poll_delivers_edit_once_even_if_row_is_also_in_insertion_window(self, query, observe):
         rule = NotificationRule.objects.create(
             name='Сбои', owner=self.owner, journal=self.journal, start_second=100, filter=self.tree,
         )
@@ -182,3 +186,129 @@ class NotificationTests(TestCase):
         events = self.client.post(self.poll).json()['events']
         self.assertEqual([(event['kind'], event['count']) for event in events], [('updated', 1)])
         self.assertEqual(self.client.post(self.poll).json()['events'], [])
+
+    @patch('click_log_view.notifications.ch.enable_notification_tracking')
+    @patch('click_log_view.notifications.ch.query')
+    def test_external_edits_notify_only_on_entry_into_filter(self, query, enable_tracking):
+        rule = NotificationRule.objects.create(
+            name='Сбои', owner=self.owner, journal=self.journal, shared=True,
+            start_second=100, filter=self.tree,
+        )
+        already_matching, changed = uuid4(), uuid4()
+        second = 115
+        edited = []
+        pending = []
+
+        def result(sql, params=None):
+            if params is None:
+                return SimpleNamespace(result_rows=[(second,)])
+            if 'system.mutations' in sql:
+                return SimpleNamespace(result_rows=pending)
+            if '`_observation_time`' in sql:
+                self.assertEqual(params['p0'], 'ошибка')
+                return SimpleNamespace(result_rows=[
+                    row for row in edited if params['lower'] <= row[1] < params['upper']
+                ])
+            if 'lower' in params:
+                return SimpleNamespace(result_rows=[])
+            return SimpleNamespace(result_rows=[(already_matching,)])
+
+        query.side_effect = result
+        self.assertEqual(self.client.post(self.poll).json()['events'], [])
+        enable_tracking.assert_called_once_with(self.journal)
+        self.assertTrue(NotificationMatch.objects.filter(rule=rule, row_id=already_matching).exists())
+        edited = [(already_matching, 111, 1, 1), (changed, 112, 1, 1)]
+        second = 120
+        pending = [(self.journal.table_name, 111)]
+        self.assertEqual(self.client.post(self.poll).json()['events'], [])
+        pending = []
+        self.assertEqual([item['count'] for item in self.client.post(self.poll).json()['events']], [1])
+        self.assertEqual(self.client.post(self.poll).json()['events'], [])
+        self.client.force_login(self.reader)
+        self.assertEqual([item['kind'] for item in self.client.post(self.poll).json()['events']], ['updated'])
+        self.assertEqual(self.client.post(self.poll).json()['events'], [])
+
+        edited = [(changed, 116, 0, 1)]
+        second = 125
+        self.assertEqual(self.client.post(self.poll).json()['events'], [])
+        edited = [(changed, 121, 1, 1)]
+        second = 130
+        self.assertEqual([item['count'] for item in self.client.post(self.poll).json()['events']], [1])
+        self.assertEqual(list(NotificationUpdate.objects.values_list('row_id', flat=True)), [changed, changed])
+
+    @patch('click_log_view.notifications.ch.query', side_effect=ch.ClickHouseError('нет соединения'))
+    def test_notice_survives_navigation_and_reopens_only_for_new_events(self, query):
+        rule = NotificationRule.objects.create(
+            name='Сбои', owner=self.owner, journal=self.journal, shared=True,
+            start_second=100, filter=self.tree,
+        )
+        NotificationUpdate.objects.create(rule=rule, revision=rule.revision, row_id=uuid4())
+        response = self.client.post(self.poll).json()
+        self.assertEqual(len(response['events']), 1)
+        notice, = response['active']
+        self.assertEqual(notice['count'], 1)
+
+        page = self.client.get(reverse('notification_list'))
+        self.assertContains(page, 'id="notification-state"')
+        self.assertContains(page, notice['dismiss_url'])
+        self.assertEqual(self.client.get(self.poll).json()['active'], [notice])
+        self.assertEqual(self.client.post(self.poll).json(), {'events': [], 'active': [notice]})
+
+        self.client.force_login(self.reader)
+        reader_notice, = self.client.post(self.poll).json()['active']
+        self.client.post(notice['dismiss_url'], {'total': notice['total']})
+        self.assertEqual(self.client.get(self.poll).json()['active'], [reader_notice])
+
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(self.poll).json()['active'], [notice])
+        self.assertEqual(self.client.post(notice['dismiss_url'], {'total': notice['total']}).status_code, 204)
+        self.assertEqual(self.client.get(self.poll).json()['active'], [])
+        self.assertEqual(self.client.post(self.poll).json()['active'], [])
+
+        NotificationUpdate.objects.create(rule=rule, revision=rule.revision, row_id=uuid4())
+        reopened, = self.client.post(self.poll).json()['active']
+        self.assertEqual((reopened['id'], reopened['total'], reopened['count']), (notice['id'], 2, 1))
+        self.client.force_login(self.reader)
+        self.assertEqual(self.client.get(self.poll).json()['active'], [reader_notice])
+
+    @patch('click_log_view.notifications.ch.query', side_effect=ch.ClickHouseError('нет соединения'))
+    def test_dismiss_from_stale_tab_keeps_new_events(self, query):
+        rule = NotificationRule.objects.create(
+            name='Сбои', owner=self.owner, journal=self.journal, start_second=100, filter=self.tree,
+        )
+        NotificationUpdate.objects.create(rule=rule, revision=rule.revision, row_id=uuid4())
+        stale, = self.client.post(self.poll).json()['active']
+        NotificationUpdate.objects.create(rule=rule, revision=rule.revision, row_id=uuid4())
+        current, = self.client.post(self.poll).json()['active']
+        self.assertEqual(current['count'], 2)
+
+        self.assertEqual(self.client.post(stale['dismiss_url'], {'total': stale['total']}).status_code, 204)
+        remaining, = self.client.get(self.poll).json()['active']
+        self.assertEqual((remaining['total'], remaining['count']), (2, 1))
+        self.assertEqual(self.client.post(remaining['dismiss_url'], {'total': remaining['total']}).status_code, 204)
+        self.assertEqual(self.client.get(self.poll).json()['active'], [])
+
+    @patch('click_log_view.notifications.ch.query', side_effect=ch.ClickHouseError('нет соединения'))
+    def test_dismiss_all_closes_only_current_users_notices(self, query):
+        rule = NotificationRule.objects.create(
+            name='Сбои', owner=self.owner, journal=self.journal, shared=True,
+            start_second=100, filter=self.tree,
+        )
+        created = NotificationNotice.objects.create(rule=rule, user=self.owner, kind='created', total=3)
+        updated = NotificationNotice.objects.create(rule=rule, user=self.owner, kind='updated', total=2)
+        other = NotificationNotice.objects.create(rule=rule, user=self.reader, kind='updated', total=1)
+        dismiss_all = reverse('notification_dismiss_all')
+        self.assertContains(self.client.get(reverse('notification_list')), 'Закрыть все')
+        self.assertEqual(self.client.get(dismiss_all).status_code, 405)
+
+        response = self.client.post(dismiss_all)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(dict(response.json()['dismissed']), {created.pk: 3, updated.pk: 2})
+        self.assertEqual(self.client.get(self.poll).json()['active'], [])
+
+        NotificationUpdate.objects.create(rule=rule, revision=rule.revision, row_id=uuid4())
+        event, = self.client.post(self.poll).json()['active']
+        self.assertEqual((event['id'], event['total'], event['count']), (updated.pk, 3, 1))
+        self.client.force_login(self.reader)
+        event, = self.client.get(self.poll).json()['active']
+        self.assertEqual((event['id'], event['count']), (other.pk, 1))

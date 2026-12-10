@@ -146,6 +146,8 @@ textarea { resize: vertical; }
   width: min(360px, calc(100vw - 24px)); max-height: 45vh; overflow-y: auto;
   display: grid; gap: 6px;
 }
+#notification-dismiss-all { position: sticky; top: 0; z-index: 1; justify-self: end; }
+#notification-items { display: grid; gap: 6px; }
 .notification-toast { margin: 0; box-shadow: var(--shadow); }
 .notification-toast a { display: inline-block; margin-top: 3px; }
 

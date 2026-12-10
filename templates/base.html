@@ -1,11 +1,11 @@
-{% load static i18n %}{% get_current_language as language %}<!doctype html>
+{% load static i18n journal_tags %}{% get_current_language as language %}<!doctype html>
 <html lang="{{ language }}"{% block html_attrs %}{% endblock %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ClickLog{% endblock %} · ClickLog</title>
   {% include 'includes/theme_head.html' %}
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=36">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=37">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -53,13 +53,19 @@
   </main>
 </div>
 <div id="notification-toasts" role="region" aria-label="{% translate 'Новые события' %}" aria-live="polite"
-     data-url="{% url 'notification_poll' %}" data-csrf="{{ csrf_token }}"></div>
+     data-url="{% url 'notification_poll' %}" data-csrf="{{ csrf_token }}" data-user="{{ user.pk }}">
+  <button type="button" class="btn btn-sm" id="notification-dismiss-all"
+          data-url="{% url 'notification_dismiss_all' %}" hidden>{% translate 'Закрыть все' %}</button>
+  <div id="notification-items"></div>
+</div>
+{% active_notifications user as notification_state %}
+{{ notification_state|json_script:'notification-state' }}
 {% else %}
   {% block anon %}{% endblock %}
 {% endif %}
 <script src="{% url 'javascript_catalog' %}"></script>
 <script src="{% static 'js/common.js' %}?v=2"></script>
-{% if user.is_authenticated %}<script src="{% static 'js/notifications.js' %}?v=3"></script>{% endif %}
+{% if user.is_authenticated %}<script src="{% static 'js/notifications.js' %}?v=5"></script>{% endif %}
 <script src="{% static 'js/column-resize.js' %}?v=5" data-user="{{ user.pk }}"></script>
 {% block scripts %}{% endblock %}
 {% block after_scripts %}{% endblock %}

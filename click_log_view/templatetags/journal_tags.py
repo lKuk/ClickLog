@@ -7,10 +7,14 @@ from django.utils.http import urlencode
 from django.utils.translation import get_language, gettext
 
 from ..models import FieldType
+from ..notifications import active_notifications
 
 register = template.Library()
 
 NBSP = ' '
+
+
+register.simple_tag(active_notifications)
 
 
 def _group(s):

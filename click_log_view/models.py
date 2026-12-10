@@ -212,6 +212,9 @@ class NotificationRule(models.Model):
     revision = models.PositiveIntegerField(default=0)
     start_second = models.PositiveBigIntegerField()
     existing_ids = models.JSONField(default=list)
+    observed_second = models.PositiveBigIntegerField(null=True)
+    observed_row_id = models.UUIDField(null=True)
+    observation_version = models.PositiveBigIntegerField(default=0)
 
     class Meta:
         ordering = ['name', 'pk']
@@ -238,3 +241,31 @@ class NotificationUpdate(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=['rule', 'revision', 'row_id'])]
+
+
+class NotificationMatch(models.Model):
+    rule = models.ForeignKey(NotificationRule, on_delete=models.CASCADE)
+    row_id = models.UUIDField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['rule', 'row_id'], name='unique_notification_match'),
+        ]
+
+
+class NotificationNotice(models.Model):
+    class Kind(models.TextChoices):
+        CREATED = 'created', gettext_lazy('Новые записи')
+        UPDATED = 'updated', gettext_lazy('Изменённые записи')
+
+    rule = models.ForeignKey(NotificationRule, on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    kind = models.CharField(max_length=7, choices=Kind.choices)
+    total = models.PositiveBigIntegerField()
+    dismissed = models.PositiveBigIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['rule', 'user', 'kind'], name='unique_notification_notice'),
+        ]
